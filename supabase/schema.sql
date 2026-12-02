@@ -33,6 +33,10 @@ create table if not exists public.gift_states (
   redeemed_at timestamptz default null
 );
 
+-- Ensure browser roles (anon/authenticated) have table privileges alongside RLS policies
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.gifts, public.replies, public.gift_states to anon, authenticated;
+
 -- Enable Row Level Security with open anon policies for the secret-URL static site
 alter table public.gifts enable row level security;
 alter table public.replies enable row level security;
