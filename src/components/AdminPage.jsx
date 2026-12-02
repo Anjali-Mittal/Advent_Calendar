@@ -1,0 +1,635 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  Check,
+  Database,
+  Eye,
+  Heart,
+  Link as LinkIcon,
+  MessageCircle,
+  MessageCircleHeart,
+  Mic,
+  Paperclip,
+  Plus,
+  Save,
+  Square,
+  Ticket,
+  Trash2,
+  Upload,
+  Video,
+  ArrowLeft,
+} from 'lucide-react';
+import { BDAY } from '../data/defaultGifts';
+import {
+  isSupabaseConfigured,
+  saveGift,
+  seedDefaultGifts,
+  uploadGiftMedia,
+} from '../lib/supabase';
+import { GiftModal } from './GiftModal';
+import { Day21Takeover } from './Day21Takeover';
+
+const GIFT_TYPES = [
+  { value: 'letter', label: 'Love Note (handwritten typing)' },
+  { value: 'photo', label: 'Polaroid Photo + Caption' },
+  { value: 'coupon', label: 'Little Promise / Coupon' },
+  { value: 'song', label: 'Song for Us' },
+  { value: 'postcard', label: 'Postcard' },
+  { value: 'flip', label: 'Flip Card (2 images)' },
+  { value: 'tickets', label: 'Ticket Stack (multi-image)' },
+  { value: 'birthday', label: 'Birthday Takeover (Day 21)' },
+];
+
+function MediaDropzone({ label, value, accept, icon: Icon, onUploadFile, onClear, onChangeUrl }) {
+  const inputRef = useRef(null);
+  const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const handleFiles = async files => {
+    const file = files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      await onUploadFile(file);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="admin-media-field">
+      <div className="admin-field-head">
+        <label>{label}</label>
+        {value && (
+          <button type="button" className="admin-mini-btn danger" onClick={onClear}>
+            Remove
+          </button>
+        )}
+      </div>
+
+      <div
+        className={`admin-dropzone ${dragging ? 'dragging' : ''}`}
+        onDragOver={e => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={e => {
+          e.preventDefault();
+          setDragging(false);
+          handleFiles(e.dataTransfer.files);
+        }}
+        onClick={() => inputRef.current?.click()}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          hidden
+          onChange={e => handleFiles(e.target.files)}
+        />
+        <Icon size={18} />
+        <span>
+          {uploading ? 'Uploading...' : 'Tap or drag & drop file here'}
+        </span>
+      </div>
+
+      <input
+        type="text"
+        className="admin-input"
+        placeholder="Or paste image / audio URL..."
+        value={value || ''}
+        onChange={e => onChangeUrl(e.target.value)}
+      />
+
+      {value && accept.startsWith('image') && (
+        <img className="admin-thumb-preview" src={value} alt="" />
+      )}
+      {value && accept.startsWith('audio') && (
+        <audio className="admin-audio-preview" src={value} controls preload="metadata" />
+      )}
+    </div>
+  );
+}
+
+export function AdminPage({
+  gifts,
+  repliesByDay,
+  redeemedMap,
+  dataSource,
+  adminPath,
+  onGiftUpdated,
+  onDeleteReply,
+  onRefreshAll,
+  onGoCalendar,
+}) {
+  const [tab, setTab] = useState('gifts');
+  const [selectedDay, setSelectedDay] = useState(1);
+  const [draft, setDraft] = useState(() => ({ ...gifts[1] }));
+  const [saving, setSaving] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const [toast, setToast] = useState('');
+  const [previewDay, setPreviewDay] = useState(null);
+
+  // Voice recorder state
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+
+  useEffect(() => {
+    const g = gifts[selectedDay];
+    if (g) {
+      setDraft({
+        ...g,
+        images: [...(g.images || [])],
+        tickets: [...(g.tickets || [])],
+        link: g.link ? { ...g.link } : { label: '', url: '' },
+      });
+    }
+  }, [selectedDay, gifts]);
+
+  const notify = msg => {
+    setToast(msg);
+    setTimeout(() => setToast(prev => (prev === msg ? '' : prev)), 3000);
+  };
+
+  const handleSave = async e => {
+    e?.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        ...draft,
+        day: selectedDay,
+        link: draft.link?.url?.trim()
+          ? { label: draft.link.label?.trim() || 'Open', url: draft.link.url.trim() }
+          : null,
+      };
+      const saved = await saveGift(selectedDay, payload);
+      onGiftUpdated(selectedDay, saved);
+      notify(`Day ${selectedDay} saved! ♡`);
+    } catch (err) {
+      notify(err?.message || 'Error saving gift.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUpload = async (file, kind, applyUrl) => {
+    try {
+      const url = await uploadGiftMedia(selectedDay, file, kind);
+      applyUrl(url);
+      notify('Uploaded! Remember to click Save.');
+    } catch (err) {
+      notify(err?.message || 'Upload failed.');
+    }
+  };
+
+  const toggleVoiceRecord = async () => {
+    if (recording) {
+      recorderRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      notify('Voice recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = ev => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const ext = (recorder.mimeType || '').includes('mp4') ? 'm4a' : 'webm';
+        const file = new File([blob], `day${selectedDay}-voice.${ext}`, { type: blob.type });
+        await handleUpload(file, 'voice', url => setDraft(d => ({ ...d, audio: url })));
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      notify('Microphone permission denied.');
+    }
+  };
+
+  const handleSeedDefaults = async () => {
+    setSeeding(true);
+    try {
+      await seedDefaultGifts();
+      await onRefreshAll();
+      notify('All 24 default gifts synced to Supabase! ♡');
+    } catch (err) {
+      notify(err?.message || 'Could not seed gifts.');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const allReplies = Object.entries(repliesByDay)
+    .flatMap(([dayStr, list]) => list.map(r => ({ ...r, day: Number(dayStr) })))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  const redeemedList = Object.entries(redeemedMap)
+    .map(([dayStr, date]) => ({ day: Number(dayStr), date }))
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const totalInboxCount = allReplies.length + redeemedList.length;
+
+  return (
+    <div className="admin-shell">
+      <header className="admin-header">
+        <div className="admin-header-left">
+          <button type="button" className="admin-back-btn" onClick={onGoCalendar}>
+            <ArrowLeft size={16} /> View Calendar
+          </button>
+          <div>
+            <h1>Gift Studio</h1>
+            <p className="admin-sub">Add gifts, upload photos & voice notes, and read his replies</p>
+          </div>
+        </div>
+        <div className={`admin-status ${dataSource === 'supabase' ? 'live' : 'local'}`}>
+          <Database size={14} />
+          <span>
+            {dataSource === 'supabase'
+              ? 'Supabase Connected'
+              : isSupabaseConfigured
+                ? 'Offline / Fallback'
+                : 'Local Browser Mode'}
+          </span>
+        </div>
+      </header>
+
+      <nav className="admin-tabs" aria-label="Admin sections">
+        <button
+          type="button"
+          className={tab === 'gifts' ? 'active' : ''}
+          onClick={() => setTab('gifts')}
+        >
+          <Heart size={15} /> Gifts (24)
+        </button>
+        <button
+          type="button"
+          className={tab === 'replies' ? 'active' : ''}
+          onClick={() => setTab('replies')}
+        >
+          <MessageCircleHeart size={15} /> His Replies ({totalInboxCount})
+        </button>
+        <button
+          type="button"
+          className={tab === 'setup' ? 'active' : ''}
+          onClick={() => setTab('setup')}
+        >
+          <Database size={15} /> Backend Setup
+        </button>
+      </nav>
+
+      {tab === 'gifts' && (
+        <div className="admin-workspace">
+          <aside className="admin-day-list" aria-label="Select a day">
+            {Array.from({ length: 24 }, (_, i) => i + 1).map(day => {
+              const g = gifts[day];
+              const repCount = (repliesByDay[day] || []).length;
+              const hasMedia = Boolean(g?.image || g?.audio || g?.video || g?.images?.length || g?.tickets?.length);
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  className={`admin-day-pill ${selectedDay === day ? 'selected' : ''} ${day === BDAY ? 'bday' : ''}`}
+                  onClick={() => setSelectedDay(day)}
+                >
+                  <span className="adp-num">Dec {day}</span>
+                  <span className="adp-title">{g?.title || 'Untitled'}</span>
+                  <span className="adp-meta">
+                    {hasMedia && <Paperclip size={12} />}
+                    {repCount > 0 && <span className="adp-rep"><MessageCircle size={12} /> {repCount}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </aside>
+
+          <form className="admin-editor" onSubmit={handleSave}>
+            <div className="admin-editor-head">
+              <div>
+                <span className="admin-day-badge">December {selectedDay}</span>
+                <h2>{draft.title || `Day ${selectedDay}`}</h2>
+              </div>
+              <div className="admin-editor-actions">
+                <button
+                  type="button"
+                  className="admin-btn secondary"
+                  onClick={() => setPreviewDay(selectedDay)}
+                >
+                  <Eye size={16} /> Preview
+                </button>
+                <button type="submit" className="admin-btn primary" disabled={saving}>
+                  <Save size={16} /> {saving ? 'Saving...' : `Save Day ${selectedDay}`}
+                </button>
+              </div>
+            </div>
+
+            <div className="admin-form-grid">
+              <div className="admin-field">
+                <label>Gift Style</label>
+                <select
+                  className="admin-input"
+                  value={draft.type || 'letter'}
+                  onChange={e => setDraft(d => ({ ...d, type: e.target.value }))}
+                >
+                  {GIFT_TYPES.map(t => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="admin-field">
+                <label>Title</label>
+                <input
+                  type="text"
+                  className="admin-input"
+                  value={draft.title || ''}
+                  placeholder="Heading shown when opened"
+                  onChange={e => setDraft(d => ({ ...d, title: e.target.value }))}
+                />
+              </div>
+
+              <div className="admin-field full">
+                <label>{draft.type === 'photo' ? 'Polaroid Caption' : 'Message / Note'}</label>
+                <textarea
+                  className="admin-input admin-textarea"
+                  rows={4}
+                  value={draft.text || ''}
+                  placeholder="Write your note or caption here..."
+                  onChange={e => setDraft(d => ({ ...d, text: e.target.value }))}
+                />
+              </div>
+
+              <div className="admin-field">
+                <label>Sign-off / Coupon Note (optional)</label>
+                <input
+                  type="text"
+                  className="admin-input"
+                  value={draft.sign || ''}
+                  placeholder="e.g. Always yours / Redeem whenever"
+                  onChange={e => setDraft(d => ({ ...d, sign: e.target.value }))}
+                />
+              </div>
+
+              <div className="admin-field">
+                <label><LinkIcon size={13} /> External Link (optional)</label>
+                <div className="admin-link-pair">
+                  <input
+                    type="text"
+                    className="admin-input"
+                    placeholder="Button label (e.g. Open playlist)"
+                    value={draft.link?.label || ''}
+                    onChange={e => setDraft(d => ({
+                      ...d,
+                      link: { ...(d.link || {}), label: e.target.value },
+                    }))}
+                  />
+                  <input
+                    type="url"
+                    className="admin-input"
+                    placeholder="https://..."
+                    value={draft.link?.url || ''}
+                    onChange={e => setDraft(d => ({
+                      ...d,
+                      link: { ...(d.link || {}), url: e.target.value },
+                    }))}
+                  />
+                </div>
+              </div>
+
+              {draft.type === 'flip' ? (
+                <>
+                  <MediaDropzone
+                    label="Front Image (Sketch / Cover)"
+                    value={draft.images?.[0] || ''}
+                    accept="image/*"
+                    icon={Camera}
+                    onUploadFile={file => handleUpload(file, 'flip-front', url => setDraft(d => {
+                      const next = [...(d.images || [])];
+                      next[0] = url;
+                      return { ...d, images: next };
+                    }))}
+                    onClear={() => setDraft(d => ({ ...d, images: ['', d.images?.[1] || ''] }))}
+                    onChangeUrl={url => setDraft(d => ({ ...d, images: [url, d.images?.[1] || ''] }))}
+                  />
+                  <MediaDropzone
+                    label="Back Image (Letter / Reveal)"
+                    value={draft.images?.[1] || ''}
+                    accept="image/*"
+                    icon={Camera}
+                    onUploadFile={file => handleUpload(file, 'flip-back', url => setDraft(d => {
+                      const next = [...(d.images || [])];
+                      next[1] = url;
+                      return { ...d, images: next };
+                    }))}
+                    onClear={() => setDraft(d => ({ ...d, images: [d.images?.[0] || '', ''] }))}
+                    onChangeUrl={url => setDraft(d => ({ ...d, images: [d.images?.[0] || '', url] }))}
+                  />
+                </>
+              ) : draft.type === 'tickets' ? (
+                <div className="admin-field full">
+                  <div className="admin-field-head">
+                    <label>Tickets Stack ({(draft.tickets || []).length})</label>
+                    <button
+                      type="button"
+                      className="admin-mini-btn"
+                      onClick={() => setDraft(d => ({ ...d, tickets: [...(d.tickets || []), ''] }))}
+                    >
+                      <Plus size={14} /> Add ticket slot
+                    </button>
+                  </div>
+                  <div className="admin-tickets-grid">
+                    {(draft.tickets || []).map((tUrl, i) => (
+                      <MediaDropzone
+                        key={i}
+                        label={`Ticket ${i + 1}`}
+                        value={tUrl}
+                        accept="image/*"
+                        icon={Upload}
+                        onUploadFile={file => handleUpload(file, `ticket-${i + 1}`, url => setDraft(d => {
+                          const next = [...(d.tickets || [])];
+                          next[i] = url;
+                          return { ...d, tickets: next };
+                        }))}
+                        onClear={() => setDraft(d => ({
+                          ...d,
+                          tickets: (d.tickets || []).filter((_, idx) => idx !== i),
+                        }))}
+                        onChangeUrl={url => setDraft(d => {
+                          const next = [...(d.tickets || [])];
+                          next[i] = url;
+                          return { ...d, tickets: next };
+                        })}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <MediaDropzone
+                    label="Photo / Artwork (optional)"
+                    value={draft.image || ''}
+                    accept="image/*"
+                    icon={Camera}
+                    onUploadFile={file => handleUpload(file, 'photo', url => setDraft(d => ({ ...d, image: url })))}
+                    onClear={() => setDraft(d => ({ ...d, image: '' }))}
+                    onChangeUrl={url => setDraft(d => ({ ...d, image: url }))}
+                  />
+
+                  <div className="admin-voice-col">
+                    <MediaDropzone
+                      label="Voice Note (optional)"
+                      value={draft.audio || ''}
+                      accept="audio/*"
+                      icon={Mic}
+                      onUploadFile={file => handleUpload(file, 'voice', url => setDraft(d => ({ ...d, audio: url })))}
+                      onClear={() => setDraft(d => ({ ...d, audio: '' }))}
+                      onChangeUrl={url => setDraft(d => ({ ...d, audio: url }))}
+                    />
+                    <button
+                      type="button"
+                      className={`admin-record-btn ${recording ? 'recording' : ''}`}
+                      onClick={toggleVoiceRecord}
+                    >
+                      {recording ? <Square size={15} /> : <Mic size={15} />}
+                      <span>{recording ? 'Stop & attach recording' : 'Record voice note right here'}</span>
+                    </button>
+                  </div>
+
+                  <MediaDropzone
+                    label="Video (optional)"
+                    value={draft.video || ''}
+                    accept="video/*"
+                    icon={Video}
+                    onUploadFile={file => handleUpload(file, 'video', url => setDraft(d => ({ ...d, video: url })))}
+                    onClear={() => setDraft(d => ({ ...d, video: '' }))}
+                    onChangeUrl={url => setDraft(d => ({ ...d, video: url }))}
+                  />
+                </>
+              )}
+            </div>
+          </form>
+        </div>
+      )}
+
+      {tab === 'replies' && (
+        <div className="admin-inbox">
+          <section className="admin-panel">
+            <h2>His Replies ({allReplies.length})</h2>
+            {allReplies.length === 0 ? (
+              <p className="admin-empty">No replies yet. Once he opens a gift and leaves a note, it will appear right here!</p>
+            ) : (
+              <div className="admin-reply-cards">
+                {allReplies.map(r => (
+                  <article key={r.id} className="admin-reply-card">
+                    <div className="arc-head">
+                      <span className="arc-day">Dec {r.day} · {gifts[r.day]?.title || ''}</span>
+                      <div className="arc-right">
+                        <span className="arc-date">
+                          {new Date(r.created_at).toLocaleString(undefined, {
+                            month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          className="admin-mini-btn danger"
+                          aria-label="Delete reply"
+                          onClick={() => onDeleteReply(r.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                    <p className="arc-body">
+                      {r.reaction && <span className="arc-emoji">{r.reaction}</span>}
+                      {r.message}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="admin-panel">
+            <h2>Redeemed Coupons ({redeemedList.length})</h2>
+            {redeemedList.length === 0 ? (
+              <p className="admin-empty">No coupons redeemed yet.</p>
+            ) : (
+              <div className="admin-redeem-list">
+                {redeemedList.map(item => (
+                  <div key={item.day} className="admin-redeem-row">
+                    <span className="admin-redeem-title"><Ticket size={15} /> <strong>Dec {item.day}</strong> — {gifts[item.day]?.title}</span>
+                    <span className="arc-date">
+                      <Check size={14} /> {new Date(item.date).toLocaleDateString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {tab === 'setup' && (
+        <div className="admin-panel admin-setup">
+          <h2>Supabase & Secret URL Setup</h2>
+          <p>
+            Your secret admin URL is <code>{window.location.origin}{adminPath}</code>. Bookmark it and keep it private!
+          </p>
+          <ol className="admin-steps">
+            <li>Create a free project on <strong>supabase.com</strong>.</li>
+            <li>Open the SQL Editor in Supabase and run the entire <code>supabase/schema.sql</code> file from this repo.</li>
+            <li>Copy your Project URL &amp; anon public key into <code>.env.local</code> (and Vercel Environment Variables): <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>.</li>
+            <li>Click the button below once to push the 24 starter gifts into your database.</li>
+          </ol>
+
+          <div className="admin-setup-actions">
+            <button
+              type="button"
+              className="admin-btn primary"
+              disabled={!isSupabaseConfigured || seeding}
+              onClick={handleSeedDefaults}
+            >
+              <Database size={16} /> {seeding ? 'Syncing...' : 'Seed 24 default gifts into Supabase'}
+            </button>
+            {!isSupabaseConfigured && (
+              <span className="admin-hint-warn">
+                Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable cloud sync & file uploads.
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {previewDay && (
+        previewDay === BDAY || draft.type === 'birthday' ? (
+          <Day21Takeover
+            day={previewDay}
+            gift={draft}
+            isPreviewOnly
+            onClose={() => setPreviewDay(null)}
+            reduceMotion={false}
+          />
+        ) : (
+          <GiftModal
+            day={previewDay}
+            gift={draft}
+            isPreviewOnly
+            onClose={() => setPreviewDay(null)}
+            reduceMotion={false}
+          />
+        )
+      )}
+
+      <div className={`toast ${toast ? 'show' : ''}`}>{toast}</div>
+    </div>
+  );
+}

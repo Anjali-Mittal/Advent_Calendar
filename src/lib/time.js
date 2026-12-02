@@ -1,0 +1,55 @@
+import { YEAR } from '../data/defaultGifts';
+
+export function getPreviewDay() {
+  const params = new URLSearchParams(window.location.search);
+  const p = parseInt(params.get('preview'), 10);
+  return p >= 1 && p <= 31 ? p : null;
+}
+
+export function shouldResetOnLoad() {
+  const params = new URLSearchParams(window.location.search);
+  return Boolean(params.get('reset'));
+}
+
+export function getNow(previewDay = getPreviewDay()) {
+  const real = new Date();
+  if (previewDay) {
+    return new Date(YEAR, 11, previewDay, real.getHours(), real.getMinutes(), real.getSeconds(), real.getMilliseconds());
+  }
+  return real;
+}
+
+export function getDayStart(day) {
+  const d = new Date(YEAR, 11, day);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+export function getDayKey(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+export function formatCountdown(ms) {
+  const totalMin = Math.max(1, Math.ceil(ms / 60000));
+  const days = Math.floor(totalMin / 1440);
+  const hours = Math.floor((totalMin % 1440) / 60);
+  const mins = totalMin % 60;
+  if (days >= 1) return `Opens in ${days}d ${hours}h`;
+  if (hours > 0) return `Opens in ${hours}h ${mins}m`;
+  return `Opens in ${mins}m`;
+}
+
+export function prettyType(t) {
+  return {
+    postcard: 'postcard',
+    flip: 'postcard',
+    photo: 'polaroid',
+    coupon: 'little promise',
+    letter: 'love note',
+    song: 'song for us',
+    tickets: 'little tickets',
+    birthday: 'birthday surprise',
+  }[t] || 'little surprise';
+}

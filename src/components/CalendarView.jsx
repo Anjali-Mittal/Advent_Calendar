@@ -1,0 +1,266 @@
+import { useEffect, useMemo, useState } from 'react';
+import { BDAY, YEAR } from '../data/defaultGifts';
+import { getDayKey, getDayStart, getNow, getPreviewDay } from '../lib/time';
+import { soundEngine } from '../lib/sound';
+import { SnowCanvas } from './SnowCanvas';
+import { Bokeh } from './Bokeh';
+import { Garland } from './Garland';
+import { CozyScene } from './CozyScene';
+import { Wreath } from './Wreath';
+import { DoorBox } from './DoorBox';
+import { GiftModal } from './GiftModal';
+import { Day21Takeover } from './Day21Takeover';
+import { ScrapbookModal } from './ScrapbookModal';
+
+export function CalendarView({
+  gifts,
+  openedSet,
+  redeemedMap,
+  repliesByDay,
+  onMarkOpened,
+  onSubmitReply,
+  onRedeemCoupon,
+}) {
+  const previewDay = useMemo(() => getPreviewDay(), []);
+  const reduceMotion = useMemo(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    []
+  );
+
+  const [now, setNow] = useState(() => getNow(previewDay));
+  const [activeDay, setActiveDay] = useState(null);
+  const [showScrapbook, setShowScrapbook] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
+  const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNow(getNow(previewDay));
+    }, 15000);
+    return () => clearInterval(id);
+  }, [previewDay]);
+
+  useEffect(() => {
+    const current = getNow(previewDay);
+    const urgent = [];
+    const later = [];
+    for (let n = 1; n <= 24; n++) {
+      const g = gifts[n];
+      if (!g) continue;
+      const imgs = [g.image, ...(g.images || []), ...(g.tickets || [])].filter(Boolean);
+      const bucket = current >= getDayStart(n) ? urgent : later;
+      bucket.push(...imgs);
+    }
+    const queue = [...new Set([...urgent, ...later])];
+    let idx = 0;
+    const loadNext = () => {
+      if (idx >= queue.length) return;
+      const img = new Image();
+      img.onload = img.onerror = loadNext;
+      img.src = queue[idx++];
+    };
+    const timer = setTimeout(() => {
+      const concurrency = Math.min(3, queue.length);
+      for (let i = 0; i < concurrency; i++) loadNext();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [gifts, previewDay]);
+
+  const showToast = msg => {
+    setToast(msg);
+    setTimeout(() => setToast(prev => (prev === msg ? '' : prev)), 2600);
+  };
+
+  const todayKey = getDayKey(now);
+  const todayDayNum = now.getFullYear() === YEAR && now.getMonth() === 11 && now.getDate() >= 1 && now.getDate() <= 24
+    ? now.getDate()
+    : null;
+
+  const handleOpenDoor = day => {
+    soundEngine.playOpenChime();
+    setActiveDay(day);
+    if (!openedSet.has(day)) {
+      onMarkOpened(day);
+    }
+  };
+
+  const handlePeekLocked = (day, countdown) => {
+    soundEngine.playPeekKnock();
+    showToast(`No peeking! Day ${day} ${countdown.replace('Opens', 'opens')}`);
+  };
+
+  const toggleMusic = () => {
+    const next = !musicOn;
+    setMusicOn(next);
+    soundEngine.setEnabled(next);
+  };
+
+  const jumpToToday = () => {
+    if (!todayDayNum) return;
+    const el = document.getElementById(`door-${todayDayNum}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => el.click(), 320);
+    } else {
+      handleOpenDoor(todayDayNum);
+    }
+  };
+
+  const openedCount = openedSet.size;
+  const activeGift = activeDay ? gifts[activeDay] : null;
+
+  return (
+    <>
+      <Bokeh reduceMotion={reduceMotion} />
+      <SnowCanvas reduceMotion={reduceMotion} />
+
+      <div className="page-shell">
+        <div className="trim" aria-hidden="true" />
+        <Garland />
+
+        <header>
+          <Wreath />
+          <div className="eyebrow">A little December tradition · {YEAR}</div>
+          <div className="banner-wrap">
+            <div className="banner">
+              <h1>Countdown to my cutu’s fav holiday</h1>
+            </div>
+          </div>
+          <p className="subtitle">Open one little surprise each day · Dec 1 – Dec 24</p>
+
+          {todayDayNum && !openedSet.has(todayDayNum) && (
+            <button type="button" className="today-hero" onClick={jumpToToday}>
+              <span className="th-medal" aria-hidden="true">
+                <span className="th-rays" />
+                <b>{todayDayNum}</b>
+              </span>
+              <span className="th-text">
+                <small>Today’s gift is ready</small>
+                <strong>Open day {todayDayNum}</strong>
+              </span>
+            </button>
+          )}
+
+          <div className="progress-wrap">
+            <div
+              className="lights"
+              role="progressbar"
+              aria-label="Gifts opened"
+              aria-valuemin={0}
+              aria-valuemax={24}
+              aria-valuenow={openedCount}
+            >
+              {Array.from({ length: 24 }, (_, i) => (
+                <i key={i} className={i < openedCount ? 'lit' : ''} />
+              ))}
+            </div>
+            <div className="progress-label">
+              <span>{openedCount} little moment{openedCount === 1 ? '' : 's'} opened</span>
+              <span>of 24</span>
+            </div>
+          </div>
+
+          <div className="header-controls">
+            <button
+              type="button"
+              className="music-toggle"
+              aria-pressed={musicOn}
+              aria-label="Toggle background music and sound"
+              onClick={toggleMusic}
+            >
+              {musicOn ? 'Music on' : 'Music off'}
+            </button>
+            <button
+              type="button"
+              className="scrapbook-pill"
+              onClick={() => setShowScrapbook(true)}
+            >
+              Memories ({openedCount})
+            </button>
+          </div>
+        </header>
+
+        <main>
+          <div className="card-wrap">
+          <div className="grid-card">
+          <div className="card-rule"><i /></div>
+          <h2 className="card-title">Twenty-Four Little Surprises</h2>
+          <p className="card-sub">Postmarked December</p>
+          <section className="grid" aria-label="Advent calendar doors">
+            {Array.from({ length: 24 }, (_, idx) => {
+              const day = idx + 1;
+              const gift = gifts[day];
+              const unlockDate = getDayStart(day);
+              const isOpen = now >= unlockDate;
+              const isToday = unlockDate.getTime() === todayKey;
+              const msLeft = unlockDate.getTime() - now.getTime();
+              const replies = repliesByDay[day] || [];
+
+              return (
+                <DoorBox
+                  key={day}
+                  day={day}
+                  gift={gift}
+                  isOpen={isOpen}
+                  isToday={isToday}
+                  wasOpened={openedSet.has(day)}
+                  msLeft={msLeft}
+                  replyCount={replies.length}
+                  isRedeemed={Boolean(redeemedMap[day])}
+                  onOpen={handleOpenDoor}
+                  onPeekLocked={handlePeekLocked}
+                  reduceMotion={reduceMotion}
+                />
+              );
+            })}
+          </section>
+          <div className="card-rule"><i /></div>
+          </div>
+          </div>
+
+          <p className="footer">
+            Made with love, just for you. Come back tomorrow for another little surprise.
+          </p>
+        </main>
+        <CozyScene />
+      </div>
+
+      {activeGift && (activeDay === BDAY || activeGift.type === 'birthday' ? (
+        <Day21Takeover
+          day={activeDay}
+          gift={activeGift}
+          replies={repliesByDay[activeDay] || []}
+          onClose={() => setActiveDay(null)}
+          onSubmitReply={onSubmitReply}
+          reduceMotion={reduceMotion}
+        />
+      ) : (
+        <GiftModal
+          day={activeDay}
+          gift={activeGift}
+          replies={repliesByDay[activeDay] || []}
+          redeemedAt={redeemedMap[activeDay]}
+          onClose={() => setActiveDay(null)}
+          onSubmitReply={onSubmitReply}
+          onRedeemCoupon={onRedeemCoupon}
+          reduceMotion={reduceMotion}
+        />
+      ))}
+
+      {showScrapbook && (
+        <ScrapbookModal
+          gifts={gifts}
+          openedSet={openedSet}
+          repliesByDay={repliesByDay}
+          redeemedMap={redeemedMap}
+          onOpenDay={day => handleOpenDoor(day)}
+          onClose={() => setShowScrapbook(false)}
+        />
+      )}
+
+      <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">
+        {toast}
+      </div>
+    </>
+  );
+}

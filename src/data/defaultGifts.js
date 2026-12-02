@@ -1,0 +1,204 @@
+export const YEAR = 2026;
+export const BDAY = 21;
+// Optional: set to e.g. '/assets/music.mp3' to use an MP3 instead of the built-in music box
+export const BG_MUSIC = '';
+
+export const DEFAULT_GIFTS = {
+  1: {
+    day: 1,
+    type: 'flip',
+    title: 'The first postcard, so many more to come',
+    images: ['/assets/day01-drawing.jpg', '/assets/day01-letter.jpg'],
+    text: '',
+    sign: '',
+    image: '',
+    tickets: [],
+    audio: '',
+    video: '',
+    link: null,
+  },
+  2: {
+    day: 2,
+    type: 'tickets',
+    title: 'Three little tickets',
+    tickets: ['/assets/day02-ticket1.png', '/assets/day02-ticket2.png', '/assets/day02-ticket3.png'],
+    text: '',
+    sign: '',
+    image: '',
+    images: [],
+    audio: '',
+    video: '',
+    link: null,
+  },
+  3: {
+    day: 3,
+    type: 'coupon',
+    title: 'Movie night',
+    text: 'One movie pick. Yours. I promise not to complain about your choice.',
+    sign: 'Redeem whenever',
+  },
+  4: {
+    day: 4,
+    type: 'letter',
+    title: 'One thing I love',
+    text: 'You make even the loudest rooms feel a little quieter. I feel safe being fully myself with you.',
+  },
+  5: {
+    day: 5,
+    type: 'photo',
+    title: 'A little evidence',
+    text: 'The Uno face. I know exactly what’s in that hand.',
+    image: '',
+  },
+  6: {
+    day: 6,
+    type: 'coupon',
+    title: 'A long hug',
+    text: 'One extra-long hug, redeemable whenever you need it. No explanation required.',
+    sign: 'Good for one hug',
+  },
+  7: {
+    day: 7,
+    type: 'letter',
+    title: 'The way you listen',
+    text: 'You listen like what I’m saying matters. It makes me feel seen, and I hope you know I notice.',
+  },
+  8: {
+    day: 8,
+    type: 'photo',
+    title: 'Caught smiling',
+    text: 'Cheek. Caught. Kept.',
+    image: '',
+  },
+  9: {
+    day: 9,
+    type: 'song',
+    title: 'A song for us',
+    text: 'Send me a song that sounds like us. I’ll send you mine. We can make our own little soundtrack.',
+  },
+  10: {
+    day: 10,
+    type: 'coupon',
+    title: 'Dinner date',
+    text: 'One dinner date I plan from start to finish. You just show up hungry.',
+    sign: 'Redeem for one date',
+  },
+  11: {
+    day: 11,
+    type: 'photo',
+    title: 'That smile',
+    text: 'The smile that wins every single time.',
+    image: '',
+  },
+  12: {
+    day: 12,
+    type: 'letter',
+    title: 'Halfway here',
+    text: 'Twelve doors down, twelve to go. I’d choose every one of these little days with you.',
+  },
+  13: {
+    day: 13,
+    type: 'letter',
+    title: 'Your laugh',
+    text: 'You laugh at my worst jokes, and sometimes that’s the most romantic thing anyone has ever done.',
+  },
+  14: {
+    day: 14,
+    type: 'photo',
+    title: 'A favourite day',
+    text: 'Windblown hair, unbothered eyes, and my favourite person.',
+    image: '',
+  },
+  15: {
+    day: 15,
+    type: 'coupon',
+    title: 'Dishes are mine',
+    text: 'Tonight, the dishes are my job. You are officially off duty.',
+    sign: 'Redeem for one dishes pass',
+  },
+  16: {
+    day: 16,
+    type: 'photo',
+    title: 'Even the ordinary',
+    text: 'Any waiting room is better when I get to wait with you.',
+    image: '',
+  },
+  17: {
+    day: 17,
+    type: 'letter',
+    title: 'Your calm',
+    text: 'You stay steady when I’m all over the place. Thank you for being a soft place to land.',
+  },
+  18: {
+    day: 18,
+    type: 'song',
+    title: 'Three-song mixtape',
+    text: 'Make me a three-song playlist. The order matters. I’ll listen and guess why you picked each one.',
+  },
+  19: {
+    day: 19,
+    type: 'coupon',
+    title: 'Slow morning',
+    text: 'One slow morning together, with chai made by me and absolutely nowhere to rush off to.',
+    sign: 'Redeem on a weekend',
+  },
+  20: {
+    day: 20,
+    type: 'photo',
+    title: 'A tiny snapshot',
+    text: 'Metro hair. Unreal.',
+    image: '',
+  },
+  21: {
+    day: 21,
+    type: 'birthday',
+    title: 'Happy birthday, my love',
+    text: 'Happy birthday to my favourite person. You make my life warmer, funnier, and so much more mine. Today is all yours. I love you.',
+    sign: 'All my love',
+  },
+  22: {
+    day: 22,
+    type: 'coupon',
+    title: 'One wish',
+    text: 'One wish, within reason. I’ll do my very best to make it happen.',
+    sign: 'Redeem when ready',
+  },
+  23: {
+    day: 23,
+    type: 'letter',
+    title: 'Almost Christmas',
+    text: 'One door left after today. I hope this month has made you feel a little extra loved.',
+  },
+  24: {
+    day: 24,
+    type: 'letter',
+    title: 'The last little note',
+    text: 'That’s all 24 little doors. I’d still pick you, on the ordinary days and every special one. Merry Christmas, love.',
+    sign: 'Always yours',
+  },
+};
+
+export function normalizeGift(day, raw = {}) {
+  const base = DEFAULT_GIFTS[day] || { day, type: 'letter', title: '', text: '' };
+  return {
+    day,
+    type: raw.type || base.type || 'letter',
+    title: raw.title ?? base.title ?? '',
+    text: raw.text ?? base.text ?? '',
+    sign: raw.sign ?? base.sign ?? '',
+    image: raw.image ?? base.image ?? '',
+    images: Array.isArray(raw.images) ? raw.images : (base.images || []),
+    tickets: Array.isArray(raw.tickets) ? raw.tickets : (base.tickets || []),
+    audio: raw.audio ?? base.audio ?? '',
+    video: raw.video ?? base.video ?? '',
+    link: raw.link && raw.link.url ? raw.link : (raw.link === null ? null : base.link || null),
+  };
+}
+
+export function buildInitialGiftsMap() {
+  const map = {};
+  for (let d = 1; d <= 24; d++) {
+    map[d] = normalizeGift(d, DEFAULT_GIFTS[d]);
+  }
+  return map;
+}
