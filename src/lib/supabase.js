@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { DEFAULT_GIFTS, buildInitialGiftsMap, normalizeGift } from '../data/defaultGifts';
+import { buildInitialGiftsMap, normalizeGift } from '../data/defaultGifts';
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
@@ -116,30 +116,6 @@ export async function saveGift(day, giftData) {
   local[day] = clean;
   writeJson(LOCAL_GIFTS_KEY, local);
   return clean;
-}
-
-export async function seedDefaultGifts() {
-  if (!supabase) throw new Error('Supabase is not configured yet.');
-  const rows = [];
-  for (let d = 1; d <= 24; d++) {
-    const clean = normalizeGift(d, DEFAULT_GIFTS[d]);
-    rows.push({
-      day: d,
-      type: clean.type,
-      title: clean.title,
-      text: clean.text,
-      sign: clean.sign || '',
-      image: clean.image || '',
-      images: clean.images || [],
-      tickets: clean.tickets || [],
-      audio: clean.audio || '',
-      video: clean.video || '',
-      link: clean.link && clean.link.url ? clean.link : null,
-      updated_at: new Date().toISOString(),
-    });
-  }
-  const { error } = await supabase.from('gifts').upsert(rows, { onConflict: 'day' });
-  if (error) throw error;
 }
 
 export async function markDoorOpened(day) {

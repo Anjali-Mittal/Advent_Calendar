@@ -23,7 +23,6 @@ import { BDAY } from '../data/defaultGifts';
 import {
   isSupabaseConfigured,
   saveGift,
-  seedDefaultGifts,
   uploadGiftMedia,
 } from '../lib/supabase';
 import { GiftModal } from './GiftModal';
@@ -120,14 +119,12 @@ export function AdminPage({
   adminPath,
   onGiftUpdated,
   onDeleteReply,
-  onRefreshAll,
   onGoCalendar,
 }) {
   const [tab, setTab] = useState('gifts');
   const [selectedDay, setSelectedDay] = useState(1);
   const [draft, setDraft] = useState(() => ({ ...gifts[1] }));
   const [saving, setSaving] = useState(false);
-  const [seeding, setSeeding] = useState(false);
   const [toast, setToast] = useState('');
   const [previewDay, setPreviewDay] = useState(null);
 
@@ -213,19 +210,6 @@ export function AdminPage({
       setRecording(true);
     } catch {
       notify('Microphone permission denied.');
-    }
-  };
-
-  const handleSeedDefaults = async () => {
-    setSeeding(true);
-    try {
-      await seedDefaultGifts();
-      await onRefreshAll();
-      notify('All 24 default gifts synced to Supabase! ♡');
-    } catch (err) {
-      notify(err?.message || 'Could not seed gifts.');
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -588,24 +572,15 @@ export function AdminPage({
             <li>Create a free project on <strong>supabase.com</strong>.</li>
             <li>Open the SQL Editor in Supabase and run the entire <code>supabase/schema.sql</code> file from this repo.</li>
             <li>Copy your Project URL &amp; anon public key into <code>.env.local</code> (and Vercel Environment Variables): <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>.</li>
-            <li>Click the button below once to push the 24 starter gifts into your database.</li>
           </ol>
 
-          <div className="admin-setup-actions">
-            <button
-              type="button"
-              className="admin-btn primary"
-              disabled={!isSupabaseConfigured || seeding}
-              onClick={handleSeedDefaults}
-            >
-              <Database size={16} /> {seeding ? 'Syncing...' : 'Seed 24 default gifts into Supabase'}
-            </button>
-            {!isSupabaseConfigured && (
+          {!isSupabaseConfigured && (
+            <div className="admin-setup-actions">
               <span className="admin-hint-warn">
-                Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable cloud sync & file uploads.
+                Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable cloud sync &amp; file uploads.
               </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 

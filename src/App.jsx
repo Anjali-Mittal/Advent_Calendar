@@ -104,7 +104,6 @@ export function App() {
           adminPath={ADMIN_PATH}
           onGiftUpdated={handleGiftUpdated}
           onDeleteReply={handleDeleteReply}
-          onRefreshAll={loadAll}
           onGoCalendar={() => navigate('/')}
         />
       </Suspense>
