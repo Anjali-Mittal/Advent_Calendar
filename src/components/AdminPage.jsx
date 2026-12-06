@@ -389,7 +389,7 @@ export function AdminPage({
                 </div>
               </div>
 
-              {draft.type === 'flip' ? (
+              {draft.type === 'flip' || draft.type === 'song' ? (
                 <>
                   <MediaDropzone
                     label="Front Image (Sketch / Cover)"

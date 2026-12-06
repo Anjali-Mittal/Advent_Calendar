@@ -119,6 +119,7 @@ export function GiftModal({
   const hasTickets = gift.type === 'tickets' && Array.isArray(gift.tickets) && gift.tickets.length > 0;
   const hasFlip = gift.type === 'flip' && Array.isArray(gift.images) && gift.images.length > 1;
   const isCoupon = gift.type === 'coupon';
+  const songPostcard = gift.type === 'song' && Array.isArray(gift.images) && gift.images.length > 1;
 
   const handleRedeem = async () => {
     if (redeemedAt || redeeming || isPreviewOnly) return;
@@ -178,6 +179,8 @@ export function GiftModal({
                 onEnded={() => soundEngine.duck(false)}
               />
             )}
+
+            {songPostcard && <FlipCardView images={gift.images} />}
 
             {gift.type === 'song'
               ? <VinylPlayer src={gift.audio} />
