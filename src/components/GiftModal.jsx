@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { prettyType } from '../lib/time';
 import { soundEngine } from '../lib/sound';
 import { VoicePlayer } from './VoicePlayer';
-import { VinylPlayer } from './VinylPlayer';
+import { SongCollage } from './SongCollage';
 import { TypewriterText } from './TypewriterText';
 import { ReplyBox } from './ReplyBox';
 
@@ -120,7 +120,6 @@ export function GiftModal({
   const hasFlip = gift.type === 'flip' && Array.isArray(gift.images) && gift.images.length > 1;
   const isCoupon = gift.type === 'coupon';
   const hasNote = Boolean((gift.text || '').trim() || (gift.sign || '').trim());
-  const songPostcard = gift.type === 'song' && Array.isArray(gift.images) && gift.images.length > 1;
 
   const handleRedeem = async () => {
     if (redeemedAt || redeeming || isPreviewOnly) return;
@@ -156,7 +155,7 @@ export function GiftModal({
 
         {!hasTickets && !hasFlip && (
           <>
-            {gift.image && !songPostcard && (
+            {gift.image && gift.type !== 'song' && (
               gift.type === 'photo' ? (
                 <div className="polaroid">
                   <img className="photo" src={gift.image} alt="Your memory" />
@@ -181,10 +180,8 @@ export function GiftModal({
               />
             )}
 
-            {songPostcard && <FlipCardView images={gift.images} />}
-
             {gift.type === 'song'
-              ? <VinylPlayer src={gift.audio} />
+              ? <SongCollage src={gift.audio} text={gift.text} sign={gift.sign} images={gift.images?.length ? gift.images : (gift.image ? [gift.image] : [])} />
               : gift.audio && <VoicePlayer src={gift.audio} />}
 
             {gift.type === 'photo' && !gift.image ? (
@@ -192,7 +189,7 @@ export function GiftModal({
                 text={`A little memory will live here.\n\n${gift.text || ''}`}
                 reduceMotion={reduceMotion}
               />
-            ) : !(gift.type === 'photo' && gift.image) && (hasNote || isCoupon) ? (
+            ) : !(gift.type === 'photo' && gift.image) && gift.type !== 'song' && (hasNote || isCoupon) ? (
               <TypewriterText
                 className={isCoupon ? 'coupon' : 'note-paper'}
                 prefix={isCoupon ? <b>ADMIT ONE</b> : null}

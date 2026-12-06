@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../lib/sound';
 
-const ARM_REST = -2;
-const ARM_START = 10;
-const ARM_END = 29;
+const ARM_REST = -4;
+const ARM_START = 18;
+const ARM_END = 34;
 const DROP_MS = 1100;
 
-export function VinylPlayer({ src = '' }) {
+export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
   const audioRef = useRef(null);
   const discRef = useRef(null);
   const animRef = useRef(null);
@@ -16,13 +16,20 @@ export function VinylPlayer({ src = '' }) {
   const [moving, setMoving] = useState(false);
   const [progress, setProgress] = useState(0);
   const [hasError, setHasError] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [front, setFront] = useState(-1);
+
+  const pics = (images || []).filter(Boolean).slice(0, 2);
+  const hasLetter = Boolean((text || '').trim());
 
   const later = (fn, ms) => {
-    const id = setTimeout(fn, ms);
-    timersRef.current.push(id);
+    timersRef.current.push(setTimeout(fn, ms));
+  };
+  const clearTimers = () => {
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current = [];
   };
 
-  // Spin the disc with a real wind-up and wind-down
   useEffect(() => {
     const disc = discRef.current;
     if (!disc || !disc.animate) return undefined;
@@ -50,18 +57,12 @@ export function VinylPlayer({ src = '' }) {
     const dur = down ? 1400 : 1800;
     const tick = now => {
       const t = Math.min(1, (now - start) / dur);
-      const eased = 1 - Math.pow(1 - t, 3);
-      anim.playbackRate = from + (to - from) * eased;
+      anim.playbackRate = from + (to - from) * (1 - Math.pow(1 - t, 3));
       if (t < 1) rampRef.current = requestAnimationFrame(tick);
       else if (!down) anim.pause();
     };
     rampRef.current = requestAnimationFrame(tick);
   }, [down]);
-
-  const clearTimers = () => {
-    timersRef.current.forEach(clearTimeout);
-    timersRef.current = [];
-  };
 
   const lift = () => {
     clearTimers();
@@ -95,7 +96,6 @@ export function VinylPlayer({ src = '' }) {
     soundEngine.startCrackle(src ? 0.6 : 1);
     const audio = audioRef.current;
     if (!src || !audio) return;
-    // Song starts the moment the needle lands
     later(() => {
       audio.volume = 0;
       audio.play().then(() => {
@@ -122,7 +122,7 @@ export function VinylPlayer({ src = '' }) {
   const arm = down ? ARM_START + (ARM_END - ARM_START) * progress : ARM_REST;
 
   return (
-    <div className={`vinyl-wrap ${down ? 'is-playing' : ''}`}>
+    <div className={`sc-wrap ${down ? 'is-playing' : ''} ${open ? 'letter-open' : ''}`}>
       {src && (
         <audio
           ref={audioRef}
@@ -139,38 +139,65 @@ export function VinylPlayer({ src = '' }) {
           onError={() => setHasError(true)}
         />
       )}
-      <button
-        type="button"
-        className="vinyl-deck"
-        onClick={toggle}
-        aria-pressed={down}
-        aria-label={down ? 'Lift the needle' : 'Drop the needle'}
-      >
-        <span className="vinyl-glow" aria-hidden="true" />
-        <span className="vinyl-platter">
-          <span className="vinyl-disc" ref={discRef}>
-            <span className="vinyl-label">
-              <span className="vinyl-play" />
-              <span className="vinyl-hole" />
+      <div className="sc-stage">
+        <button
+          type="button"
+          className="sc-vinyl"
+          onClick={toggle}
+          aria-pressed={down}
+          aria-label={down ? 'Lift the needle' : 'Drop the needle'}
+        >
+          <span className="sc-disc" ref={discRef}>
+            <span className="sc-label">
+              <span className="sc-play" />
+              <span className="sc-hole" />
             </span>
           </span>
-        </span>
+        </button>
+
         <span
-          className="vinyl-arm"
+          className="sc-arm"
           aria-hidden="true"
           style={{
             transform: `rotate(${arm}deg)`,
             transition: moving
-              ? `transform ${DROP_MS}ms cubic-bezier(.4,.1,.2,1)`
+              ? `transform ${DROP_MS}ms cubic-bezier(.4,0,.2,1)`
               : 'transform .6s linear',
           }}
         >
-          <span className="vinyl-arm-pivot" />
-          <span className="vinyl-arm-bar" />
-          <span className="vinyl-arm-head" />
+          <span className="sc-arm-pivot" />
+          <span className="sc-arm-bar" />
+          <span className="sc-arm-head" />
         </span>
-      </button>
-      {hasError && src && <p className="vinyl-error">Song file could not be loaded.</p>}
+
+        {hasLetter && (
+          <>
+            <div className="sc-letter" onClick={() => setOpen(o => !o)}>
+              <div className="sc-letter-body">{text}</div>
+              {sign && <div className="sc-letter-sign">— {sign}</div>}
+            </div>
+            <button
+              type="button"
+              className="sc-envelope"
+              onClick={() => setOpen(o => !o)}
+              aria-label={open ? 'Tuck the letter back' : 'Open the letter'}
+            />
+          </>
+        )}
+
+        {pics.map((p, i) => (
+          <button
+            type="button"
+            key={p + i}
+            className={`sc-polaroid slot-${i + 1} ${front === i ? 'is-front' : ''}`}
+            onClick={() => setFront(f => (f === i ? -1 : i))}
+            aria-label="Bring photo to the front"
+          >
+            <img src={p} alt="" />
+          </button>
+        ))}
+      </div>
+      {hasError && src && <p className="sc-error">Song file could not be loaded.</p>}
     </div>
   );
 }
