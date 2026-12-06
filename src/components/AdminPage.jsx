@@ -417,6 +417,19 @@ export function AdminPage({
                     onClear={() => setDraft(d => ({ ...d, images: [d.images?.[0] || '', ''] }))}
                     onChangeUrl={url => setDraft(d => ({ ...d, images: [d.images?.[0] || '', url] }))}
                   />
+                  {draft.type === 'song' && (
+                    <div className="admin-voice-col">
+                      <MediaDropzone
+                        label="Song (MP3 / audio)"
+                        value={draft.audio || ''}
+                        accept="audio/*"
+                        icon={Mic}
+                        onUploadFile={file => handleUpload(file, 'voice', url => setDraft(d => ({ ...d, audio: url })))}
+                        onClear={() => setDraft(d => ({ ...d, audio: '' }))}
+                        onChangeUrl={url => setDraft(d => ({ ...d, audio: url }))}
+                      />
+                    </div>
+                  )}
                 </>
               ) : draft.type === 'tickets' ? (
                 <div className="admin-field full">
