@@ -119,6 +119,7 @@ export function GiftModal({
   const hasTickets = gift.type === 'tickets' && Array.isArray(gift.tickets) && gift.tickets.length > 0;
   const hasFlip = gift.type === 'flip' && Array.isArray(gift.images) && gift.images.length > 1;
   const isCoupon = gift.type === 'coupon';
+  const hasNote = Boolean((gift.text || '').trim() || (gift.sign || '').trim());
   const songPostcard = gift.type === 'song' && Array.isArray(gift.images) && gift.images.length > 1;
 
   const handleRedeem = async () => {
@@ -191,7 +192,7 @@ export function GiftModal({
                 text={`A little memory will live here.\n\n${gift.text || ''}`}
                 reduceMotion={reduceMotion}
               />
-            ) : !(gift.type === 'photo' && gift.image) ? (
+            ) : !(gift.type === 'photo' && gift.image) && (hasNote || isCoupon) ? (
               <TypewriterText
                 className={isCoupon ? 'coupon' : 'note-paper'}
                 prefix={isCoupon ? <b>ADMIT ONE</b> : null}
