@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { prettyType } from '../lib/time';
 import { soundEngine } from '../lib/sound';
 import { VoicePlayer } from './VoicePlayer';
+import { VinylPlayer } from './VinylPlayer';
 import { TypewriterText } from './TypewriterText';
 import { ReplyBox } from './ReplyBox';
 
@@ -178,7 +179,9 @@ export function GiftModal({
               />
             )}
 
-            {gift.audio && <VoicePlayer src={gift.audio} />}
+            {gift.type === 'song'
+              ? <VinylPlayer src={gift.audio} title={gift.title} />
+              : gift.audio && <VoicePlayer src={gift.audio} />}
 
             {gift.type === 'photo' && !gift.image ? (
               <TypewriterText
