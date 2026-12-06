@@ -180,7 +180,7 @@ export function GiftModal({
             )}
 
             {gift.type === 'song'
-              ? <VinylPlayer src={gift.audio} title={gift.title} />
+              ? <VinylPlayer src={gift.audio} />
               : gift.audio && <VoicePlayer src={gift.audio} />}
 
             {gift.type === 'photo' && !gift.image ? (
