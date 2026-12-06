@@ -15,6 +15,7 @@ class SoundEngine {
     this.interval = null;
     this.noteIdx = 0;
     this.audioEl = null;
+    this.crackle = null;
   }
 
   ensureCtx() {
@@ -23,6 +24,55 @@ class SoundEngine {
     if (!this.ctx) this.ctx = new Ctx();
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     return this.ctx;
+  }
+
+
+  startCrackle(level = 0.5) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    this.stopCrackle();
+    const len = ctx.sampleRate * 5;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * 0.004;
+      if (Math.random() < 0.00035) {
+        const amp = 0.25 + Math.random() * 0.55;
+        const tail = 20 + Math.floor(Math.random() * 60);
+        for (let k = 0; k < tail && i + k < len; k++) {
+          d[i + k] += (Math.random() * 2 - 1) * amp * Math.exp(-k / 9);
+        }
+      }
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 600;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 6500;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.16 * level, ctx.currentTime + 0.8);
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+    this.crackle = { src, gain };
+  }
+
+  stopCrackle() {
+    const c = this.crackle;
+    if (!c || !this.ctx) return;
+    this.crackle = null;
+    const t = this.ctx.currentTime;
+    c.gain.gain.cancelScheduledValues(t);
+    c.gain.gain.setValueAtTime(c.gain.gain.value, t);
+    c.gain.gain.linearRampToValueAtTime(0.0001, t + 0.4);
+    setTimeout(() => { try { c.src.stop(); } catch { /* already stopped */ } }, 450);
   }
 
   playTone(freq, duration = 1.15, gainPeak = 0.07, delay = 0) {
