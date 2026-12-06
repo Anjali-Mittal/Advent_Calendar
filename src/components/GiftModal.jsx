@@ -155,7 +155,7 @@ export function GiftModal({
 
         {!hasTickets && !hasFlip && (
           <>
-            {gift.image && (
+            {gift.image && !songPostcard && (
               gift.type === 'photo' ? (
                 <div className="polaroid">
                   <img className="photo" src={gift.image} alt="Your memory" />
