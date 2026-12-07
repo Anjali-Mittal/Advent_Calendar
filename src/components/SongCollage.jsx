@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../lib/sound';
 
-const ARM_REST = -8;
-const ARM_START = 16;
-const ARM_END = 30;
+const ARM_REST = -12;
+const ARM_START = 20;
+const ARM_END = 34;
 const DROP_MS = 1100;
 
 export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
@@ -149,7 +149,6 @@ export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
         >
           <span className="sc-disc" ref={discRef}>
             <span className="sc-label">
-              <span className="sc-play" />
               <span className="sc-hole" />
             </span>
           </span>
@@ -171,18 +170,19 @@ export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
         </span>
 
         {hasLetter && (
-          <>
-            <div className="sc-letter" onClick={() => setOpen(o => !o)}>
-              <div className="sc-letter-body">{text}</div>
-              {sign && <div className="sc-letter-sign">— {sign}</div>}
-            </div>
-            <button
-              type="button"
-              className="sc-envelope"
-              onClick={() => setOpen(o => !o)}
-              aria-label={open ? 'Tuck the letter back' : 'Open the letter'}
-            />
-          </>
+          <div className="sc-letter" onClick={() => setOpen(o => !o)}>
+            <div className="sc-letter-body">{text}</div>
+            {sign && <div className="sc-letter-sign">— {sign}</div>}
+          </div>
+        )}
+        {(hasLetter || pics[0]) && (
+          <button
+            type="button"
+            className="sc-envelope"
+            onClick={() => hasLetter && setOpen(o => !o)}
+            aria-label={hasLetter ? (open ? 'Tuck the letter back' : 'Open the letter') : 'Envelope'}
+            tabIndex={hasLetter ? 0 : -1}
+          />
         )}
 
         {pics[0] && (
