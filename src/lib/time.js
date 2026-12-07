@@ -51,6 +51,7 @@ export function prettyType(t) {
     song: 'song for us',
     musicbox: 'music box',
     bottle: 'message in a bottle',
+    stars: 'constellation',
     tickets: 'little tickets',
     birthday: 'birthday surprise',
   }[t] || 'little surprise';
