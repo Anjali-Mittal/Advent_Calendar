@@ -49,11 +49,7 @@ export function prettyType(t) {
     coupon: 'little promise',
     letter: 'love note',
     song: 'song for us',
-    scratch: 'scratch card',
-    openwhen: 'open when',
-    jar: 'reasons jar',
-    quiz: 'love quiz',
-    video: 'video message',
+    musicbox: 'music box',
     tickets: 'little tickets',
     birthday: 'birthday surprise',
   }[t] || 'little surprise';

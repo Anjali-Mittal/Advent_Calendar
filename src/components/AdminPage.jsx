@@ -27,7 +27,6 @@ import {
 } from '../lib/supabase';
 import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
-import { OpenWhenEditor, JarEditor, QuizEditor } from './ExtraEditors';
 
 const GIFT_TYPES = [
   { value: 'letter', label: 'Love Note (handwritten typing)' },
@@ -37,11 +36,7 @@ const GIFT_TYPES = [
   { value: 'postcard', label: 'Postcard' },
   { value: 'flip', label: 'Flip Card (2 images)' },
   { value: 'tickets', label: 'Ticket Stack (multi-image)' },
-  { value: 'scratch', label: 'Scratch-off Reveal' },
-  { value: 'openwhen', label: 'Open-when Envelopes' },
-  { value: 'jar', label: 'Reasons Jar' },
-  { value: 'quiz', label: 'Love Quiz' },
-  { value: 'video', label: 'Video Message' },
+  { value: 'musicbox', label: 'Music Box' },
   { value: 'birthday', label: 'Birthday Takeover (Day 21)' },
 ];
 
@@ -348,7 +343,7 @@ export function AdminPage({
               </div>
 
               <div className="admin-field full">
-                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'scratch' ? 'Hidden message (revealed by scratching)' : draft.type === 'quiz' ? 'Result message (shown at the end)' : 'Message / Note'}</label>
+                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : 'Message / Note'}</label>
                 <textarea
                   className="admin-input admin-textarea"
                   rows={4}
@@ -437,24 +432,6 @@ export function AdminPage({
                     </div>
                   )}
                 </>
-              ) : draft.type === 'openwhen' ? (
-                <OpenWhenEditor
-                  key={`ow-${selectedDay}`}
-                  items={draft.tickets}
-                  onChange={tickets => setDraft(d => ({ ...d, tickets }))}
-                />
-              ) : draft.type === 'jar' ? (
-                <JarEditor
-                  key={`jar-${selectedDay}`}
-                  items={draft.tickets}
-                  onChange={tickets => setDraft(d => ({ ...d, tickets }))}
-                />
-              ) : draft.type === 'quiz' ? (
-                <QuizEditor
-                  key={`quiz-${selectedDay}`}
-                  items={draft.tickets}
-                  onChange={tickets => setDraft(d => ({ ...d, tickets }))}
-                />
               ) : draft.type === 'tickets' ? (
                 <div className="admin-field full">
                   <div className="admin-field-head">
