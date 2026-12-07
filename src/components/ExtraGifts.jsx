@@ -25,20 +25,24 @@ export function ScratchCard({ text = '', image = '' }) {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#e6c982');
-    g.addColorStop(0.35, '#c9a45a');
-    g.addColorStop(0.62, '#f0dba0');
-    g.addColorStop(1, '#b58a48');
+    g.addColorStop(0, '#e7d8b5');
+    g.addColorStop(0.5, '#dcc89b');
+    g.addColorStop(1, '#d2bb88');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1100; i++) {
-      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.28})`;
-      ctx.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6);
+    for (let i = 0; i < 700; i++) {
+      ctx.fillStyle = `rgba(120,90,40,${Math.random() * 0.07})`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4);
     }
-    ctx.fillStyle = '#7a5a1e';
-    ctx.font = "700 30px 'Caveat', cursive";
+    ctx.strokeStyle = '#c29a56';
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#7b6247';
+    ctx.font = "500 26px 'Caveat', cursive";
     ctx.textAlign = 'center';
-    ctx.fillText('scratch me ♥', w / 2, h / 2 + 10);
+    ctx.fillText('scratch gently', w / 2, h / 2 + 8);
   };
 
   useEffect(() => {
@@ -180,13 +184,6 @@ export function ReasonsJar({ items = [] }) {
     <div className="jar-wrap">
       <button type="button" className="jar-btn" onClick={pick} aria-label="Pick a reason from the jar">
         <svg viewBox="0 0 160 190" className="jar-svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="jarGlass" x1="0" x2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity=".7" />
-              <stop offset=".5" stopColor="#f4e9d6" stopOpacity=".35" />
-              <stop offset="1" stopColor="#fff" stopOpacity=".6" />
-            </linearGradient>
-          </defs>
           <g>
             {[
               [38, 120, -18], [62, 132, 12], [88, 126, -8], [112, 134, 20], [50, 100, 24],
@@ -200,21 +197,20 @@ export function ReasonsJar({ items = [] }) {
                 height="16"
                 rx="2"
                 transform={`rotate(${r} ${x} ${y})`}
-                fill={['#f5e8d5', '#f0d7d0', '#efe2c0'][i % 3]}
-                stroke="#c9a45a"
-                strokeWidth=".8"
+                fill={'#fffdf9'}
+                stroke="#e1cfae"
+                strokeWidth="1"
               />
             ))}
           </g>
           <path
             d="M32 40 Q24 52 24 74 L24 160 Q24 178 44 178 L116 178 Q136 178 136 160 L136 74 Q136 52 128 40 Z"
-            fill="url(#jarGlass)"
-            stroke="#b99a62"
-            strokeWidth="2.5"
+            fill="#fffaf2" fillOpacity=".55"
+            stroke="#c29a56"
+            strokeWidth="2"
           />
-          <rect x="30" y="22" width="100" height="20" rx="6" fill="#b5222f" />
-          <rect x="30" y="22" width="100" height="6" rx="3" fill="#d94452" opacity=".7" />
-          <path d="M44 62 Q40 110 44 150" stroke="#fff" strokeOpacity=".75" strokeWidth="5" strokeLinecap="round" fill="none" />
+          <rect x="30" y="22" width="100" height="20" rx="5" fill="#a8232f" />
+          <path d="M42 62 Q38 110 42 150" stroke="#c29a56" strokeOpacity=".45" strokeWidth="3" strokeLinecap="round" fill="none" />
         </svg>
       </button>
       <p className="jar-count">
@@ -299,8 +295,7 @@ export function LoveQuiz({ items = [], result = '' }) {
 /* ---------- Video frame ---------- */
 export function VideoFrame({ src }) {
   return (
-    <div className="film-frame">
-      <div className="film-holes" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</div>
+    <div className="video-polaroid">
       <video
         src={src}
         controls
@@ -310,7 +305,6 @@ export function VideoFrame({ src }) {
         onPause={() => soundEngine.duck(false)}
         onEnded={() => soundEngine.duck(false)}
       />
-      <div className="film-holes" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</div>
     </div>
   );
 }
