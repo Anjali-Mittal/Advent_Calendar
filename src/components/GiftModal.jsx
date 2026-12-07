@@ -4,6 +4,7 @@ import { soundEngine } from '../lib/sound';
 import { VoicePlayer } from './VoicePlayer';
 import { SongCollage } from './SongCollage';
 import { MusicBox } from './MusicBox';
+import { MessageBottle } from './MessageBottle';
 import { TypewriterText } from './TypewriterText';
 import { ReplyBox } from './ReplyBox';
 
@@ -120,7 +121,7 @@ export function GiftModal({
   const hasTickets = gift.type === 'tickets' && Array.isArray(gift.tickets) && gift.tickets.length > 0;
   const hasFlip = gift.type === 'flip' && Array.isArray(gift.images) && gift.images.length > 1;
   const isCoupon = gift.type === 'coupon';
-  const isCustom = gift.type === 'musicbox';
+  const isCustom = gift.type === 'musicbox' || gift.type === 'bottle';
   const hasNote = Boolean((gift.text || '').trim() || (gift.sign || '').trim());
 
   const handleRedeem = async () => {
@@ -157,7 +158,9 @@ export function GiftModal({
 
         {isCustom && (
           <>
-            <MusicBox src={gift.audio} text={gift.text} sign={gift.sign} />
+            {gift.type === 'bottle'
+              ? <MessageBottle text={gift.text} sign={gift.sign} />
+              : <MusicBox src={gift.audio} text={gift.text} sign={gift.sign} />}
             {gift.link?.url && (
               <a className="gift-link" href={gift.link.url} target="_blank" rel="noopener noreferrer">
                 {gift.link.label || 'Open'}

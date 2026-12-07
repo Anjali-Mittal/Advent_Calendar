@@ -37,6 +37,7 @@ const GIFT_TYPES = [
   { value: 'flip', label: 'Flip Card (2 images)' },
   { value: 'tickets', label: 'Ticket Stack (multi-image)' },
   { value: 'musicbox', label: 'Music Box' },
+  { value: 'bottle', label: 'Message in a Bottle' },
   { value: 'birthday', label: 'Birthday Takeover (Day 21)' },
 ];
 
@@ -343,7 +344,7 @@ export function AdminPage({
               </div>
 
               <div className="admin-field full">
-                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : 'Message / Note'}</label>
+                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : 'Message / Note'}</label>
                 <textarea
                   className="admin-input admin-textarea"
                   rows={4}
