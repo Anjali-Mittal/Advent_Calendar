@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../lib/sound';
 
-const ARM_REST = -12;
-const ARM_START = 20;
-const ARM_END = 34;
+const ARM_REST = -18;
+const ARM_START = 30;
+const ARM_END = 52;
 const DROP_MS = 1100;
 
 export function SongCollage({ src = '', text = '', sign = '', images = [] }) {

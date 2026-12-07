@@ -1638,15 +1638,15 @@ dialog[open] .modal{animation:gift-reveal .58s cubic-bezier(.16,1,.3,1)}
 .sc-arm{
   position:absolute;
   left:66cqw;
-  top:8cqw;
+  top:6cqw;
   width:0;
   height:0;
-  z-index:8;
+  z-index:4;
   transform-origin:0 0;
 }
 .sc-arm-pivot{position:absolute;width:8cqw;height:8cqw;left:-4cqw;top:-4cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8b886,#8b6535 70%);box-shadow:0 .8cqw 2cqw #0000004d}
-.sc-arm-bar{position:absolute;left:-.7cqw;top:0;width:1.4cqw;height:33cqw;border-radius:1cqw;background:linear-gradient(180deg,#c8a87a 0%,#8b6535 60%,#5a3d1a 100%);box-shadow:.3cqw .3cqw 1.2cqw #0000004d}
-.sc-arm-head{position:absolute;left:-1.9cqw;top:32cqw;width:3.8cqw;height:5.2cqw;border-radius:.6cqw;background:#6e4c25;border:.3cqw solid #b08a52}
+.sc-arm-bar{position:absolute;left:-.7cqw;top:0;width:1.4cqw;height:26cqw;border-radius:1cqw;background:linear-gradient(180deg,#c8a87a 0%,#8b6535 60%,#5a3d1a 100%);box-shadow:.3cqw .3cqw 1.2cqw #0000004d}
+.sc-arm-head{position:absolute;left:-1.9cqw;top:25cqw;width:3.8cqw;height:5.2cqw;border-radius:.6cqw;background:#6e4c25;border:.3cqw solid #b08a52}
 .sc-envelope,.sc-letter{position:absolute}
 .sc-envelope{
   left:20cqw;
