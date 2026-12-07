@@ -139,7 +139,7 @@ export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
           onError={() => setHasError(true)}
         />
       )}
-      <div className={`sc-stage ${pics[0] ? 'has-card' : ''}`}>
+      <div className={`sc-stage ${pics[0] ? (hasLetter ? 'mode-letter' : 'mode-card') : hasLetter ? 'mode-env' : ''}`}>
         <button
           type="button"
           className="sc-vinyl"
@@ -175,13 +175,12 @@ export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
             {sign && <div className="sc-letter-sign">— {sign}</div>}
           </div>
         )}
-        {(hasLetter || pics[0]) && (
+        {hasLetter && (
           <button
             type="button"
             className="sc-envelope"
-            onClick={() => hasLetter && setOpen(o => !o)}
-            aria-label={hasLetter ? (open ? 'Tuck the letter back' : 'Open the letter') : 'Envelope'}
-            tabIndex={hasLetter ? 0 : -1}
+            onClick={() => setOpen(o => !o)}
+            aria-label={open ? 'Tuck the letter back' : 'Open the letter'}
           />
         )}
 
