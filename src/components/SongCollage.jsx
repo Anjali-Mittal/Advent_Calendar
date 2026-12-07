@@ -17,7 +17,7 @@ export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
   const [progress, setProgress] = useState(0);
   const [hasError, setHasError] = useState(false);
   const [open, setOpen] = useState(false);
-  const [front, setFront] = useState(-1);
+  const [flipped, setFlipped] = useState(false);
 
   const pics = (images || []).filter(Boolean).slice(0, 2);
   const hasLetter = Boolean((text || '').trim());
@@ -139,7 +139,7 @@ export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
           onError={() => setHasError(true)}
         />
       )}
-      <div className="sc-stage">
+      <div className={`sc-stage ${pics[0] ? 'has-card' : ''}`}>
         <button
           type="button"
           className="sc-vinyl"
@@ -185,17 +185,32 @@ export function SongCollage({ src = '', text = '', sign = '', images = [] }) {
           </>
         )}
 
-        {pics.map((p, i) => (
-          <button
-            type="button"
-            key={p + i}
-            className={`sc-polaroid slot-${i + 1} ${front === i ? 'is-front' : ''}`}
-            onClick={() => setFront(f => (f === i ? -1 : i))}
-            aria-label="Bring photo to the front"
+        {pics[0] && (
+          <div
+            className={`sc-postcard ${flipped ? 'is-flipped' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label="Flip the postcard"
+            onClick={() => pics[1] && setFlipped(f => !f)}
+            onKeyDown={e => {
+              if ((e.key === 'Enter' || e.key === ' ') && pics[1]) {
+                e.preventDefault();
+                setFlipped(f => !f);
+              }
+            }}
           >
-            <img src={p} alt="" />
-          </button>
-        ))}
+            <div className="sc-postcard-inner">
+              <div className="sc-postcard-face">
+                <img src={pics[0]} alt="" />
+              </div>
+              {pics[1] && (
+                <div className="sc-postcard-face sc-postcard-back">
+                  <img src={pics[1]} alt="" />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
       {hasError && src && <p className="sc-error">Song file could not be loaded.</p>}
     </div>
