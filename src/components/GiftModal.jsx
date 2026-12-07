@@ -3,6 +3,7 @@ import { prettyType } from '../lib/time';
 import { soundEngine } from '../lib/sound';
 import { VoicePlayer } from './VoicePlayer';
 import { SongCollage } from './SongCollage';
+import { ScratchCard, OpenWhen, ReasonsJar, LoveQuiz, VideoFrame } from './ExtraGifts';
 import { TypewriterText } from './TypewriterText';
 import { ReplyBox } from './ReplyBox';
 
@@ -119,6 +120,7 @@ export function GiftModal({
   const hasTickets = gift.type === 'tickets' && Array.isArray(gift.tickets) && gift.tickets.length > 0;
   const hasFlip = gift.type === 'flip' && Array.isArray(gift.images) && gift.images.length > 1;
   const isCoupon = gift.type === 'coupon';
+  const isCustom = ['scratch', 'openwhen', 'jar', 'quiz'].includes(gift.type);
   const hasNote = Boolean((gift.text || '').trim() || (gift.sign || '').trim());
 
   const handleRedeem = async () => {
@@ -153,7 +155,21 @@ export function GiftModal({
         {hasTickets && <TicketStackView tickets={gift.tickets} />}
         {hasFlip && <FlipCardView images={gift.images} />}
 
-        {!hasTickets && !hasFlip && (
+        {isCustom && (
+          <>
+            {gift.type === 'scratch' && <ScratchCard text={gift.text} image={gift.image} />}
+            {gift.type === 'openwhen' && <OpenWhen items={gift.tickets} />}
+            {gift.type === 'jar' && <ReasonsJar items={gift.tickets} />}
+            {gift.type === 'quiz' && <LoveQuiz items={gift.tickets} result={gift.text} />}
+            {gift.link?.url && (
+              <a className="gift-link" href={gift.link.url} target="_blank" rel="noopener noreferrer">
+                {gift.link.label || 'Open'}
+              </a>
+            )}
+          </>
+        )}
+
+        {!hasTickets && !hasFlip && !isCustom && (
           <>
             {gift.image && gift.type !== 'song' && (
               gift.type === 'photo' ? (
@@ -167,7 +183,8 @@ export function GiftModal({
               )
             )}
 
-            {gift.video && (
+            {gift.video && gift.type === 'video' && <VideoFrame src={gift.video} />}
+            {gift.video && gift.type !== 'video' && (
               <video
                 className="gift-media"
                 src={gift.video}
