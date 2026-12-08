@@ -9,13 +9,24 @@ const SPOTS = [
 ];
 
 const SW = 260, SH = 300;
+// faceted paper lantern: shoulders, straight tapering panels, rounded corners
+const P = [[84, 44], [182, 36], [238, 118], [212, 230], [52, 236], [24, 124]];
 function bodyPath(c) {
   c.beginPath();
-  c.moveTo(60, 62);
-  c.bezierCurveTo(72, 30, 188, 30, 200, 62);
-  c.bezierCurveTo(236, 108, 232, 170, 192, 234);
-  c.quadraticCurveTo(130, 270, 68, 234);
-  c.bezierCurveTo(28, 170, 24, 108, 60, 62);
+  const n = P.length;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const m0 = mid(P[n - 1], P[0]);
+  c.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) {
+    const cur = P[i], nxt = P[(i + 1) % n];
+    if (i === 3) { // bottom rim bows down slightly
+      const m = mid(cur, nxt);
+      c.quadraticCurveTo(cur[0], cur[1], m[0], m[1]);
+      continue;
+    }
+    const m = mid(cur, nxt);
+    c.quadraticCurveTo(cur[0], cur[1], m[0], m[1]);
+  }
   c.closePath();
 }
 
@@ -25,43 +36,44 @@ function makeSprites(seed) {
   const c = body.getContext('2d');
   bodyPath(c);
   const g = c.createLinearGradient(0, 30, 0, 270);
-  g.addColorStop(0, '#d9361a'); g.addColorStop(0.3, '#ee6a34'); g.addColorStop(0.62, '#fbb062'); g.addColorStop(1, '#fff0b4');
+  g.addColorStop(0, '#d8361a'); g.addColorStop(0.28, '#ec6a34'); g.addColorStop(0.62, '#f9ae62'); g.addColorStop(1, '#ffeeb0');
   c.fillStyle = g; c.fill();
   c.save(); bodyPath(c); c.clip();
-  // paper fibre
-  for (let i = 0; i < 900; i++) {
-    c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(150,50,15,0.05)';
+  for (let i = 0; i < 1100; i++) {
+    c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.055)' : 'rgba(150,50,15,0.055)';
     c.fillRect(r() * SW, r() * SH, 1 + r() * 3, 1 + r() * 2);
   }
-  // soft side shading for volume
-  const sh = c.createLinearGradient(0, 0, SW, 0);
-  sh.addColorStop(0, 'rgba(120,20,10,0.28)'); sh.addColorStop(0.22, 'rgba(120,20,10,0)'); sh.addColorStop(0.78, 'rgba(120,20,10,0)'); sh.addColorStop(1, 'rgba(120,20,10,0.32)');
-  c.fillStyle = sh; c.fillRect(0, 0, SW, SH);
-  // creases
-  c.strokeStyle = 'rgba(160,45,15,0.38)'; c.lineWidth = 3; c.lineCap = 'round';
-  [[92, 52, 80, 150, 96, 240], [140, 40, 150, 150, 138, 262], [188, 54, 204, 150, 182, 236]].forEach(([x0, y0, cx, cy, x1, y1]) => {
+  // facet shading: each panel a slightly different tone
+  const panels = [[24, 124, 84, 44, 118, 232, 52, 236, 'rgba(110,20,8,0.30)'], [84, 44, 130, 40, 138, 236, 118, 232, 'rgba(255,200,120,0.10)'], [130, 40, 182, 36, 212, 230, 138, 236, 'rgba(255,230,160,0.14)'], [182, 36, 238, 118, 212, 230, 212, 230, 'rgba(110,20,8,0.34)']];
+  panels.forEach(([x0, y0, x1, y1, x2, y2, x3, y3, col]) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.closePath(); c.fill(); });
+  c.strokeStyle = 'rgba(150,40,12,0.42)'; c.lineWidth = 3; c.lineCap = 'round';
+  [[84, 44, 96, 140, 70, 236], [130, 40, 138, 140, 128, 238], [182, 36, 190, 140, 176, 232], [24, 124, 52, 170, 60, 236]].forEach(([x0, y0, cx, cy, x1, y1]) => {
     c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke();
   });
-  c.strokeStyle = 'rgba(255,230,190,0.28)'; c.lineWidth = 2;
-  [[100, 56, 90, 150, 106, 238], [196, 60, 212, 150, 190, 236]].forEach(([x0, y0, cx, cy, x1, y1]) => {
-    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke();
-  });
+  // top ring highlight
+  c.strokeStyle = 'rgba(255,215,170,0.35)'; c.lineWidth = 2.4;
+  c.beginPath(); c.moveTo(84, 46); c.quadraticCurveTo(132, 30, 182, 38); c.stroke();
   c.restore();
   // opening seen from below
-  c.beginPath(); c.moveTo(68, 234); c.quadraticCurveTo(130, 270, 192, 234); c.quadraticCurveTo(130, 208, 68, 234); c.closePath();
-  c.fillStyle = '#ffeaa8'; c.fill(); c.strokeStyle = '#e07a3c'; c.lineWidth = 3; c.stroke();
-  c.beginPath(); c.moveTo(130, 228); c.lineTo(142, 238); c.lineTo(130, 248); c.lineTo(118, 238); c.closePath();
-  c.fillStyle = '#c4501c'; c.fill();
-  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(132, 235, 5, 7, 0.3, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(60, 238); c.quadraticCurveTo(132, 288, 208, 232); c.quadraticCurveTo(132, 206, 60, 238); c.closePath();
+  c.fillStyle = '#ffe9a6'; c.fill(); c.strokeStyle = '#d9703a'; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.moveTo(134, 232); c.lineTo(150, 242); c.lineTo(134, 254); c.lineTo(118, 242); c.closePath();
+  c.fillStyle = '#bf4a1a'; c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(136, 240, 5, 7, 0.3, 0, 7); c.fill();
 
-  // glow overlay baked inside the paper
   const glow = document.createElement('canvas'); glow.width = SW; glow.height = SH;
   const gc = glow.getContext('2d');
   gc.save(); bodyPath(gc); gc.clip();
-  const rg = gc.createRadialGradient(130, 225, 6, 130, 200, 150);
+  const rg = gc.createRadialGradient(134, 232, 6, 134, 205, 150);
   rg.addColorStop(0, 'rgba(255,252,215,1)'); rg.addColorStop(0.45, 'rgba(255,225,140,0.6)'); rg.addColorStop(1, 'rgba(255,170,80,0)');
   gc.fillStyle = rg; gc.fillRect(0, 0, SW, SH); gc.restore();
-  return { body, glow };
+
+  const halo = document.createElement('canvas'); halo.width = halo.height = 128;
+  const hc = halo.getContext('2d');
+  const hg = hc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  hg.addColorStop(0, 'rgba(255,175,80,0.55)'); hg.addColorStop(0.4, 'rgba(255,130,50,0.18)'); hg.addColorStop(1, 'rgba(255,110,40,0)');
+  hc.fillStyle = hg; hc.fillRect(0, 0, 128, 128);
+  return { body, glow, halo };
 }
 
 function sparkle(ctx, x, y, s, a, rot = 0) {
@@ -85,66 +97,120 @@ export function Lanterns({ text, sign }) {
   const launched = useRef(new Set());
 
   const ref = useCanvasScene(({ ctx, w, h }) => {
-    const r = rng(9);
-    const k = Math.min(w / 390, h / 700) * 1.0;
-    const { body, glow } = makeSprites(3);
-    const lanterns = SPOTS.slice(0, n).map(([fx, fy, size], i) => ({
-      i, x: fx * w, y: fy * h, hx: fx * w, hy: fy * h, size, ph: r() * 6, up: false, heat: 0, charge: 0, vy: 0,
-      targetY: h * (0.06 + (i % 4) * 0.05), drift: (r() - 0.5) * 8,
+    const r = rng(17);
+    const k = Math.min(w / 390, h / 700);
+    const horizon = h * 0.84;
+    const { body, glow, halo } = makeSprites(3);
+    const stars = Array.from({ length: 120 }, () => ({ x: r() * w, y: r() * horizon * 0.8, s: 0.3 + r() * 1.0, p: r() * 6 }));
+
+    // the sea of lanterns
+    const sea = Array.from({ length: 125 }, () => {
+      const d = Math.pow(r(), 1.8); // many far, few near
+      return { size: 0.07 + d * 0.5, x: r() * w, y: horizon * (0.02 + r() * 0.98), v: 3 + r() * 7, ph: r() * 6, note: -1, heat: 0, hot: 0, fade: 1 };
+    });
+    // the ones that carry notes: bigger, spread over the sky
+    const noteSpots = [[0.28, 0.62], [0.68, 0.46], [0.2, 0.28], [0.8, 0.2], [0.5, 0.36], [0.86, 0.62], [0.42, 0.14], [0.12, 0.5]];
+    const mine = Array.from({ length: n }, (_, i) => ({
+      size: 0.62 + ((i * 37) % 5) * 0.09, x: noteSpots[i][0] * w, y: noteSpots[i][1] * horizon, v: 3 + (i % 3) * 1.5, ph: r() * 6, note: i, heat: 0, hot: launched.current.has(i) ? 1 : 0, fade: 1, pulse: r() * 6,
     }));
-    lanterns.forEach((l) => { l.hSize = l.size; if (launched.current.has(l.i)) { l.up = true; l.charge = 1; l.heat = 1; l.y = l.targetY; l.size *= 0.55; } });
-    const sparks = Array.from({ length: 22 }, () => ({ x: r() * w, y: r() * h, s: 3 + r() * 7, p: r() * 6, f: 0.6 + r() * 1.4, vy: -(2 + r() * 5), rot: r() * 1.5 }));
+    mine.forEach((l) => { if (l.hot) l.heat = 1; });
+    const all = [...sea, ...mine].sort((a, b) => a.size - b.size);
     const bursts = [];
-    const drawLantern = (l, t) => {
-      const lw = 100 * k * l.size * 1.0, lh = lw * (SH / SW);
-      const bob = l.up ? 0 : Math.sin(t * 0.9 + l.ph) * 6 * k * l.size;
-      const sway = Math.sin(t * 0.6 + l.ph) * 4 * k * l.size;
-      const x = l.x + sway, y = l.y + bob;
-      const flick = 0.85 + 0.1 * Math.sin(t * 8 + l.ph) + 0.05 * Math.sin(t * 15 + l.ph * 2);
+    const sparks = Array.from({ length: 16 }, () => ({ x: r() * w, y: r() * horizon, s: 3 + r() * 5, p: r() * 6, f: 0.6 + r() * 1.4, vy: -(2 + r() * 4) }));
+
+    const dims = (l) => { const lw = 100 * k * l.size; return [lw, lw * (SH / SW)]; };
+
+    const drawLantern = (l, t, alpha) => {
+      const [lw, lh] = dims(l);
+      const bob = Math.sin(t * 0.8 + l.ph) * 3 * k * l.size;
+      const x = l.x + Math.sin(t * 0.5 + l.ph) * 5 * k * l.size, y = l.y + bob;
       const heat = l.heat;
+      const flick = 0.85 + 0.1 * Math.sin(t * 8 + l.ph) + 0.05 * Math.sin(t * 14 + l.ph * 2);
       ctx.save();
-      // soft aura
+      ctx.globalAlpha = alpha;
       ctx.globalCompositeOperation = 'lighter';
-      const ar = lw * (0.95 + 0.7 * heat);
-      const ag = ctx.createRadialGradient(x, y + lh * 0.1, lw * 0.1, x, y + lh * 0.1, ar);
-      ag.addColorStop(0, `rgba(255,150,70,${0.28 + 0.3 * heat})`); ag.addColorStop(1, 'rgba(255,120,50,0)');
-      ctx.fillStyle = ag; ctx.fillRect(x - ar, y - ar, ar * 2, ar * 2.2);
+      const hr = lw * (1.5 + 1.4 * heat);
+      ctx.globalAlpha = alpha * (0.55 + 0.45 * heat);
+      ctx.drawImage(halo, x - hr, y - hr * 0.9, hr * 2, hr * 2);
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = 'source-over';
+      if (lw > 5) {
+        ctx.translate(x, y); ctx.rotate(Math.sin(t * 0.6 + l.ph) * 0.04);
+        ctx.drawImage(body, -lw / 2, -lh / 2, lw, lh);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * Math.min(1, flick * (0.5 + 0.6 * heat));
+        ctx.drawImage(glow, -lw / 2, -lh / 2, lw, lh);
+      }
       ctx.restore();
-      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 0.7 + l.ph) * 0.04);
-      ctx.drawImage(body, -lw / 2, -lh / 2, lw, lh);
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(1, flick * (0.55 + 0.6 * heat));
-      ctx.drawImage(glow, -lw / 2, -lh / 2, lw, lh);
-      ctx.restore();
+      // hint ring on unopened note lanterns
+      if (l.note >= 0 && !l.hot) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const pr = lw * (0.62 + 0.12 * Math.sin(t * 2.2 + l.pulse));
+        ctx.strokeStyle = `rgba(255,236,170,${0.28 + 0.18 * Math.sin(t * 2.2 + l.pulse)})`; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.stroke(); ctx.restore();
+      }
     };
 
     return {
       frame(t, dt) {
-        const bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#1a0838'); bg.addColorStop(0.55, '#200a42'); bg.addColorStop(1, '#2a0d4a');
+        // night sky with warm haze from the lanterns
+        const bg = ctx.createLinearGradient(0, 0, 0, horizon);
+        bg.addColorStop(0, '#04061a'); bg.addColorStop(0.55, '#0e1236'); bg.addColorStop(0.9, '#3a2440'); bg.addColorStop(1, '#8a4a38');
         ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-        const vg = ctx.createRadialGradient(w / 2, h * 0.55, h * 0.2, w / 2, h * 0.55, h * 0.85);
-        vg.addColorStop(0, 'rgba(90,30,120,0.18)'); vg.addColorStop(1, 'rgba(0,0,0,0.35)');
-        ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+        stars.forEach((s) => {
+          ctx.globalAlpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.2 + s.p));
+          ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, 7); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const haze = ctx.createRadialGradient(w / 2, horizon, 10, w / 2, horizon, h * 0.8);
+        haze.addColorStop(0, 'rgba(255,140,60,0.28)'); haze.addColorStop(1, 'rgba(255,120,50,0)');
+        ctx.fillStyle = haze; ctx.fillRect(0, 0, w, horizon); ctx.restore();
+
+        // distant shore
+        ctx.fillStyle = '#05061a';
+        ctx.beginPath(); ctx.moveTo(0, horizon);
+        for (let x = 0; x <= w; x += 8) ctx.lineTo(x, horizon - 10 - 14 * Math.sin(x * 0.015 + 2) - 7 * Math.sin(x * 0.047));
+        ctx.lineTo(w, horizon); ctx.fill();
+
+        // lanterns drift up
+        all.forEach((l) => {
+          const sp = l.v * (0.5 + l.size) * k;
+          l.y -= sp * dt; l.x += Math.sin(t * 0.3 + l.ph) * 2.2 * dt * k + 1.2 * dt;
+          if (l.y < -60 * k) { l.y = horizon + 4; l.x = Math.random() * w; }
+          if (l.x > w + 40) l.x = -30;
+          const fadeIn = Math.min(1, Math.max(0, (horizon - l.y) / 28));
+          l.heat += ((l.hot ? 1 : 0) - l.heat) * Math.min(1, dt * 2.5);
+          l.fade = fadeIn;
+        });
+        all.forEach((l) => { if (l.y < horizon) drawLantern(l, t, l.fade); });
 
         sparks.forEach((s) => {
-          s.y += s.vy * dt; s.x += Math.sin(t * 0.5 + s.p) * 3 * dt;
-          if (s.y < -20) { s.y = h + 20; s.x = Math.random() * w; }
-          const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.f * 2 + s.p));
-          sparkle(ctx, s.x, s.y, s.s * k, a, s.rot);
+          s.y += s.vy * dt; if (s.y < -20) { s.y = horizon; s.x = Math.random() * w; }
+          sparkle(ctx, s.x, s.y, s.s * k, 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.f * 2 + s.p)), 0);
         });
 
-        lanterns.forEach((l) => {
-          if (!l.up) return;
-          if (l.charge < 1) { l.charge = Math.min(1, l.charge + dt / 0.9); l.heat = l.charge * l.charge; }
-          else {
-            l.vy = Math.min(l.vy + 14 * dt, 46);
-            if (l.y > l.targetY) l.y -= l.vy * dt; else l.y -= 1.6 * dt;
-            l.x += (l.drift + 4 * Math.sin(t * 0.4 + l.ph)) * dt;
-            if (l.size > l.hSize * 0.55) l.size -= 0.07 * dt * l.hSize;
-          }
+        // lake and reflections
+        const wg = ctx.createLinearGradient(0, horizon, 0, h);
+        wg.addColorStop(0, '#2a2442'); wg.addColorStop(1, '#05061a');
+        ctx.fillStyle = wg; ctx.fillRect(0, horizon, w, h - horizon);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        all.forEach((l) => {
+          if (l.y > horizon || l.size < 0.12) return;
+          const [lw] = dims(l);
+          const ry = horizon + (horizon - l.y) * 0.16;
+          if (ry > h) return;
+          const wob = Math.sin(t * 2 + l.ph + l.y * 0.05) * 3;
+          ctx.globalAlpha = Math.min(0.32, 0.06 + l.size * 0.22) * (l.fade) * (0.6 + 0.8 * l.heat);
+          ctx.drawImage(halo, l.x - lw * 0.9 + wob, ry - lw * 0.18, lw * 1.8, lw * 0.5);
+          const sg = ctx.createLinearGradient(0, ry, 0, ry + lw * 1.1);
+          sg.addColorStop(0, 'rgba(255,170,80,0.28)'); sg.addColorStop(1, 'rgba(255,170,80,0)');
+          ctx.fillStyle = sg; ctx.fillRect(l.x - lw * 0.05 + wob, ry, lw * 0.1, Math.min(lw * 1.1, h - ry));
         });
-        [...lanterns].sort((a, b) => a.size - b.size).forEach((l) => drawLantern(l, t));
+        ctx.restore();
+        // water shimmer lines
+        ctx.fillStyle = 'rgba(255,200,140,0.05)';
+        for (let i = 0; i < 18; i++) { const yy = horizon + 6 + i * ((h - horizon) / 18); ctx.fillRect(((t * 8 + i * 53) % (w + 80)) - 40, yy, 60 + (i % 5) * 20, 1); }
 
         for (let j = bursts.length - 1; j >= 0; j--) {
           const b = bursts[j]; b.age += dt;
@@ -157,28 +223,26 @@ export function Lanterns({ text, sign }) {
       },
       down(px, py) {
         let best = null, bd = 1e9;
-        lanterns.forEach((l) => {
-          if (l.up) return;
-          const lw = 100 * k * l.size;
+        mine.forEach((l) => {
+          if (l.hot) return;
+          const [lw] = dims(l);
           const d = Math.hypot(px - l.x, py - l.y);
-          if (d < Math.max(34, lw * 0.6) && d < bd) { best = l; bd = d; }
+          if (d < Math.max(36, lw * 0.75) && d < bd) { best = l; bd = d; }
         });
         if (best) {
-          best.up = true; best.charge = 0; best.vy = 0; best.hSize = best.size;
-          launched.current.add(best.i);
-          bursts.push({ x: best.x, y: best.y, age: 0, p: Array.from({ length: 14 }, (_, q) => ({ a: (q / 14) * 6.283 + Math.random() * 0.3, d: 50 + Math.random() * 90, s: 4 + Math.random() * 6 })) });
-          tapRef.current(best.i);
+          best.hot = 1; launched.current.add(best.note);
+          bursts.push({ x: best.x, y: best.y, age: 0, p: Array.from({ length: 16 }, (_, q) => ({ a: (q / 16) * 6.283 + Math.random() * 0.3, d: 50 + Math.random() * 100, s: 4 + Math.random() * 6 })) });
+          tapRef.current(best.note);
         }
       },
     };
   }, [n]);
 
-  // hSize init for lanterns restored as launched
   return (
     <div className="sc-wrap">
-      <div className="sc-frame rl-frame" style={{ background: '#1a0838' }}><canvas ref={ref} className="rl-canvas" aria-label="Floating sky lanterns" /></div>
-      {sel === null ? <Hint>release a lantern</Hint> : <Note k={sel} head={`lantern ${sel + 1} of ${n}`} text={notes[sel]} />}
-      <Finale show={found.length >= n} sign={sign}>the sky is full of us ♥</Finale>
+      <div className="sc-frame rl-frame" style={{ background: '#04061a' }}><canvas ref={ref} className="rl-canvas" aria-label="A sea of floating sky lanterns" /></div>
+      {sel === null ? <Hint>find the glowing lanterns</Hint> : <Note k={sel} head={`lantern ${sel + 1} of ${n}`} text={notes[sel]} />}
+      <Finale show={found.length >= n} sign={sign}>the whole sky is full of us ♥</Finale>
     </div>
   );
 }
