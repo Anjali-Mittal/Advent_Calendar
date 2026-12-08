@@ -1,51 +1,146 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNotes, Hint, Finale } from './common';
+import { useRef, useState } from 'react';
+import { useNotes, Hint, Finale, rng } from './common';
+import { useCanvasScene } from './useCanvasScene';
+
+function paintScene(ctx, w, h, sharp, msg, t = 0) {
+  const r = rng(41);
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#0d1230'); sky.addColorStop(0.6, '#2a2150'); sky.addColorStop(1, '#6a3a56');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+  // skyline
+  for (let layer = 0; layer < 2; layer++) {
+    let x = -10;
+    while (x < w) {
+      const bw = 26 + r() * 40, bh = h * (0.22 + r() * (layer ? 0.18 : 0.3));
+      ctx.fillStyle = layer ? '#171a3a' : '#0c0f26';
+      ctx.fillRect(x, h * 0.78 - bh, bw, bh + h * 0.3);
+      for (let yy = h * 0.78 - bh + 8; yy < h * 0.76; yy += 11) for (let xx = x + 5; xx < x + bw - 6; xx += 9) {
+        if (r() > 0.62) { ctx.fillStyle = r() > 0.5 ? 'rgba(255,214,140,0.9)' : 'rgba(255,240,200,0.8)'; ctx.fillRect(xx, yy, 4, 5); }
+      }
+      x += bw + 2;
+    }
+  }
+  // street lamps and bokeh lights
+  for (let i = 0; i < 14; i++) {
+    const x = r() * w, y = h * (0.6 + r() * 0.3), rr = sharp ? 3 + r() * 3 : 9 + r() * 12;
+    const c = ['255,200,120', '255,120,100', '140,200,255', '255,240,200'][Math.floor(r() * 4)];
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rr * 3);
+    g.addColorStop(0, `rgba(${c},0.95)`); g.addColorStop(0.3, `rgba(${c},0.35)`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(x - rr * 3, y - rr * 3, rr * 6, rr * 6);
+  }
+  // wet road reflections
+  ctx.fillStyle = 'rgba(255,200,120,0.08)'; ctx.fillRect(0, h * 0.86, w, h * 0.14);
+  if (sharp) {
+    ctx.strokeStyle = 'rgba(200,220,255,0.35)'; ctx.lineWidth = 1;
+    const rr = rng(7);
+    for (let i = 0; i < 60; i++) { const x = rr() * w, y = rr() * h; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 16); ctx.stroke(); }
+    // handwritten message
+    ctx.fillStyle = '#fff6e6'; ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 8;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const size = Math.max(20, Math.min(34, w * 0.1));
+    ctx.font = `500 ${size}px Caveat, 'Segoe Script', cursive`;
+    const words = (msg || '').split(/\s+/); const lines = []; let cur = '';
+    words.forEach((wd) => { const tryL = cur ? `${cur} ${wd}` : wd; if (ctx.measureText(tryL).width > w * 0.78 && cur) { lines.push(cur); cur = wd; } else cur = tryL; });
+    if (cur) lines.push(cur);
+    lines.forEach((ln, k) => ctx.fillText(ln, w / 2, h * 0.38 + (k - (lines.length - 1) / 2) * size * 1.2));
+    ctx.shadowBlur = 0;
+  }
+}
 
 export function FoggyWindow({ text, sign }) {
   const notes = useNotes(text, 1);
-  const ref = useRef(null);
   const [clear, setClear] = useState(false);
-  const drawing = useRef(false);
+  const msg = notes[0] || '…';
+  const sharpRef = useRef(null);
+  const fogRef = useRef(null);
 
-  useEffect(() => {
-    const c = ref.current;
-    const w = c.clientWidth, h = c.clientHeight;
-    c.width = w * 2; c.height = h * 2;
-    const g = c.getContext('2d');
-    g.scale(2, 2);
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#dfe8ea'); grad.addColorStop(1, '#c4d2d6');
-    g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    g.globalAlpha = .35; g.fillStyle = '#fff';
-    for (let i = 0; i < 120; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-    g.globalAlpha = 1;
-  }, []);
+  // sharp scene (bottom)
+  const bottomRef = useCanvasScene(({ ctx, w, h }) => {
+    paintScene(ctx, w, h, true, msg);
+    return { frame() {} };
+  }, [msg]);
 
-  const wipe = (e) => {
-    if (!drawing.current) return;
-    const c = ref.current, r = c.getBoundingClientRect();
-    const g = c.getContext('2d');
-    g.globalCompositeOperation = 'destination-out';
-    g.beginPath(); g.arc(e.clientX - r.left, e.clientY - r.top, 20, 0, 7); g.fill();
-    g.globalCompositeOperation = 'source-over';
-    const d = g.getImageData(0, 0, c.width, c.height, { willReadFrequently: true }).data;
-    let n = 0, t = 0;
-    for (let k = 3; k < d.length; k += 4 * 97) { t++; if (d[k] < 40) n++; }
-    if (n / t > 0.4) setClear(true);
-  };
+  // fog (top): blurred scene + condensation, erase by wiping
+  const topRef = useCanvasScene(({ ctx, w, h, canvas }) => {
+    const r = rng(55);
+    const small = document.createElement('canvas');
+    small.width = Math.ceil(w / 9); small.height = Math.ceil(h / 9);
+    const sctx = small.getContext('2d');
+    sctx.scale(1 / 9, 1 / 9); paintScene(sctx, w, h, false, '');
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    const base = document.createElement('canvas');
+    base.width = canvas.width; base.height = canvas.height;
+    const b = base.getContext('2d');
+    const dpr = canvas.width / w;
+    b.scale(dpr, dpr);
+    b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high';
+    b.drawImage(small, 0, 0, w, h);
+    b.fillStyle = 'rgba(225,235,240,0.62)'; b.fillRect(0, 0, w, h);
+    // fine condensation droplets
+    for (let i = 0; i < 1400; i++) {
+      const x = r() * w, y = r() * h, rr = 0.5 + r() * 1.4;
+      b.fillStyle = `rgba(255,255,255,${0.15 + r() * 0.25})`; b.beginPath(); b.arc(x, y, rr, 0, 7); b.fill();
+      b.fillStyle = 'rgba(40,60,90,0.12)'; b.beginPath(); b.arc(x + 0.6, y + 0.8, rr * 0.8, 0, 7); b.fill();
+    }
+    // larger beads
+    for (let i = 0; i < 40; i++) {
+      const x = r() * w, y = r() * h, rr = 2 + r() * 3;
+      const g = b.createRadialGradient(x - rr * 0.3, y - rr * 0.3, 0, x, y, rr);
+      g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(180,200,220,0.25)');
+      b.fillStyle = g; b.beginPath(); b.arc(x, y, rr, 0, 7); b.fill();
+    }
+    const drops = Array.from({ length: 4 }, (_, i) => ({ x: w * (0.15 + i * 0.22 + r() * 0.1), y: -10 - i * 60, v: 20 + r() * 14, r: 3 + r() * 1.5 }));
+    let drawing = false, lx = 0, ly = 0, wiped = 0, done = false;
+
+    const erase = (x, y) => {
+      b.save(); b.globalCompositeOperation = 'destination-out';
+      const g = b.createRadialGradient(x, y, 4, x, y, 26);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.7, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      b.fillStyle = g; b.beginPath(); b.arc(x, y, 26, 0, 7); b.fill(); b.restore();
+      // beads along the wiped edge
+      for (let k = 0; k < 2; k++) {
+        const a = r() * 6.283, d = 26 + r() * 4, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, rr = 1.2 + r() * 1.8;
+        b.fillStyle = 'rgba(255,255,255,0.7)'; b.beginPath(); b.arc(px, py, rr, 0, 7); b.fill();
+      }
+      wiped += 1;
+      if (!done && wiped > 420) { done = true; setClear(true); }
+    };
+
+    return {
+      frame(t, dt) {
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(base, 0, 0, w, h);
+        drops.forEach((d) => {
+          d.y += d.v * dt;
+          if (d.y > h + 10) { d.y = -10; d.x = r() * w; }
+          if (d.y > 0) {
+            b.save(); b.globalCompositeOperation = 'destination-out'; b.fillStyle = 'rgba(0,0,0,0.55)';
+            b.fillRect(d.x - 1.2, d.y - d.v * dt - 2, 2.4, d.v * dt + 4); b.restore();
+            ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 0.8, d.r * 1.2, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = 'rgba(30,50,80,0.25)'; ctx.beginPath(); ctx.ellipse(d.x + 0.8, d.y + 1, d.r * 0.7, d.r * 1.05, 0, 0, 7); ctx.fill();
+          }
+        });
+      },
+      down(x, y) { drawing = true; lx = x; ly = y; erase(x, y); },
+      move(x, y) {
+        if (!drawing) return;
+        const d = Math.hypot(x - lx, y - ly); const steps = Math.max(1, Math.ceil(d / 6));
+        for (let s = 1; s <= steps; s++) erase(lx + ((x - lx) * s) / steps, ly + ((y - ly) * s) / steps);
+        lx = x; ly = y;
+      },
+      up() { drawing = false; },
+    };
+  }, [msg]);
 
   return (
     <div className="sc-wrap">
-      <div className="sc-frame fw-pane">
-        <div className="fw-view">
-          <div className="fw-bokeh" />
-          <div className="fw-msg"><div className="fw-msg-text">{notes[0] || '…'}</div></div>
-        </div>
-        <canvas ref={ref} className={`fw-fog ${clear ? 'is-clear' : ''}`} onPointerDown={(e) => { drawing.current = true; e.currentTarget.setPointerCapture(e.pointerId); wipe(e); }} onPointerMove={wipe} onPointerUp={() => (drawing.current = false)} />
-        {Array.from({ length: 7 }, (_, i) => <i key={i} className="fw-drop" style={{ left: `${10 + i * 13}%`, animationDelay: `${i * 1.1}s`, animationDuration: `${5 + (i % 3)}s` }} />)}
+      <div className="sc-frame rl-frame" style={{ aspectRatio: '1/1.1', background: '#0d1230' }}>
+        <canvas ref={bottomRef} className="rl-canvas" style={{ pointerEvents: 'none' }} aria-hidden="true" />
+        <canvas ref={topRef} className={`rl-canvas fw-top ${clear ? 'is-clear' : ''}`} style={{ touchAction: 'none', cursor: 'grab' }} aria-label="Fogged window, wipe it with your finger" />
         <div className="fw-sill" />
       </div>
-      {clear ? <Finale show sign={sign}>some things show up when you wipe the fog ♥</Finale> : <Hint>wipe the glass with your finger</Hint>}
+      {clear ? <Finale show sign={sign}>some things only show up when you wipe the fog ♥</Finale> : <Hint>wipe the glass with your finger</Hint>}
     </div>
   );
 }

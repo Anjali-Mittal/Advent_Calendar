@@ -1,28 +1,166 @@
-import { useMemo } from 'react';
+import { useRef } from 'react';
 import { useNotes, useFound, Note, Hint, Finale, rng } from './common';
+import { useCanvasScene } from './useCanvasScene';
+
+function lanternPath(ctx, x, y, w, h) {
+  // soft paper lantern: wider at the belly, narrower at the mouth
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.34, y - h * 0.5);
+  ctx.bezierCurveTo(x - w * 0.62, y - h * 0.3, x - w * 0.6, y + h * 0.28, x - w * 0.38, y + h * 0.5);
+  ctx.lineTo(x + w * 0.38, y + h * 0.5);
+  ctx.bezierCurveTo(x + w * 0.6, y + h * 0.28, x + w * 0.62, y - h * 0.3, x + w * 0.34, y - h * 0.5);
+  ctx.closePath();
+}
 
 export function Lanterns({ text, sign }) {
   const notes = useNotes(text);
   const n = Math.max(notes.length, 1);
   const { found, sel, tap } = useFound();
-  const pos = useMemo(() => {
-    const r = rng(5);
-    return Array.from({ length: 8 }, (_, i) => ({ x: 14 + (i % 4) * 24 + r() * 6, y: 36 + Math.floor(i / 4) * 34 + r() * 8, s: 0.85 + r() * 0.3, d: r() * 3 }));
-  }, []);
-  const stars = useMemo(() => { const r = rng(9); return Array.from({ length: 50 }, () => [r() * 100, r() * 100, 0.2 + r() * 0.5]); }, []);
+  const tapRef = useRef(tap);
+  tapRef.current = tap;
+  const launched = useRef(new Set());
+
+  const ref = useCanvasScene(({ ctx, w, h }) => {
+    const r = rng(21);
+    const horizon = h * 0.66;
+    const stars = Array.from({ length: 130 }, () => ({ x: r() * w, y: r() * horizon * 0.95, s: 0.3 + r() * 1.1, p: r() * 6 }));
+    const lanterns = Array.from({ length: n }, (_, i) => {
+      const depth = r(); // 0 far .. 1 near
+      return {
+        i, depth, x: w * (0.14 + ((i + r() * 0.5) / n) * 0.74), baseY: horizon + 14 + depth * (h - horizon - 56),
+        size: 0.55 + depth * 0.55, ph: r() * 6, up: false, y: 0, vy: 0, t0: 0, drift: (r() - 0.5) * 0.6, targetY: h * (0.1 + r() * 0.32),
+      };
+    });
+    lanterns.forEach((l) => { l.y = l.baseY; if (launched.current.has(l.i)) { l.up = true; l.y = l.targetY; l.vy = 0; l.t0 = 0; } });
+
+    const drawSky = (t) => {
+      const g = ctx.createLinearGradient(0, 0, 0, horizon);
+      g.addColorStop(0, '#050a1c'); g.addColorStop(0.55, '#14204a'); g.addColorStop(0.85, '#3a3566'); g.addColorStop(1, '#a86a72');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      // milky way
+      ctx.save(); ctx.translate(w * 0.35, h * 0.2); ctx.rotate(-0.5);
+      const mw = ctx.createLinearGradient(0, -h * 0.2, 0, h * 0.2);
+      mw.addColorStop(0, 'rgba(180,190,255,0)'); mw.addColorStop(0.5, 'rgba(190,200,255,0.12)'); mw.addColorStop(1, 'rgba(180,190,255,0)');
+      ctx.fillStyle = mw; ctx.fillRect(-w, -h * 0.2, w * 2, h * 0.4); ctx.restore();
+      stars.forEach((s) => {
+        ctx.globalAlpha = (0.45 + 0.45 * Math.sin(t * 1.3 + s.p)) * (1 - s.y / horizon * 0.5);
+        ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, 7); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      // moon
+      const mx = w * 0.8, my = h * 0.16, mr = w * 0.055;
+      const halo = ctx.createRadialGradient(mx, my, mr * 0.5, mx, my, mr * 6);
+      halo.addColorStop(0, 'rgba(255,240,200,0.35)'); halo.addColorStop(1, 'rgba(255,240,200,0)');
+      ctx.fillStyle = halo; ctx.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
+      const mg = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+      mg.addColorStop(0, '#fffdf0'); mg.addColorStop(1, '#f0dfae');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(190,170,120,0.25)';
+      [[-0.3, -0.2, 0.2], [0.25, 0.1, 0.25], [-0.1, 0.4, 0.14]].forEach(([a, b, c]) => { ctx.beginPath(); ctx.arc(mx + a * mr, my + b * mr, c * mr, 0, 7); ctx.fill(); });
+      // hills
+      ctx.fillStyle = '#0a1128';
+      ctx.beginPath(); ctx.moveTo(0, horizon);
+      for (let x = 0; x <= w; x += 8) ctx.lineTo(x, horizon - 14 - 18 * Math.sin(x * 0.012 + 1) - 9 * Math.sin(x * 0.037));
+      ctx.lineTo(w, horizon); ctx.fill();
+    };
+
+    const drawWater = (t) => {
+      const g = ctx.createLinearGradient(0, horizon, 0, h);
+      g.addColorStop(0, '#2a2b52'); g.addColorStop(1, '#070c1e');
+      ctx.fillStyle = g; ctx.fillRect(0, horizon, w, h - horizon);
+      // moon reflection
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 14; k++) {
+        const yy = horizon + 6 + k * ((h - horizon) / 15);
+        const ww = 12 + k * 3 + Math.sin(t * 2 + k) * 6;
+        ctx.fillStyle = `rgba(255,236,190,${0.18 - k * 0.011})`;
+        ctx.fillRect(w * 0.8 - ww / 2 + Math.sin(t * 1.5 + k * 0.8) * 4, yy, ww, 1.6);
+      }
+      ctx.restore();
+    };
+
+    const drawLantern = (l, t, alpha = 1) => {
+      const s = l.size * (w / 330);
+      const lw = 38 * s, lh = 46 * s;
+      const sway = l.up ? Math.sin(t * 1.1 + l.ph) * 3 * s : 0;
+      const bob = l.up ? 0 : Math.sin(t * 1.4 + l.ph) * 2 * s;
+      const x = l.x + sway, y = l.y + bob;
+      const flick = 1 + 0.07 * Math.sin(t * 9 + l.ph) + 0.04 * Math.sin(t * 17 + l.ph * 2);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      // outer glow
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = lw * 2.6 * flick;
+      const og = ctx.createRadialGradient(x, y, lw * 0.2, x, y, gr);
+      og.addColorStop(0, 'rgba(255,170,70,0.55)'); og.addColorStop(0.4, 'rgba(255,120,40,0.18)'); og.addColorStop(1, 'rgba(255,100,30,0)');
+      ctx.fillStyle = og; ctx.fillRect(x - gr, y - gr, gr * 2, gr * 2);
+      ctx.globalCompositeOperation = 'source-over';
+      // paper body
+      lanternPath(ctx, x, y, lw, lh);
+      const bg = ctx.createLinearGradient(x - lw / 2, 0, x + lw / 2, 0);
+      bg.addColorStop(0, '#c4521c'); bg.addColorStop(0.5, '#ffb04e'); bg.addColorStop(1, '#c4521c');
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.save(); lanternPath(ctx, x, y, lw, lh); ctx.clip();
+      const ig = ctx.createRadialGradient(x, y + lh * 0.3, 0, x, y + lh * 0.2, lh * 0.8);
+      ig.addColorStop(0, `rgba(255,248,210,${0.95 * flick})`); ig.addColorStop(0.5, 'rgba(255,200,100,0.55)'); ig.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = ig; ctx.fillRect(x - lw, y - lh, lw * 2, lh * 2);
+      ctx.strokeStyle = 'rgba(120,40,10,0.28)'; ctx.lineWidth = 0.8 * s;
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x + k * lw * 0.13, y - lh * 0.5); ctx.quadraticCurveTo(x + k * lw * 0.3, y, x + k * lw * 0.17, y + lh * 0.5); ctx.stroke(); }
+      ctx.restore();
+      // top rim and mouth
+      ctx.fillStyle = '#5a2410'; ctx.fillRect(x - lw * 0.35, y - lh * 0.52, lw * 0.7, 3.2 * s);
+      ctx.fillStyle = 'rgba(255,238,170,0.95)'; ctx.beginPath(); ctx.ellipse(x, y + lh * 0.5, lw * 0.36, 3.2 * s, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    };
+
+    const drawReflection = (l, t) => {
+      const s = l.size * (w / 330);
+      const y = horizon + (horizon - (l.up ? l.y : l.baseY)) * -1; // mirror about horizon
+      const ry = l.up ? horizon + (horizon - l.y) * 0.35 : l.baseY + 26 * s;
+      if (ry < horizon || ry > h) return;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const hh = 70 * s;
+      for (let k = 0; k < 9; k++) {
+        const yy = ry + k * (hh / 9);
+        const ww = (30 - k * 2) * s * (1 + 0.25 * Math.sin(t * 3 + k + l.ph));
+        ctx.fillStyle = `rgba(255,150,60,${(l.up ? 0.12 : 0.28) - k * 0.026})`;
+        ctx.fillRect(l.x - ww / 2 + Math.sin(t * 2 + k * 0.9 + l.ph) * 3, yy, ww, 2.4 * s);
+      }
+      ctx.restore();
+    };
+
+    return {
+      frame(t, dt) {
+        drawSky(t); drawWater(t);
+        const list = [...lanterns].sort((a, b) => (a.up ? -1 : a.baseY) - (b.up ? -1 : b.baseY));
+        list.forEach((l) => {
+          if (l.up) {
+            // ease towards target height, then keep gently rising
+            l.vy += (0.9 + (l.baseY - l.y) * 0.002) * dt * 18;
+            l.vy = Math.min(l.vy, 22 + l.depth * 6);
+            if (l.y > l.targetY) l.y -= l.vy * dt; else l.y -= 1.2 * dt;
+            l.x += (6 + l.drift * 8) * dt;
+            if (l.size > 0.4) l.size -= 0.012 * dt * 10 * (l.y > l.targetY ? 1 : 0.1);
+          }
+          drawReflection(l, t);
+        });
+        list.forEach((l) => drawLantern(l, t));
+      },
+      down(px, py) {
+        let best = null, bd = 1e9;
+        lanterns.forEach((l) => {
+          if (l.up) return;
+          const d = Math.hypot(px - l.x, py - l.y);
+          if (d < Math.max(32, 40 * l.size) && d < bd) { best = l; bd = d; }
+        });
+        if (best) { best.up = true; best.vy = 4; launched.current.add(best.i); tapRef.current(best.i); }
+      },
+    };
+  }, [n]);
+
   return (
     <div className="sc-wrap">
-      <div className="sc-frame ln-sky">
-        {stars.map((s, i) => <i key={i} className="sc-star" style={{ left: `${s[0]}%`, top: `${s[1]}%`, width: s[2] * 3, height: s[2] * 3, animationDelay: `${i % 7 * .4}s` }} />)}
-        <div className="ln-moon" />
-        <div className="ln-water" />
-        {pos.slice(0, n).map((p, i) => (
-          <button key={i} type="button" aria-label={`Lantern ${i + 1}`} className={`ln-lantern ${found.includes(i) ? 'is-up' : ''}`}
-            style={{ left: `${p.x}%`, top: `${p.y}%`, '--s': p.s, animationDelay: `${p.d}s` }} onClick={() => tap(i)}>
-            <span className="ln-body"><b /></span>
-          </button>
-        ))}
-      </div>
+      <div className="sc-frame rl-frame"><canvas ref={ref} className="rl-canvas" aria-label="Lanterns floating on a lake" /></div>
       {sel === null ? <Hint>release a lantern</Hint> : <Note k={sel} head={`lantern ${sel + 1} of ${n}`} text={notes[sel]} />}
       <Finale show={found.length >= n} sign={sign}>the sky is full of us ♥</Finale>
     </div>
