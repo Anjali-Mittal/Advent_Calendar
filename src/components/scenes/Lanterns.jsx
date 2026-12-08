@@ -28,10 +28,12 @@ export function Lanterns({ text, sign }) {
       const depth = r(); // 0 far .. 1 near
       return {
         i, depth, x: w * (0.14 + ((i + r() * 0.5) / n) * 0.74), baseY: horizon + 14 + depth * (h - horizon - 56),
-        size: 0.55 + depth * 0.55, ph: r() * 6, up: false, y: 0, vy: 0, t0: 0, drift: (r() - 0.5) * 0.6, targetY: h * (0.1 + r() * 0.32),
+        size: 0.55 + depth * 0.55, base: 0, heat: 0, charge: 0, prog: 0, ph: r() * 6, up: false, y: 0, vy: 0, t0: 0, drift: (r() - 0.5) * 0.6, targetY: h * (0.1 + r() * 0.32),
       };
     });
-    lanterns.forEach((l) => { l.y = l.baseY; if (launched.current.has(l.i)) { l.up = true; l.y = l.targetY; l.vy = 0; l.t0 = 0; } });
+    lanterns.forEach((l) => { l.base = l.size; l.y = l.baseY; if (launched.current.has(l.i)) { l.up = true; l.y = l.targetY; l.vy = 0; l.t0 = 0; l.heat = 1; l.prog = 1; l.size = l.base * 0.45; } });
+    const embers = [];
+    const ripples = [];
 
     const drawSky = (t) => {
       const g = ctx.createLinearGradient(0, 0, 0, horizon);
@@ -90,9 +92,9 @@ export function Lanterns({ text, sign }) {
       ctx.globalAlpha = alpha;
       // outer glow
       ctx.globalCompositeOperation = 'lighter';
-      const gr = lw * 2.6 * flick;
+      const gr = lw * (2.6 + 1.6 * l.heat) * flick;
       const og = ctx.createRadialGradient(x, y, lw * 0.2, x, y, gr);
-      og.addColorStop(0, 'rgba(255,170,70,0.55)'); og.addColorStop(0.4, 'rgba(255,120,40,0.18)'); og.addColorStop(1, 'rgba(255,100,30,0)');
+      og.addColorStop(0, `rgba(255,170,70,${0.55 + 0.25 * l.heat})`); og.addColorStop(0.4, 'rgba(255,120,40,0.18)'); og.addColorStop(1, 'rgba(255,100,30,0)');
       ctx.fillStyle = og; ctx.fillRect(x - gr, y - gr, gr * 2, gr * 2);
       ctx.globalCompositeOperation = 'source-over';
       // paper body
@@ -135,16 +137,40 @@ export function Lanterns({ text, sign }) {
         const list = [...lanterns].sort((a, b) => (a.up ? -1 : a.baseY) - (b.up ? -1 : b.baseY));
         list.forEach((l) => {
           if (l.up) {
-            // ease towards target height, then keep gently rising
-            l.vy += (0.9 + (l.baseY - l.y) * 0.002) * dt * 18;
-            l.vy = Math.min(l.vy, 22 + l.depth * 6);
-            if (l.y > l.targetY) l.y -= l.vy * dt; else l.y -= 1.2 * dt;
-            l.x += (6 + l.drift * 8) * dt;
-            if (l.size > 0.4) l.size -= 0.012 * dt * 10 * (l.y > l.targetY ? 1 : 0.1);
+            if (l.charge < 1) {
+              // the flame swells, the paper fills with warm air
+              l.charge = Math.min(1, l.charge + dt / 1.1);
+              l.heat = l.charge * l.charge;
+              l.y = l.baseY - 5 * l.heat;
+            } else {
+              l.vy = Math.min(l.vy + 9 * dt, 30 + l.depth * 8);
+              const span = Math.max(1, l.baseY - l.targetY);
+              l.prog = Math.min(1, (l.baseY - l.y) / span);
+              const slow = l.prog >= 1 ? 0.04 : 1;
+              l.y -= l.vy * dt * slow;
+              if (l.prog >= 1) l.y -= 1.1 * dt;
+              l.x += (4 + l.drift * 9 + 5 * Math.sin(t * 0.5 + l.ph)) * dt;
+              l.size = l.base * (1 - 0.55 * Math.min(1, l.prog));
+              if (l.y > 0 && Math.random() < dt * 22 && l.prog < 1) embers.push({ x: l.x + (Math.random() - 0.5) * 8, y: l.y + 14 * l.size, vx: (Math.random() - 0.5) * 10, vy: 10 + Math.random() * 12, life: 1 });
+            }
           }
           drawReflection(l, t);
         });
         list.forEach((l) => drawLantern(l, t));
+        // water ripples from launches
+        for (let k = ripples.length - 1; k >= 0; k--) {
+          const rp = ripples[k]; rp.age += dt; if (rp.age > 2.6) { ripples.splice(k, 1); continue; }
+          ctx.strokeStyle = `rgba(255,190,120,${0.35 * (1 - rp.age / 2.6)})`; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(rp.x, rp.y, 10 + rp.age * 46 * rp.s, 3 + rp.age * 12 * rp.s, 0, 0, 7); ctx.stroke();
+        }
+        // rising embers
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        for (let k = embers.length - 1; k >= 0; k--) {
+          const e = embers[k]; e.life -= dt * 0.8; if (e.life <= 0) { embers.splice(k, 1); continue; }
+          e.x += e.vx * dt; e.y += e.vy * dt;
+          ctx.fillStyle = `rgba(255,${150 + 80 * e.life | 0},60,${e.life * 0.8})`; ctx.beginPath(); ctx.arc(e.x, e.y, 1.3, 0, 7); ctx.fill();
+        }
+        ctx.restore();
       },
       down(px, py) {
         let best = null, bd = 1e9;
@@ -153,7 +179,7 @@ export function Lanterns({ text, sign }) {
           const d = Math.hypot(px - l.x, py - l.y);
           if (d < Math.max(32, 40 * l.size) && d < bd) { best = l; bd = d; }
         });
-        if (best) { best.up = true; best.vy = 4; launched.current.add(best.i); tapRef.current(best.i); }
+        if (best) { best.up = true; best.vy = 0; best.charge = 0; launched.current.add(best.i); ripples.push({ x: best.x, y: best.baseY + 26 * best.size * (w / 330), age: 0, s: best.size }); tapRef.current(best.i); }
       },
     };
   }, [n]);

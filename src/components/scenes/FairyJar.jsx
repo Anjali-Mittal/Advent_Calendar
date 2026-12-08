@@ -20,14 +20,27 @@ export function FairyJar({ text, sign }) {
     const neckW = jw * 0.74;
     const bokeh = Array.from({ length: 16 }, () => ({ x: r() * w, y: r() * h * 0.6, r: 10 + r() * 26, c: ['255,214,140', '255,170,120', '200,170,255', '255,240,200'][Math.floor(r() * 4)], a: 0.05 + r() * 0.09, p: r() * 6 }));
     const grain = Array.from({ length: 26 }, () => ({ y: r(), w: 0.3 + r() * 0.7, x: r(), a: 0.05 + r() * 0.07 }));
+    const bx0 = left + 16, bx1 = right - 16, by0 = jTop + jh * 0.24, by1 = jBot - 16;
     const flies = Array.from({ length: n }, (_, i) => ({
-      i, cx: jx + (r() - 0.5) * jw * 0.5, cy: jTop + jh * (0.28 + r() * 0.5),
-      ax: jw * (0.08 + r() * 0.1), ay: jh * (0.04 + r() * 0.07), fx: 0.25 + r() * 0.35, fy: 0.3 + r() * 0.35, px: r() * 6, py: r() * 6,
-      blink: 1.6 + r() * 2, bp: r() * 6, x: 0, y: 0, glow: 0,
+      i, x: bx0 + r() * (bx1 - bx0), y: by0 + r() * (by1 - by0), ang: r() * 6.283, turn: 0, speed: 16 + r() * 14,
+      blink: 1.6 + r() * 2, bp: r() * 6, glow: 0, ex: 0, trail: [],
     }));
-    const pos = (f, t) => {
-      f.x = f.cx + Math.sin(t * f.fx + f.px) * f.ax + Math.sin(t * f.fx * 2.3 + f.py) * f.ax * 0.35;
-      f.y = f.cy + Math.sin(t * f.fy + f.py) * f.ay + Math.cos(t * f.fy * 1.7 + f.px) * f.ay * 0.4;
+    const rings = [];
+    const dust = Array.from({ length: 40 }, () => ({ x: bx0 + r() * (bx1 - bx0), y: by0 + r() * (by1 - by0), vx: (r() - 0.5) * 3, vy: -1 - r() * 3, a: 0.1 + r() * 0.3 }));
+    const pos = (f, t, dt) => {
+      // wandering flight: heading drifts, soft walls steer back in
+      f.turn += (Math.random() - 0.5) * 9 * dt; f.turn *= 0.97;
+      f.ang += f.turn * dt * 3;
+      const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2;
+      if (f.x < bx0 || f.x > bx1 || f.y < by0 || f.y > by1) {
+        const want = Math.atan2(cy - f.y, cx - f.x);
+        let d = want - f.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); f.ang += d * Math.min(1, dt * 4);
+      }
+      const sp = f.speed * (1 + f.ex * 1.8) * (0.7 + 0.5 * Math.sin(t * 2 + f.bp));
+      f.x += Math.cos(f.ang) * sp * dt; f.y += Math.sin(f.ang) * sp * dt + Math.sin(t * 5 + f.bp) * 4 * dt;
+      f.x = Math.min(bx1 + 6, Math.max(bx0 - 6, f.x)); f.y = Math.min(by1 + 6, Math.max(by0 - 6, f.y));
+      f.ex = Math.max(0, f.ex - dt * 0.5);
+      f.trail.push([f.x, f.y]); if (f.trail.length > 14) f.trail.shift();
     };
 
     const jarPath = () => {
@@ -46,7 +59,7 @@ export function FairyJar({ text, sign }) {
     };
 
     return {
-      frame(t) {
+      frame(t, dt = 0.016) {
         const cnt = foundRef.current.length;
         // room
         const bg = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h * 0.5, h * 0.8);
@@ -81,11 +94,18 @@ export function FairyJar({ text, sign }) {
 
         // fireflies
         ctx.globalCompositeOperation = 'lighter';
+        // dust motes catching the light
+        dust.forEach((d) => {
+          d.x += d.vx * dt + Math.sin(t + d.y) * 0.1; d.y += d.vy * dt;
+          if (d.y < by0 - 10) { d.y = by1; d.x = bx0 + Math.random() * (bx1 - bx0); }
+          ctx.fillStyle = `rgba(255,240,190,${d.a * (0.4 + cnt * 0.08)})`; ctx.beginPath(); ctx.arc(d.x, d.y, 0.8, 0, 7); ctx.fill();
+        });
         flies.forEach((f) => {
-          pos(f, t);
+          pos(f, t, dt);
+          ctx.strokeStyle = 'rgba(255,240,150,0.12)'; ctx.lineWidth = 1.2; ctx.beginPath(); f.trail.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.stroke();
           const isOn = foundRef.current.includes(f.i);
           const pulse = Math.pow(0.5 + 0.5 * Math.sin((t / f.blink) * 6.283 + f.bp), 2.2);
-          const lit = isOn ? 1 : 0.15 + 0.85 * pulse;
+          const lit = Math.min(1.4, (isOn ? 1 : 0.15 + 0.85 * pulse) + f.ex * 0.5);
           f.glow += ((isOn ? 1 : 0) - f.glow) * 0.06;
           const gr = (14 + 18 * lit + 20 * f.glow) * (w / 330);
           const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, gr);
@@ -94,6 +114,10 @@ export function FairyJar({ text, sign }) {
           ctx.fillStyle = `rgba(255,255,230,${0.5 + 0.5 * lit})`; ctx.beginPath(); ctx.arc(f.x, f.y, 1.7, 0, 7); ctx.fill();
           if (selRef.current === f.i) { ctx.strokeStyle = 'rgba(255,240,170,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(f.x, f.y, gr * 0.6 + Math.sin(t * 4) * 2, 0, 7); ctx.stroke(); }
         });
+        for (let k = rings.length - 1; k >= 0; k--) {
+          const g = rings[k]; g.age += dt; if (g.age > 1.2) { rings.splice(k, 1); continue; }
+          ctx.strokeStyle = `rgba(255,245,170,${0.6 * (1 - g.age / 1.2)})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(g.x, g.y, 6 + g.age * 60, 0, 7); ctx.stroke();
+        }
         ctx.globalCompositeOperation = 'source-over';
         // tiny bodies + wings
         flies.forEach((f) => {
@@ -133,7 +157,7 @@ export function FairyJar({ text, sign }) {
       down(px, py) {
         let best = null, bd = 1e9;
         flies.forEach((f) => { const d = Math.hypot(px - f.x, py - f.y); if (d < 34 && d < bd) { best = f; bd = d; } });
-        if (best) tapRef.current(best.i);
+        if (best) { best.ex = 1.5; rings.push({ x: best.x, y: best.y, age: 0 }); tapRef.current(best.i); }
       },
     };
   }, [n]);

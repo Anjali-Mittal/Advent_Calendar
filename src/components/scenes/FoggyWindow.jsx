@@ -75,7 +75,14 @@ export function FoggyWindow({ text, sign }) {
     const dpr = canvas.width / w;
     b.scale(dpr, dpr);
     b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high';
-    b.drawImage(small, 0, 0, w, h);
+    // stepwise upscale gives a smooth blur (no blocky pixels)
+    let cur = small;
+    while (cur.width * 2 < w) {
+      const nx = document.createElement('canvas'); nx.width = Math.min(w, cur.width * 2); nx.height = Math.min(h, cur.height * 2);
+      const nc = nx.getContext('2d'); nc.imageSmoothingQuality = 'high'; nc.drawImage(cur, 0, 0, nx.width, nx.height); cur = nx;
+    }
+    b.drawImage(cur, 0, 0, w, h);
+    b.save(); b.globalAlpha = 0.5; b.filter = 'blur(6px)'; b.drawImage(cur, 0, 0, w, h); b.restore();
     b.fillStyle = 'rgba(225,235,240,0.62)'; b.fillRect(0, 0, w, h);
     // fine condensation droplets
     for (let i = 0; i < 1400; i++) {
@@ -90,7 +97,10 @@ export function FoggyWindow({ text, sign }) {
       g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(180,200,220,0.25)');
       b.fillStyle = g; b.beginPath(); b.arc(x, y, rr, 0, 7); b.fill();
     }
-    const drops = Array.from({ length: 4 }, (_, i) => ({ x: w * (0.15 + i * 0.22 + r() * 0.1), y: -10 - i * 60, v: 20 + r() * 14, r: 3 + r() * 1.5 }));
+    const fogTex = document.createElement('canvas');
+    fogTex.width = base.width; fogTex.height = base.height; fogTex.getContext('2d').drawImage(base, 0, 0);
+    let refog = 0, age = 0;
+    const drops = Array.from({ length: 8 }, (_, i) => ({ x: w * (0.08 + i * 0.12 + r() * 0.05), y: -10 - i * 70 - r() * 80, v: 20 + r() * 20, r: 2.4 + r() * 2.2, hold: 0, phase: r() * 6 }));
     let drawing = false, lx = 0, ly = 0, wiped = 0, done = false;
 
     const erase = (x, y) => {
@@ -109,16 +119,26 @@ export function FoggyWindow({ text, sign }) {
 
     return {
       frame(t, dt) {
+        age += dt; refog += dt;
+        if (refog > 0.12) { refog = 0; b.save(); b.globalAlpha = 0.012; b.drawImage(fogTex, 0, 0, w, h); b.restore(); }
         ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = Math.min(1, age / 1.8);
         ctx.drawImage(base, 0, 0, w, h);
+        ctx.globalAlpha = 1;
         drops.forEach((d) => {
-          d.y += d.v * dt;
-          if (d.y > h + 10) { d.y = -10; d.x = r() * w; }
+          if (d.hold > 0) d.hold -= dt;
+          else {
+            d.y += d.v * dt * (0.5 + 0.9 * Math.abs(Math.sin(t * 0.7 + d.phase)));
+            if (Math.random() < dt * 0.6) d.hold = 0.3 + Math.random() * 0.8;
+          }
+          if (d.y > h + 10) { d.y = -10; d.x = r() * w; d.v = 20 + r() * 20; }
           if (d.y > 0) {
-            b.save(); b.globalCompositeOperation = 'destination-out'; b.fillStyle = 'rgba(0,0,0,0.55)';
-            b.fillRect(d.x - 1.2, d.y - d.v * dt - 2, 2.4, d.v * dt + 4); b.restore();
-            ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 0.8, d.r * 1.2, 0, 0, 7); ctx.fill();
-            ctx.fillStyle = 'rgba(30,50,80,0.25)'; ctx.beginPath(); ctx.ellipse(d.x + 0.8, d.y + 1, d.r * 0.7, d.r * 1.05, 0, 0, 7); ctx.fill();
+            const wob = Math.sin(d.y * 0.05 + d.phase) * 0.6;
+            b.save(); b.globalCompositeOperation = 'destination-out'; b.fillStyle = 'rgba(0,0,0,0.6)';
+            b.beginPath(); b.ellipse(d.x + wob, d.y - 4, 1.6 + d.r * 0.25, 6, 0, 0, 7); b.fill(); b.restore();
+            const g = ctx.createRadialGradient(d.x + wob - d.r * 0.3, d.y - d.r * 0.4, 0, d.x + wob, d.y, d.r * 1.4);
+            g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.6, 'rgba(190,210,235,0.45)'); g.addColorStop(1, 'rgba(120,150,190,0.2)');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(d.x + wob, d.y, d.r * 0.85, d.r * 1.3, 0, 0, 7); ctx.fill();
           }
         });
       },
