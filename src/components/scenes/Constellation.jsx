@@ -57,6 +57,8 @@ function landscape(w, h, seed) {
   return c;
 }
 
+const SCRIPT = "'Dancing Script', 'Brush Script MT', 'Segoe Script', cursive";
+
 function wrapLines(ctx, msg, maxW) {
   const words = msg.split(/\s+/); const lines = []; let cur = '';
   words.forEach((wd) => { const t2 = cur ? `${cur} ${wd}` : wd; if (ctx.measureText(t2).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t2; });
@@ -81,6 +83,7 @@ export function Constellation({ text, sign }) {
   selRef.current = sel;
 
   const ref = useCanvasScene(({ ctx, w, h }) => {
+    try { document.fonts?.load(`500 30px ${SCRIPT}`); } catch { /* font optional */ }
     const r = rng(101);
     const k = Math.min(w / 390, h / 700);
     const sky = Array.from({ length: Math.round((w * h) / 520) }, () => {
@@ -93,6 +96,8 @@ export function Constellation({ text, sign }) {
     const sc = Math.min((w * 0.84) / 32, (h * 0.3) / 28);
     const P = (t) => { const [x, y] = heartXY(t); return [cx + x * sc, cy - (y + 2.85) * sc]; };
     const stars = Array.from({ length: N }, (_, i) => { const [x, y] = P((Math.PI * 2 * i) / N); return { i, x, y }; });
+    const heartBottom = cy + 14.2 * sc;
+    const safeY = Math.max(h * 0.58, heartBottom + 46);
     const outline = Array.from({ length: 150 }, (_, i) => P((Math.PI * 2 * i) / 150));
     const segStart = {};
     const whispers = [];
@@ -190,15 +195,15 @@ export function Constellation({ text, sign }) {
 
         // sky message, written letter by letter
         if (done && message) {
-          const size = Math.max(24, Math.min(44, w * 0.1));
+          const size = Math.max(28, Math.min(48, w * 0.11));
           ctx.save();
-          ctx.font = `500 ${size}px Caveat, 'Segoe Script', cursive`;
+          ctx.font = `500 ${size}px ${SCRIPT}`;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           const lines = wrapLines(ctx, message, w * 0.8);
           const total = lines.join('').length;
           const shown = Math.max(0, Math.floor((t - doneAt - 3.2) * 12));
           let left = Math.min(total, shown);
-          const y0 = h * 0.68 - ((lines.length - 1) * size * 1.2) / 2;
+          const y0 = Math.max(safeY + size * 2.4, h * 0.74) - ((lines.length - 1) * size * 1.2) / 2;
           lines.forEach((ln, idx) => {
             const part = ln.slice(0, Math.max(0, left)); left -= ln.length;
             if (!part) return;
@@ -214,16 +219,16 @@ export function Constellation({ text, sign }) {
         // faint light-writing: tapped notes drift across the sky and fade, again and again
         if (t > nextAmbient && fnd.length) {
           const idx = fnd[Math.floor(Math.random() * fnd.length)];
-          if (notesNow[idx]) whispers.push({ text: notesNow[idx], t0: t, y: h * (0.58 + Math.random() * 0.16), peak: 0.4, dur: 7 });
+          if (notesNow[idx]) whispers.push({ text: notesNow[idx], t0: t, y: safeY + Math.random() * h * 0.04, peak: 0.4, dur: 7 });
           nextAmbient = t + 8 + Math.random() * 5;
         }
         for (let q = whispers.length - 1; q >= 0; q--) {
           const wsp = whispers[q]; const p = (t - wsp.t0) / wsp.dur;
           if (p > 1) { whispers.splice(q, 1); continue; }
           const a = wsp.peak * Math.min(1, p / 0.22) * Math.min(1, (1 - p) / 0.55);
-          const size = Math.max(22, Math.min(38, w * 0.085));
+          const size = Math.max(26, Math.min(42, w * 0.095));
           ctx.save();
-          ctx.font = `500 ${size}px Caveat, 'Segoe Script', cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `500 ${size}px ${SCRIPT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           const lines = wrapLines(ctx, wsp.text, w * 0.8);
           ctx.shadowColor = `rgba(255,214,150,${a})`; ctx.shadowBlur = 18;
           ctx.fillStyle = `rgba(255,243,214,${a})`;
@@ -236,7 +241,7 @@ export function Constellation({ text, sign }) {
       down(px, py) {
         let best = null, bd = 1e9;
         stars.slice(0, n).forEach((s) => { const d = Math.hypot(px - s.x, py - s.y); if (d < 38 && d < bd) { best = s; bd = d; } });
-        if (best) { whispers.push({ text: notesNow[best.i] || '', t0: now, y: h * 0.6, peak: 0.9, dur: 6 }); tapRef.current(best.i); }
+        if (best) { whispers.push({ text: notesNow[best.i] || '', t0: now, y: safeY, peak: 0.9, dur: 6 }); tapRef.current(best.i); }
       },
     };
   }, [n, message, notes.join('|')]);
