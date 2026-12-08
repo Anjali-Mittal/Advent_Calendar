@@ -8,9 +8,11 @@ import { PressedFlowers } from './PressedFlowers';
 import { PaperBoats } from './PaperBoats';
 import { Lighthouse } from './Lighthouse';
 import { FrostPanes } from './FrostPanes';
+import { Constellation } from './Constellation';
 
 // type -> { label, component, hint for admin }
 export const SCENES = {
+  stars: { label: 'Constellation (starry sky)', Component: Constellation },
   lanterns: { label: 'Lantern Release', Component: Lanterns },
   jar: { label: 'Fairy-light Jar', Component: FairyJar },
   snowglobe: { label: 'Snow Globe', Component: SnowGlobe },
@@ -24,4 +26,4 @@ export const SCENES = {
 };
 
 // Scenes rebuilt as realistic full-screen canvas experiences
-export const FULLSCREEN_TYPES = ['lanterns', 'jar', 'fog'];
+export const FULLSCREEN_TYPES = ['lanterns', 'jar', 'fog', 'stars'];
