@@ -67,9 +67,11 @@ function wrapLines(ctx, msg, maxW) {
 // Notes 1-8 belong to the eight stars. An optional 9th block (about ten words) is
 // written across the sky once the heart is complete.
 export function Constellation({ text, sign }) {
-  const notes = useNotes(text, 9);
+  const [head, ...rest] = String(text || '').split(/\n\s*={3,}\s*\n/);
+  const all = useNotes(head, 9);
+  const notes = all.slice(0, N);
   const n = Math.min(N, Math.max(notes.length, 1));
-  const message = notes.length > N ? notes[N] : '';
+  const message = rest.join(' ').trim() || (all.length > N ? all[N] : '');
   const { found, sel, tap } = useFound();
   const tapRef = useRef(tap);
   tapRef.current = tap;
@@ -93,6 +95,9 @@ export function Constellation({ text, sign }) {
     const stars = Array.from({ length: N }, (_, i) => { const [x, y] = P((Math.PI * 2 * i) / N); return { i, x, y }; });
     const outline = Array.from({ length: 150 }, (_, i) => P((Math.PI * 2 * i) / 150));
     const segStart = {};
+    const whispers = [];
+    let now = 0, nextAmbient = 12;
+    const notesNow = notes;
     let doneAt = null;
     let shoot = { t0: 3, x: 0, y: 0, a: 0 };
     const respawn = (t) => { shoot = { t0: t + 5 + Math.random() * 6, x: w * (0.2 + Math.random() * 0.7), y: h * (0.04 + Math.random() * 0.25), a: 0.5 + Math.random() * 0.4 }; };
@@ -115,6 +120,7 @@ export function Constellation({ text, sign }) {
     return {
       frame(t, dt) {
         const fnd = foundRef.current;
+        now = t;
         const done = fnd.length >= n;
         if (done && doneAt === null) doneAt = t;
         const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -192,7 +198,7 @@ export function Constellation({ text, sign }) {
           const total = lines.join('').length;
           const shown = Math.max(0, Math.floor((t - doneAt - 3.2) * 12));
           let left = Math.min(total, shown);
-          const y0 = h * 0.62 - ((lines.length - 1) * size * 1.2) / 2;
+          const y0 = h * 0.68 - ((lines.length - 1) * size * 1.2) / 2;
           lines.forEach((ln, idx) => {
             const part = ln.slice(0, Math.max(0, left)); left -= ln.length;
             if (!part) return;
@@ -205,20 +211,40 @@ export function Constellation({ text, sign }) {
           ctx.restore();
         }
 
+        // faint light-writing: tapped notes drift across the sky and fade, again and again
+        if (t > nextAmbient && fnd.length) {
+          const idx = fnd[Math.floor(Math.random() * fnd.length)];
+          if (notesNow[idx]) whispers.push({ text: notesNow[idx], t0: t, y: h * (0.58 + Math.random() * 0.16), peak: 0.4, dur: 7 });
+          nextAmbient = t + 8 + Math.random() * 5;
+        }
+        for (let q = whispers.length - 1; q >= 0; q--) {
+          const wsp = whispers[q]; const p = (t - wsp.t0) / wsp.dur;
+          if (p > 1) { whispers.splice(q, 1); continue; }
+          const a = wsp.peak * Math.min(1, p / 0.22) * Math.min(1, (1 - p) / 0.55);
+          const size = Math.max(22, Math.min(38, w * 0.085));
+          ctx.save();
+          ctx.font = `500 ${size}px Caveat, 'Segoe Script', cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const lines = wrapLines(ctx, wsp.text, w * 0.8);
+          ctx.shadowColor = `rgba(255,214,150,${a})`; ctx.shadowBlur = 18;
+          ctx.fillStyle = `rgba(255,243,214,${a})`;
+          const drift = (p - 0.5) * 18;
+          lines.forEach((ln, idx) => ctx.fillText(ln, w / 2 + drift, wsp.y + (idx - (lines.length - 1) / 2) * size * 1.2));
+          ctx.restore();
+        }
         ctx.drawImage(land, 0, 0);
       },
       down(px, py) {
         let best = null, bd = 1e9;
         stars.slice(0, n).forEach((s) => { const d = Math.hypot(px - s.x, py - s.y); if (d < 38 && d < bd) { best = s; bd = d; } });
-        if (best) tapRef.current(best.i);
+        if (best) { whispers.push({ text: notesNow[best.i] || '', t0: now, y: h * 0.6, peak: 0.9, dur: 6 }); tapRef.current(best.i); }
       },
     };
-  }, [n, message]);
+  }, [n, message, notes.join('|')]);
 
   return (
     <div className="sc-wrap">
       <div className="sc-frame rl-frame" style={{ background: '#02030c' }}><canvas ref={ref} className="rl-canvas" aria-label="A starry night sky" /></div>
-      {sel === null ? <Hint>tap the bright stars</Hint> : <Note k={sel} head={`star ${sel + 1} of ${n}`} text={notes[sel]} />}
+      {sel === null && <Hint>tap the bright stars</Hint>}
       <Finale show={found.length >= n && !message} sign={sign}>we made a heart in the sky ♥</Finale>
     </div>
   );

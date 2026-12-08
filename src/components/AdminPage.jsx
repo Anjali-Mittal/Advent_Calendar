@@ -1,5 +1,6 @@
 import { SCENES, FULLSCREEN_TYPES } from './scenes';
 import { SceneTakeover } from './SceneTakeover';
+import { NoteListEditor } from './NoteListEditor';
 import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -347,14 +348,23 @@ export function AdminPage({
               </div>
 
               <div className="admin-field full">
-                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : draft.type === 'stars' ? 'Star notes 1-8, then a 9th block = ~10 word sky message (separate with ---)' : SCENES[draft.type] ? 'Notes 1-8 (separate with a line of ---)' : 'Message / Note'}</label>
+                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : SCENES[draft.type] ? 'Notes (tap Add more for each one)' : 'Message / Note'}</label>
+{SCENES[draft.type] ? (
+                  <NoteListEditor
+                    value={draft.text || ''}
+                    onChange={v => setDraft(d => ({ ...d, text: v }))}
+                    withMessage={draft.type === 'stars'}
+                    noteLabel={draft.type === 'stars' ? 'Star note' : 'Note'}
+                  />
+                ) : (
                 <textarea
-                  className="admin-input admin-textarea"
-                  rows={4}
-                  value={draft.text || ''}
-                  placeholder="Write your note or caption here..."
-                  onChange={e => setDraft(d => ({ ...d, text: e.target.value }))}
-                />
+                    className="admin-input admin-textarea"
+                    rows={4}
+                    value={draft.text || ''}
+                    placeholder="Write your note or caption here..."
+                    onChange={e => setDraft(d => ({ ...d, text: e.target.value }))}
+                  />
+                )}
               </div>
 
               <div className="admin-field">

@@ -2023,3 +2023,15 @@ button.sc-frame{cursor:pointer}
 .sc-title b{display:block;margin-top:4px;font:700 1.5rem 'Playfair Display',serif;color:#fff6e6}
 .sc-close{position:fixed;top:max(14px,env(safe-area-inset-top));right:16px;z-index:9;width:42px;height:42px;border-radius:50%;border:1.5px solid #ffffff55;background:#0008;color:#fff;font-size:1.5rem;display:grid;place-items:center;backdrop-filter:blur(6px);cursor:pointer}
 .sc-full .rl-canvas{touch-action:none}
+
+/* Note list editor (admin) */
+.nle{display:flex;flex-direction:column;gap:8px}
+.nle-row{display:flex;gap:8px;align-items:flex-start}
+.nle-row .admin-input{flex:1}
+.nle-num{flex:none;width:26px;height:26px;margin-top:6px;border-radius:50%;background:#a8232f;color:#fff;font:600 .8rem 'DM Sans',sans-serif;display:grid;place-items:center}
+.nle-x{flex:none;width:30px;height:30px;margin-top:4px;border:1px solid #d9c8a8;border-radius:50%;background:#fff;color:#a8232f;font-size:1.1rem;cursor:pointer}
+.nle-add{align-self:flex-start;padding:8px 16px;border:1.5px solid #a8232f;border-radius:999px;background:#fff4ec;color:#a8232f;font:600 .85rem 'DM Sans',sans-serif;cursor:pointer}
+.nle-add:disabled{opacity:.4;cursor:default}
+.nle-msg{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.nle-msg label{font:600 .8rem 'DM Sans',sans-serif;color:#7b7068}
+.nle-msg small{color:#9a8f88}
