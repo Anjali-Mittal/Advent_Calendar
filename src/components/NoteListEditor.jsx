@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+
 // Edits a list of notes stored in one text field (blocks joined by a "---" line).
 // With `withMessage`, a separate short message is stored after a "===" line.
 export const parseNotes = (text = '') => {
@@ -7,15 +9,32 @@ export const parseNotes = (text = '') => {
 };
 
 export const joinNotes = (notes, message = '') => {
-  const body = notes.map((s) => s.trim()).filter((s, i, a) => s || i < a.length - 1).join('\n---\n');
+  const body = notes.map((s) => s.trim()).join('\n---\n').replace(/(\n---\n)+$/, '');
   return message.trim() ? `${body}\n===\n${message.trim()}` : body;
 };
 
 export function NoteListEditor({ value, onChange, max = 8, withMessage = false, noteLabel = 'Note' }) {
-  let { notes, message } = parseNotes(value);
-  // old format: a 9th block was the message
-  if (withMessage && !message && notes.length > max) { message = notes[max]; notes = notes.slice(0, max); }
-  const commit = (n, m = message) => onChange(joinNotes(n, withMessage ? m : ''));
+  const init = () => {
+    let { notes, message } = parseNotes(value);
+    if (withMessage && !message && notes.length > max) { message = notes[max]; notes = notes.slice(0, max); }
+    return { notes, message };
+  };
+  const [state, setState] = useState(init);
+  const lastOut = useRef(value);
+
+  // pick up outside changes (switching day, loading) but not our own edits
+  useEffect(() => {
+    if (value !== lastOut.current) { lastOut.current = value; setState(init()); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const { notes, message } = state;
+  const commit = (n, m = message) => {
+    setState({ notes: n, message: m });
+    const out = joinNotes(n, withMessage ? m : '');
+    lastOut.current = out;
+    onChange(out);
+  };
   const words = message.trim() ? message.trim().split(/\s+/).length : 0;
 
   return (
