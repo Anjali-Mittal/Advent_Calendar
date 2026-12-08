@@ -1,3 +1,4 @@
+import { SCENES } from './scenes';
 import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -39,6 +40,7 @@ const GIFT_TYPES = [
   { value: 'musicbox', label: 'Music Box' },
   { value: 'bottle', label: 'Message in a Bottle' },
   { value: 'stars', label: 'Constellation' },
+  ...Object.entries(SCENES).map(([value, v]) => ({ value, label: v.label })),
   { value: 'birthday', label: 'Birthday Takeover (Day 21)' },
 ];
 
@@ -345,7 +347,7 @@ export function AdminPage({
               </div>
 
               <div className="admin-field full">
-                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : draft.type === 'stars' ? 'Star notes 1-8 (separate with a line of ---)' : 'Message / Note'}</label>
+                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : (draft.type === 'stars' || SCENES[draft.type]) ? 'Notes 1-8 (separate with a line of ---)' : 'Message / Note'}</label>
                 <textarea
                   className="admin-input admin-textarea"
                   rows={4}

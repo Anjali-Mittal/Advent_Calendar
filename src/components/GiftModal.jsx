@@ -6,6 +6,7 @@ import { SongCollage } from './SongCollage';
 import { MusicBox } from './MusicBox';
 import { MessageBottle } from './MessageBottle';
 import { Constellation } from './Constellation';
+import { SCENES } from './scenes';
 import { TypewriterText } from './TypewriterText';
 import { ReplyBox } from './ReplyBox';
 
@@ -122,7 +123,7 @@ export function GiftModal({
   const hasTickets = gift.type === 'tickets' && Array.isArray(gift.tickets) && gift.tickets.length > 0;
   const hasFlip = gift.type === 'flip' && Array.isArray(gift.images) && gift.images.length > 1;
   const isCoupon = gift.type === 'coupon';
-  const isCustom = ['musicbox', 'bottle', 'stars'].includes(gift.type);
+  const isCustom = ['musicbox', 'bottle', 'stars'].includes(gift.type) || Boolean(SCENES[gift.type]);
   const hasNote = Boolean((gift.text || '').trim() || (gift.sign || '').trim());
 
   const handleRedeem = async () => {

@@ -52,6 +52,7 @@ export function prettyType(t) {
     musicbox: 'music box',
     bottle: 'message in a bottle',
     stars: 'constellation',
+    lanterns: 'lantern release', jar: 'jar of fireflies', snowglobe: 'snow globe', fog: 'foggy window', fireplace: 'fireplace', tea: 'cup of tea', flowers: 'pressed flowers', boats: 'paper boats', lighthouse: 'lighthouse', frost: 'frosted window',
     tickets: 'little tickets',
     birthday: 'birthday surprise',
   }[t] || 'little surprise';
