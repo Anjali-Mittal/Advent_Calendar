@@ -22,3 +22,6 @@ export const SCENES = {
   lighthouse: { label: 'Lighthouse', Component: Lighthouse },
   frost: { label: 'Frost Panes', Component: FrostPanes },
 };
+
+// Scenes rebuilt as realistic full-screen canvas experiences
+export const FULLSCREEN_TYPES = ['lanterns', 'jar', 'fog'];

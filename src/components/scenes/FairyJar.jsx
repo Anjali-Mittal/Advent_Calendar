@@ -15,7 +15,7 @@ export function FairyJar({ text, sign }) {
 
   const ref = useCanvasScene(({ ctx, w, h }) => {
     const r = rng(31);
-    const jx = w * 0.5, jw = w * 0.5, jTop = h * 0.2, jBot = h * 0.84, jh = jBot - jTop;
+    const jx = w * 0.5, jw = Math.min(w * 0.62, h * 0.4), jh = jw * 1.32, jBot = h * 0.74, jTop = jBot - jh;
     const left = jx - jw / 2, right = jx + jw / 2;
     const neckW = jw * 0.74;
     const bokeh = Array.from({ length: 16 }, () => ({ x: r() * w, y: r() * h * 0.6, r: 10 + r() * 26, c: ['255,214,140', '255,170,120', '200,170,255', '255,240,200'][Math.floor(r() * 4)], a: 0.05 + r() * 0.09, p: r() * 6 }));
@@ -59,7 +59,7 @@ export function FairyJar({ text, sign }) {
           ctx.fillStyle = g; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
         });
         // table
-        const ty = h * 0.82;
+        const ty = jBot - jh * 0.1;
         const tg = ctx.createLinearGradient(0, ty, 0, h);
         tg.addColorStop(0, '#6a4630'); tg.addColorStop(1, '#2c1a10');
         ctx.fillStyle = tg; ctx.fillRect(0, ty, w, h - ty);

@@ -1,4 +1,5 @@
-import { SCENES } from './scenes';
+import { SCENES, FULLSCREEN_TYPES } from './scenes';
+import { SceneTakeover } from './SceneTakeover';
 import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -603,7 +604,9 @@ export function AdminPage({
       )}
 
       {previewDay && (
-        previewDay === BDAY || draft.type === 'birthday' ? (
+        FULLSCREEN_TYPES.includes(draft.type) ? (
+          <SceneTakeover day={previewDay} gift={draft} onClose={() => setPreviewDay(null)} />
+        ) : previewDay === BDAY || draft.type === 'birthday' ? (
           <Day21Takeover
             day={previewDay}
             gift={draft}

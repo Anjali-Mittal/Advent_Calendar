@@ -1,0 +1,30 @@
+import { useEffect, useRef, useState } from 'react';
+import { soundEngine } from '../lib/sound';
+import { SCENES } from './scenes';
+
+// Full-screen player for a scene gift. No card, no hand-off to a normal page.
+export function SceneTakeover({ day = 1, gift, onClose }) {
+  const dlg = useRef(null);
+  const [title, setTitle] = useState(true);
+  const Scene = SCENES[gift.type]?.Component;
+
+  useEffect(() => {
+    const d = dlg.current;
+    if (d && !d.open) d.showModal();
+    const t = setTimeout(() => setTitle(false), 4200);
+    return () => { clearTimeout(t); soundEngine.resetDuck(); };
+  }, []);
+
+  return (
+    <dialog ref={dlg} id="sceneDialog" className="scene-full" onClose={() => { soundEngine.resetDuck(); onClose(); }}>
+      <div className="sc-full">
+        {Scene && <Scene text={gift.text} sign={gift.sign} />}
+        <div className={`sc-title ${title ? '' : 'is-gone'}`}>
+          <span>December {day}</span>
+          <b>{gift.title}</b>
+        </div>
+        <button type="button" className="sc-close" aria-label="Close" onClick={() => dlg.current?.close()}>×</button>
+      </div>
+    </dialog>
+  );
+}

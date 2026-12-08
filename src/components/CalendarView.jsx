@@ -10,6 +10,8 @@ import { Wreath } from './Wreath';
 import { DoorBox } from './DoorBox';
 import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
+import { SceneTakeover } from './SceneTakeover';
+import { FULLSCREEN_TYPES } from './scenes';
 import { ScrapbookModal } from './ScrapbookModal';
 
 export function CalendarView({
@@ -225,7 +227,9 @@ export function CalendarView({
         <CozyScene />
       </div>
 
-      {activeGift && (activeDay === BDAY || activeGift.type === 'birthday' ? (
+      {activeGift && FULLSCREEN_TYPES.includes(activeGift.type) ? (
+        <SceneTakeover day={activeDay} gift={activeGift} onClose={() => setActiveDay(null)} />
+      ) : activeGift && (activeDay === BDAY || activeGift.type === 'birthday' ? (
         <Day21Takeover
           day={activeDay}
           gift={activeGift}
