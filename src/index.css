@@ -2040,3 +2040,5 @@ button.sc-frame{cursor:pointer}
 .admin-opentime-row{display:flex;gap:8px;align-items:center}
 .admin-opentime-row .admin-input{flex:1}
 .admin-opentime small{display:block;margin-top:4px;color:#9a8f88}
+
+.nle-item{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.nle-item .nle-row{margin-bottom:0}.nle-time{display:flex;align-items:center;gap:8px;padding-left:34px}.nle-time label{font:600 .7rem 'DM Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.7;white-space:nowrap}.nle-time .admin-input{flex:1;min-width:0}

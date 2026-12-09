@@ -13,7 +13,15 @@ export const joinNotes = (notes, message = '') => {
   return message.trim() ? `${body}\n===\n${message.trim()}` : body;
 };
 
-export function NoteListEditor({ value, onChange, max = 8, withMessage = false, noteLabel = 'Note' }) {
+const pad2 = (n) => String(n).padStart(2, '0');
+const toInput = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+export function NoteListEditor({ value, onChange, max = 8, withMessage = false, noteLabel = 'Note', times, onTimes }) {
   const init = () => {
     let { notes, message } = parseNotes(value);
     if (withMessage && !message && notes.length > max) { message = notes[max]; notes = notes.slice(0, max); }
@@ -29,7 +37,14 @@ export function NoteListEditor({ value, onChange, max = 8, withMessage = false, 
   }, [value]);
 
   const { notes, message } = state;
-  const commit = (n, m = message) => {
+  const setTime = (i, v) => {
+    const d = v ? new Date(v) : null;
+    const next = Array.from({ length: Math.max(notes.length, (times || []).length) }, (_, k) => (times || [])[k] || '');
+    next[i] = d && !Number.isNaN(d.getTime()) ? d.toISOString() : '';
+    onTimes(next);
+  };
+  const commit = (n, m = message, dropAt = -1) => {
+    if (onTimes && dropAt >= 0) onTimes((times || []).filter((_, k) => k !== dropAt));
     setState({ notes: n, message: m });
     const out = joinNotes(n, withMessage ? m : '');
     lastOut.current = out;
@@ -40,7 +55,8 @@ export function NoteListEditor({ value, onChange, max = 8, withMessage = false, 
   return (
     <div className="nle">
       {notes.map((n, i) => (
-        <div className="nle-row" key={i}>
+        <div className="nle-item" key={i}>
+        <div className="nle-row">
           <span className="nle-num">{i + 1}</span>
           <textarea
             className="admin-input"
@@ -50,8 +66,16 @@ export function NoteListEditor({ value, onChange, max = 8, withMessage = false, 
             onChange={(e) => commit(notes.map((x, k) => (k === i ? e.target.value : x)))}
           />
           {notes.length > 1 && (
-            <button type="button" className="nle-x" aria-label={`Remove ${noteLabel} ${i + 1}`} onClick={() => commit(notes.filter((_, k) => k !== i))}>×</button>
+            <button type="button" className="nle-x" aria-label={`Remove ${noteLabel} ${i + 1}`} onClick={() => commit(notes.filter((_, k) => k !== i), message, i)}>×</button>
           )}
+        </div>
+        {onTimes && (
+          <div className="nle-time">
+            <label>Opens at</label>
+            <input type="datetime-local" className="admin-input" value={toInput((times || [])[i])} onChange={(e) => setTime(i, e.target.value)} />
+            <button type="button" className="nle-add" disabled={!(times || [])[i]} onClick={() => setTime(i, '')}>Now</button>
+          </div>
+        )}
         </div>
       ))}
       <button type="button" className="nle-add" disabled={notes.length >= max} onClick={() => commit([...notes, ''])}>

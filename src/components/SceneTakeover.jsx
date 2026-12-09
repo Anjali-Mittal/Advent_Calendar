@@ -3,7 +3,7 @@ import { soundEngine } from '../lib/sound';
 import { SCENES } from './scenes';
 
 // Full-screen player for a scene gift. No card, no hand-off to a normal page.
-export function SceneTakeover({ day = 1, gift, onClose }) {
+export function SceneTakeover({ day = 1, gift, onClose, unlockAll = false }) {
   const dlg = useRef(null);
   const [title, setTitle] = useState(true);
   const Scene = SCENES[gift.type]?.Component;
@@ -18,7 +18,7 @@ export function SceneTakeover({ day = 1, gift, onClose }) {
   return (
     <dialog ref={dlg} id="sceneDialog" className="scene-full" onClose={() => { soundEngine.resetDuck(); onClose(); }}>
       <div className="sc-full">
-        {Scene && <Scene text={gift.text} sign={gift.sign} title={gift.title} config={gift.tickets?.[0]} />}
+        {Scene && <Scene text={gift.text} sign={gift.sign} title={gift.title} config={gift.tickets?.[0]} noteTimes={gift.noteTimes} unlockAll={unlockAll} />}
         <div className={`sc-title ${title ? '' : 'is-gone'}`}>
           <span>December {day}</span>
           <b>{gift.title}</b>

@@ -377,6 +377,8 @@ export function AdminPage({
                     value={draft.text || ''}
                     onChange={v => setDraft(d => ({ ...d, text: v }))}
                     withMessage={draft.type === 'stars'}
+                    times={draft.type === 'flowers' ? draft.noteTimes : undefined}
+                    onTimes={draft.type === 'flowers' ? (v => setDraft(d => ({ ...d, noteTimes: v }))) : undefined}
                     noteLabel={draft.type === 'stars' ? 'Star note' : 'Note'}
                   />
                 ) : (
@@ -660,7 +662,7 @@ export function AdminPage({
 
       {previewDay && (
         FULLSCREEN_TYPES.includes(draft.type) ? (
-          <SceneTakeover day={previewDay} gift={draft} onClose={() => setPreviewDay(null)} />
+          <SceneTakeover day={previewDay} gift={draft} unlockAll onClose={() => setPreviewDay(null)} />
         ) : previewDay === BDAY || draft.type === 'birthday' ? (
           <Day21Takeover
             day={previewDay}

@@ -193,9 +193,11 @@ export function normalizeGift(day, raw = {}) {
     video: raw.video ?? base.video ?? '',
     link: raw.link && raw.link.url
       ? { label: raw.link.label || '', url: raw.link.url }
-      : (raw.link === null || raw.link?.openAt ? null : base.link || null),
+      : (raw.link === null || raw.link?.openAt || raw.link?.noteTimes ? null : base.link || null),
     // optional custom unlock time (ISO). Stored inside the `link` jsonb column so no DB change is needed.
     openAt: raw.openAt ?? raw.link?.openAt ?? '',
+    // optional per-note open times (ISO strings, same order as the notes), also packed inside `link`
+    noteTimes: Array.isArray(raw.noteTimes) ? raw.noteTimes : (Array.isArray(raw.link?.noteTimes) ? raw.link.noteTimes : []),
   };
 }
 
