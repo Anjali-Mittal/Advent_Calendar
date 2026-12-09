@@ -4,8 +4,8 @@ import { rng } from './common';
 import { useCanvasScene } from './useCanvasScene';
 
 export const DEFAULT_LOOK = {
-  his: { skin: '#e8b48a', hair: '#2a1a14', coat: '#2e3b52', scarf: '#a8232f' },
-  her: { skin: '#eab995', hair: '#2b1b15', dress: '#f4e4e2', long: true },
+  his: { skin: '#d8a27a', hair: '#26262c', coat: '#efe6d3', pants: '#3a5d8c', glasses: '#14141a', crest: '#1d2646' },
+  her: { skin: '#c98f66', hair: '#1c1310', dress: '#d9789b', sash: '#d4aa62', glasses: '#f1e6e6', bindi: '#2a1410', shawlA: '#8c4a38', shawlB: '#2f6b6a', shawlC: '#b5457c', long: false },
 };
 
 // ---- soft music-box waltz (original, 3/4) ----
@@ -58,8 +58,8 @@ export function SnowGlobe({ title, config }) {
 
   const ref = useCanvasScene(({ ctx, w, h }) => {
     const r = rng(23);
-    const R = Math.min(w * 0.43, h * 0.27);
-    const cx = w / 2, cy = h * 0.4;
+    const R = Math.min(w * 0.44, h * 0.3);
+    const cx = w / 2, cy = h * 0.45;
     const flakes = Array.from({ length: 190 }, () => {
       const a = r() * 6.283, d = Math.sqrt(r()) * R * 0.96;
       return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, z: 0.3 + r() * 0.9, vx: 0, vy: 0, ph: r() * 6 };
@@ -87,8 +87,8 @@ export function SnowGlobe({ title, config }) {
       const sway = Math.sin(turn);
       const { his, her } = look;
 
-      // -- his legs
-      ctx.fillStyle = '#1b2233';
+      // -- his legs (jeans)
+      ctx.fillStyle = his.pants;
       ctx.beginPath(); ctx.roundRect(-9, -40, 7.5, 38, 3); ctx.fill();
       ctx.beginPath(); ctx.roundRect(2, -40, 7.5, 38, 3); ctx.fill();
       ctx.fillStyle = '#0c0f18';
@@ -96,14 +96,20 @@ export function SnowGlobe({ title, config }) {
       ctx.beginPath(); ctx.ellipse(6, -1.5, 6.5, 3, 0, 0, 7); ctx.fill();
 
       // -- her long hair, streaming behind them
+      ctx.fillStyle = her.hair;
+      ctx.beginPath();
       if (her.long) {
-        ctx.fillStyle = her.hair;
-        ctx.beginPath();
         ctx.moveTo(-24, -86);
         ctx.bezierCurveTo(-42 - sway * 5, -78, -46 - sway * 8, -56, -38 - sway * 10, -42 + sway * 2);
         ctx.bezierCurveTo(-30 - sway * 6, -56, -26, -68, -16, -76);
-        ctx.closePath(); ctx.fill();
+      } else {
+        // shoulder-length, wavy, swept back by the motion
+        ctx.moveTo(-22, -92);
+        ctx.bezierCurveTo(-36 - sway * 3, -90, -40 - sway * 4, -76, -38 - sway * 5, -70);
+        ctx.bezierCurveTo(-42 - sway * 4, -66, -34 - sway * 5, -62, -33 - sway * 5, -60 + sway);
+        ctx.bezierCurveTo(-27, -64, -24, -70, -16, -76);
       }
+      ctx.closePath(); ctx.fill();
 
       // -- his coat (turned slightly toward her)
       const cg = ctx.createLinearGradient(-14, -80, 14, -34);
@@ -114,14 +120,29 @@ export function SnowGlobe({ title, config }) {
       ctx.beginPath(); ctx.moveTo(-3, -78); ctx.lineTo(-3, -32); ctx.stroke();
 
       // -- his head, bent toward her, scarf
-      ctx.fillStyle = his.scarf; ctx.beginPath(); ctx.roundRect(-9, -85, 19, 5.5, 3); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(6, -83, 5, 17 + sway, 2.4); ctx.fill();
+      ctx.strokeStyle = shade(his.coat, -12); ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-8, -83.5); ctx.quadraticCurveTo(1, -80, 9, -83.5); ctx.stroke();
       ctx.save(); ctx.translate(-2, -91); ctx.rotate(-0.22);
       ctx.fillStyle = his.skin; ctx.beginPath(); ctx.arc(0, 0, 8.6, 0, 7); ctx.fill();
+      // light stubble
+      ctx.fillStyle = 'rgba(40,30,28,0.16)'; ctx.beginPath(); ctx.ellipse(-0.6, 5.2, 6.2, 3.6, 0, 0, Math.PI); ctx.fill();
+      // thick tousled wavy hair, swept forward
       ctx.fillStyle = his.hair;
-      ctx.beginPath(); ctx.moveTo(-9, 1); ctx.bezierCurveTo(-10, -12, 10, -13, 10, 0); ctx.bezierCurveTo(6, -6, -3, -7, -9, 1); ctx.fill();
-      ctx.fillStyle = '#3a2a24'; ctx.beginPath(); ctx.arc(-4, 1.6, 0.9, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(2.6, 1.6, 0.9, 0, 7); ctx.fill();
-      ctx.strokeStyle = '#a06a58'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(-0.6, 4.2, 2.2, 0.2, 2.9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-10, 3);
+      ctx.bezierCurveTo(-15, -3, -14.5, -10, -9, -13);
+      ctx.bezierCurveTo(-8, -17, -2, -16, -0.5, -14.4);
+      ctx.bezierCurveTo(1, -17.4, 7, -16.6, 8, -13.6);
+      ctx.bezierCurveTo(13.6, -12, 15, -5, 11.4, 1.4);
+      ctx.bezierCurveTo(9.6, -2.4, 6, -5.6, 2, -6.4);
+      ctx.bezierCurveTo(-2, -4.6, -4, -6, -6.6, -4.4);
+      ctx.bezierCurveTo(-8, -3.4, -9.4, -1, -10, 3); ctx.fill();
+      ctx.strokeStyle = shade(his.hair, 30); ctx.lineWidth = 0.6;
+      [[-6, -12, -2, -8], [0, -14, 3, -9], [5, -12, 7, -7]].forEach(([a, b, c, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c) / 2 - 1, (b + d) / 2, c, d); ctx.stroke(); });
+      // eyes behind round black glasses
+      ctx.fillStyle = '#3a2a24'; ctx.beginPath(); ctx.arc(-4, 1.8, 0.9, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(2.6, 1.8, 0.9, 0, 7); ctx.fill();
+      ctx.strokeStyle = his.glasses; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(-4, 1.8, 3.1, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(2.6, 1.8, 3.1, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-0.9, 1.6); ctx.lineTo(-0.5, 1.6); ctx.stroke();
+      ctx.strokeStyle = '#a06a58'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(-0.6, 5, 2.2, 0.2, 2.9); ctx.stroke();
       ctx.restore();
 
       // -- her gown, lying across his arms: skirt drapes below, hem flowing
@@ -141,15 +162,25 @@ export function SnowGlobe({ title, config }) {
       ctx.strokeStyle = shade(her.dress, -40) + '88'; ctx.lineWidth = 0.9;
       [[4, -66, 2, -28], [14, -64, 16, -26], [24, -62, 28 + sway * 3, -32], [-6, -66, -8, -32]].forEach(([x0, y0, x1, y1]) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + 2, (y0 + y1) / 2, x1, y1 + hem(x0)); ctx.stroke(); });
       // waist sash
-      ctx.strokeStyle = his.scarf; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-3, -74); ctx.quadraticCurveTo(-1, -66, -10, -60); ctx.stroke();
+      ctx.strokeStyle = her.sash; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-3, -74); ctx.quadraticCurveTo(-1, -66, -10, -60); ctx.stroke();
+      // paisley shawl draped over her shoulder
+      const shg = ctx.createLinearGradient(-26, -82, 6, -58);
+      shg.addColorStop(0, her.shawlA); shg.addColorStop(0.5, her.shawlB); shg.addColorStop(1, her.shawlC);
+      ctx.fillStyle = shg;
+      ctx.beginPath(); ctx.moveTo(-27, -80); ctx.bezierCurveTo(-18, -88, -8, -80, -2, -74); ctx.lineTo(4, -60 + sway); ctx.bezierCurveTo(-4, -64, -14, -62, -18, -68); ctx.bezierCurveTo(-24, -70, -28, -74, -27, -80); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,214,140,0.7)'; [[-20, -76], [-12, -72], [-4, -68], [-16, -66]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.8, 0, 7); ctx.fill(); });
       // her shoes at the far end
       ctx.fillStyle = '#7a3a38'; ctx.beginPath(); ctx.ellipse(41 + sway * 3, -55, 3.6, 2.2, -0.9, 0, 7); ctx.fill();
 
       // -- her head, resting near his shoulder, face turned up to him
       ctx.save(); ctx.translate(-23, -86); ctx.rotate(-0.5 + sway * 0.05);
       ctx.fillStyle = her.skin; ctx.beginPath(); ctx.arc(0, 0, 7.4, 0, 7); ctx.fill();
-      ctx.fillStyle = her.hair; ctx.beginPath(); ctx.moveTo(-7.6, 1); ctx.bezierCurveTo(-9, -11, 9, -11, 7.8, 0); ctx.bezierCurveTo(4, -5, -2, -6, -7.6, 1); ctx.fill();
-      ctx.fillStyle = '#3a2a24'; ctx.beginPath(); ctx.arc(-2.4, 0.8, 0.8, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(2.6, 0.8, 0.8, 0, 7); ctx.fill();
+      ctx.fillStyle = her.hair; ctx.beginPath(); ctx.moveTo(-8.4, 3); ctx.bezierCurveTo(-11, -8, -7, -13, 0, -12.5); ctx.bezierCurveTo(8, -13, 11.4, -6, 8.6, 3); ctx.bezierCurveTo(7, -4, 2, -7, -1, -6.4); ctx.bezierCurveTo(-4, -6, -7, -3, -8.4, 3); ctx.fill();
+      ctx.fillStyle = her.bindi; ctx.beginPath(); ctx.arc(0.2, -4.6, 0.9, 0, 7); ctx.fill();
+      ctx.fillStyle = '#3a2a24'; ctx.beginPath(); ctx.arc(-2.6, 0.8, 0.8, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(2.8, 0.8, 0.8, 0, 7); ctx.fill();
+      ctx.strokeStyle = her.glasses; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.roundRect(-5.6, -1.6, 5.2, 4.6, 1.2); ctx.stroke(); ctx.beginPath(); ctx.roundRect(0.4, -1.6, 5.2, 4.6, 1.2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-0.4, -0.2); ctx.lineTo(0.4, -0.2); ctx.stroke();
       ctx.strokeStyle = '#b57a68'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(0.1, 2.8, 2, 0.2, 2.9); ctx.stroke();
       ctx.fillStyle = 'rgba(240,140,140,0.35)'; ctx.beginPath(); ctx.arc(-4.6, 3, 1.8, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(5, 3, 1.8, 0, 7); ctx.fill();
       ctx.restore();
