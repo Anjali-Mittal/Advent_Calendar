@@ -26,4 +26,4 @@ export const SCENES = {
 };
 
 // Scenes rebuilt as realistic full-screen canvas experiences
-export const FULLSCREEN_TYPES = ['lanterns', 'jar', 'fog', 'stars'];
+export const FULLSCREEN_TYPES = ['lanterns', 'jar', 'fog', 'stars', 'snowglobe'];
