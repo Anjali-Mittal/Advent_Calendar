@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BDAY, YEAR } from '../data/defaultGifts';
-import { getDayKey, getDayStart, getNow, getPreviewDay } from '../lib/time';
+import { getDayKey, getUnlockDate, getNow, getPreviewDay } from '../lib/time';
 import { soundEngine } from '../lib/sound';
 import { SnowCanvas } from './SnowCanvas';
 import { Bokeh } from './Bokeh';
@@ -50,7 +50,7 @@ export function CalendarView({
       const g = gifts[n];
       if (!g) continue;
       const imgs = [g.image, ...(g.images || []), ...(g.tickets || [])].filter(Boolean);
-      const bucket = current >= getDayStart(n) ? urgent : later;
+      const bucket = current >= getUnlockDate(n, g) ? urgent : later;
       bucket.push(...imgs);
     }
     const queue = [...new Set([...urgent, ...later])];
@@ -192,9 +192,9 @@ export function CalendarView({
             {Array.from({ length: 24 }, (_, idx) => {
               const day = idx + 1;
               const gift = gifts[day];
-              const unlockDate = getDayStart(day);
+              const unlockDate = getUnlockDate(day, gift);
               const isOpen = now >= unlockDate;
-              const isToday = unlockDate.getTime() === todayKey;
+              const isToday = getDayKey(unlockDate) === todayKey;
               const msLeft = unlockDate.getTime() - now.getTime();
               const replies = repliesByDay[day] || [];
 

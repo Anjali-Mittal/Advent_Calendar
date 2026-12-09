@@ -25,6 +25,15 @@ export function getDayStart(day) {
   return d;
 }
 
+// When a door opens: custom time set in the admin, else midnight of that day.
+export function getUnlockDate(day, gift) {
+  if (gift?.openAt) {
+    const d = new Date(gift.openAt);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return getDayStart(day);
+}
+
 export function getDayKey(date) {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);

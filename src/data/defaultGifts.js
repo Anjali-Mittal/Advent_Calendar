@@ -191,7 +191,11 @@ export function normalizeGift(day, raw = {}) {
     tickets: Array.isArray(raw.tickets) ? raw.tickets : (base.tickets || []),
     audio: raw.audio ?? base.audio ?? '',
     video: raw.video ?? base.video ?? '',
-    link: raw.link && raw.link.url ? raw.link : (raw.link === null ? null : base.link || null),
+    link: raw.link && raw.link.url
+      ? { label: raw.link.label || '', url: raw.link.url }
+      : (raw.link === null || raw.link?.openAt ? null : base.link || null),
+    // optional custom unlock time (ISO). Stored inside the `link` jsonb column so no DB change is needed.
+    openAt: raw.openAt ?? raw.link?.openAt ?? '',
   };
 }
 

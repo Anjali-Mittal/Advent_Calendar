@@ -22,7 +22,7 @@ import {
   Video,
   ArrowLeft,
 } from 'lucide-react';
-import { BDAY } from '../data/defaultGifts';
+import { BDAY, YEAR } from '../data/defaultGifts';
 import {
   isSupabaseConfigured,
   saveGift,
@@ -117,6 +117,9 @@ function MediaDropzone({ label, value, accept, icon: Icon, onUploadFile, onClear
   );
 }
 
+const pad2 = n => String(n).padStart(2, '0');
+const toLocalInput = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+
 export function AdminPage({
   gifts,
   repliesByDay,
@@ -154,6 +157,26 @@ export function AdminPage({
   const notify = msg => {
     setToast(msg);
     setTimeout(() => setToast(prev => (prev === msg ? '' : prev)), 3000);
+  };
+
+  const applyTimeToAll = async () => {
+    const dayDefault = new Date(YEAR, 11, selectedDay);
+    const base = draft.openAt ? new Date(draft.openAt) : dayDefault;
+    const hh = base.getHours(), mm = base.getMinutes();
+    const label = `${pad2(hh)}:${pad2(mm)}`;
+    if (!window.confirm(`Open every door at ${label} on its own day?`)) return;
+    setSaving(true);
+    try {
+      for (let d = 1; d <= 24; d++) {
+        const saved = await saveGift(d, { ...gifts[d], openAt: new Date(YEAR, 11, d, hh, mm).toISOString() });
+        onGiftUpdated(d, saved);
+      }
+      notify(`All doors now open at ${label} ♡`);
+    } catch (err) {
+      notify(err?.message || 'Could not update all doors.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSave = async e => {
@@ -376,6 +399,29 @@ export function AdminPage({
                   placeholder="e.g. Always yours / Redeem whenever"
                   onChange={e => setDraft(d => ({ ...d, sign: e.target.value }))}
                 />
+              </div>
+
+              <div className="admin-field full admin-opentime">
+                <label>🔔 Opens at</label>
+                <div className="admin-opentime-row">
+                  <input
+                    type="datetime-local"
+                    className="admin-input"
+                    value={toLocalInput(draft.openAt ? new Date(draft.openAt) : new Date(YEAR, 11, selectedDay))}
+                    onChange={e => {
+                      const v = e.target.value;
+                      const d = v ? new Date(v) : null;
+                      setDraft(x => ({ ...x, openAt: d && !Number.isNaN(d.getTime()) ? d.toISOString() : '' }));
+                    }}
+                  />
+                  <button type="button" className="nle-add" onClick={() => setDraft(x => ({ ...x, openAt: '' }))} disabled={!draft.openAt}>
+                    Midnight
+                  </button>
+                </div>
+                <small>{draft.openAt ? 'Custom time. Save to apply.' : 'Default: opens at midnight.'}</small>
+                <button type="button" className="nle-add" onClick={applyTimeToAll} disabled={saving} style={{ marginTop: 8 }}>
+                  Use this time of day for all 24 doors
+                </button>
               </div>
 
               <div className="admin-field">
