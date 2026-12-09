@@ -85,7 +85,7 @@ export function Aurora({ text, sign }) {
     const aw = Math.ceil(w / 2), ah = Math.ceil(hz / 2);
     const aur = document.createElement('canvas'); aur.width = aw; aur.height = ah;
     const ag = aur.getContext('2d');
-    const strips = [makeStrip('122,92,255', '44,255,156', '206,255,230'), makeStrip('74,123,255', '39,224,192', '200,255,246'), makeStrip('255,79,163', '83,255,176', '255,224,240')];
+    const strips = [makeStrip('122,92,255', '44,255,156', '206,255,230'), makeStrip('74,123,255', '39,224,192', '200,255,246'), makeStrip('255,79,163', '83,255,176', '255,224,240'), makeStrip('120,80,255', '70,200,255', '220,240,255')];
     // static sky
     const sky = document.createElement('canvas'); sky.width = w; sky.height = hz;
     const sg = sky.getContext('2d');
@@ -126,40 +126,48 @@ export function Aurora({ text, sign }) {
     sn.fillStyle = sgr; sn.fill();
     const glints = Array.from({ length: 34 }, () => ({ x: r() * w, y: hz + 6 + r() * (lakeBot - 8), p: r() * 6, f: 0.8 + r() * 2 }));
 
+    const flakes = Array.from({ length: 46 }, () => ({ x: r() * w, y: r() * h, s: 0.6 + r() * 1.3, v: 8 + r() * 16, p: r() * 6 }));
     let boost = 0, cur = null, doneAt = null, shoot = { t0: 4 };
     let sparks = [];
     const zone = { top: h * 0.14, bot: hz * 0.7 };
 
     const prepare = (msg) => {
-      let size = 40, lines = [];
+      let size = 34, lines = [];
       for (; size >= 20; size -= 2) {
         ctx.font = `500 ${size}px ${SCRIPT}`;
-        lines = wrapLines(ctx, msg, w - 64);
+        lines = wrapLines(ctx, msg, w - 72);
         if (lines.length * size * 1.25 <= zone.bot - zone.top) break;
       }
       ctx.font = `500 ${size}px ${SCRIPT}`;
       const lh = size * 1.25, total = lines.reduce((a, l) => a + l.length, 0);
       const startY = (zone.top + zone.bot) / 2 - (lines.length * lh) / 2 + size * 0.85;
-      const info = lines.map((ln, i) => ({ ln, wd: ctx.measureText(ln).width, y: startY + i * lh }));
+      const info = lines.map((ln, i) => ({ ln, wd: ctx.measureText(ln).width, y: startY + i * lh, xs: Array.from({ length: ln.length + 1 }, (_, k) => ctx.measureText(ln.slice(0, k)).width) }));
       return { size, lh, total, info };
     };
 
     const aurora = (t) => {
       ag.clearRect(0, 0, aw, ah);
       ag.globalCompositeOperation = 'lighter';
-      for (let L = 0; L < 3; L++) {
+      for (let L = 0; L < 4; L++) {
         for (let cx = 0; cx < aw; cx++) {
           const x = cx * 2;
-          const sp = 0.12 + L * 0.05;
-          const base = hz * (0.52 + L * 0.07) + Math.sin(x * 0.006 + t * sp + L * 2) * hz * 0.08 + Math.sin(x * 0.019 + t * 0.3 + L) * hz * 0.025;
-          const body = hz * (0.34 + L * 0.08) * (0.55 + 0.45 * Math.sin(x * 0.011 - t * 0.18 + L * 1.7));
-          const ray = 0.72 + 0.28 * Math.sin(x * 0.09 + t * 0.9 + L) * Math.sin(x * 0.037 - t * 0.4);
-          const gap = sstep(-0.35, 0.25, Math.sin(x * 0.0052 + L * 3 + t * 0.05));
-          const a = (0.32 + 0.4 * (0.5 + 0.5 * Math.sin(x * 0.05 + t * 0.55 + L)) * (0.5 + 0.5 * Math.sin(x * 0.016 + t * 0.1 + L * 2))) * gap * (1 + boost * 1.6) * (L === 2 ? 0.7 : 1);
+          const sp = 0.11 + L * 0.045;
+          // drapery: several slow waves at different scales fold the curtain
+          const fold = Math.sin(x * 0.006 + t * sp + L * 2) * 0.08 + Math.sin(x * 0.017 - t * 0.21 + L) * 0.03 + Math.sin(x * 0.041 + t * 0.35 + L * 3) * 0.008;
+          const base = hz * (0.5 + L * 0.055 + fold);
+          const body = hz * (0.3 + L * 0.07) * (0.55 + 0.45 * Math.sin(x * 0.011 - t * 0.17 + L * 1.7)) * (0.9 + 0.1 * Math.sin(t * 0.8 + L));
+          const ray = 0.7 + 0.3 * Math.sin(x * 0.09 + t * 0.8 + L) * Math.sin(x * 0.037 - t * 0.4 + L);
+          const gap = sstep(-0.4, 0.25, Math.sin(x * 0.0052 + L * 3 + t * 0.05));
+          const pulse = 0.78 + 0.22 * Math.sin(t * (0.7 + L * 0.2) + x * 0.004 + L);
+          const a = (0.3 + 0.38 * (0.5 + 0.5 * Math.sin(x * 0.05 + t * 0.5 + L)) * (0.5 + 0.5 * Math.sin(x * 0.016 + t * 0.1 + L * 2))) * gap * pulse * (1 + boost * 1.5) * (L > 1 ? 0.62 : 1);
           if (a < 0.02) continue;
-          const hh = Math.max(4, body * ray * (1 + boost * 0.5));
-          ag.globalAlpha = Math.min(1, a);
-          ag.drawImage(strips[L], 0, 0, 1, 256, cx, (base - hh) / 2, 1.8, hh / 2);
+          const hh = Math.max(4, body * ray * (1 + boost * 0.45));
+          // colour drifts along the sky: blend this layer's strip with its neighbour
+          const mixB = 0.5 + 0.5 * Math.sin(x * 0.0045 + t * 0.04 + L * 1.3);
+          ag.globalAlpha = Math.min(1, a * (1 - mixB * 0.6));
+          ag.drawImage(strips[L], 0, 0, 1, 256, cx, (base - hh) / 2, 2.2, hh / 2);
+          ag.globalAlpha = Math.min(1, a * mixB * 0.8);
+          ag.drawImage(strips[(L + 1) % 4], 0, 0, 1, 256, cx, (base - hh) / 2, 2.2, hh / 2);
         }
       }
       ag.globalAlpha = 1; ag.globalCompositeOperation = 'source-over';
@@ -174,6 +182,11 @@ export function Aurora({ text, sign }) {
         twinkle.forEach((s) => { wg.fillStyle = `rgba(255,255,255,${0.25 + 0.4 * Math.sin(t * s.f + s.p)})`; wg.fillRect(s.x - 0.6, s.y - 0.6, 1.4, 1.4); });
         wg.imageSmoothingEnabled = true; wg.imageSmoothingQuality = 'high';
         wg.drawImage(aur, 0, 0, w, hz);
+        // soft haze: the whole sky takes on the colour of the lights
+        wg.save(); wg.globalCompositeOperation = 'lighter';
+        const hz2 = wg.createRadialGradient(w * 0.5, hz * 0.55, 10, w * 0.5, hz * 0.55, w * 0.85);
+        hz2.addColorStop(0, `rgba(60,255,170,${0.05 + boost * 0.06})`); hz2.addColorStop(0.6, 'rgba(90,120,255,0.02)'); hz2.addColorStop(1, 'rgba(60,255,170,0)');
+        wg.fillStyle = hz2; wg.fillRect(0, 0, w, hz); wg.restore();
         // faint green airglow low on the horizon
         const hg = wg.createLinearGradient(0, hz * 0.7, 0, hz);
         hg.addColorStop(0, 'rgba(50,255,170,0)'); hg.addColorStop(1, `rgba(50,255,170,${0.07 + boost * 0.07})`);
@@ -231,58 +244,65 @@ export function Aurora({ text, sign }) {
         ctx.restore();
         ctx.drawImage(snow, 0, hz);
 
-        // the ribbon of light and the writing
+        ctx.fillStyle = 'rgba(235,248,255,0.55)';
+        flakes.forEach((f) => { f.y += f.v * dt; f.x += Math.sin(t * 0.6 + f.p) * 6 * dt; if (f.y > h) { f.y = -4; f.x = Math.random() * w; } ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, 7); ctx.fill(); });
+        // a drifting light writes the note, letter by letter
         const fnd = foundRef.current;
         if (cur) {
-          const el = t - cur.at;
-          const first = cur.lay.info[0];
-          const startX = (w - first.wd) / 2, startY = first.y - cur.lay.size * 0.3;
-          // ribbon swoops from the tap into the sky and curls to the first letter
-          const rp = clamp(el / 0.9);
-          if (rp < 1 || el < 1.4) {
-            ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-            const e = 1 - (1 - rp) ** 2;
-            const steps = 38;
-            for (let pass = 0; pass < 3; pass++) {
-              ctx.strokeStyle = pass === 0 ? 'rgba(80,255,170,0.18)' : pass === 1 ? 'rgba(140,255,210,0.4)' : 'rgba(240,255,250,0.9)';
-              ctx.lineWidth = pass === 0 ? 14 : pass === 1 ? 6 : 1.6;
-              ctx.beginPath();
-              for (let k = 0; k <= steps * e; k++) {
-                const u = k / steps;
-                const x = cur.x + (startX - cur.x) * u + Math.sin(u * 7 + t * 4) * 18 * (1 - u) * Math.sin(u * Math.PI);
-                const y = cur.y + (startY - cur.y) * u - Math.sin(u * Math.PI) * h * 0.1;
-                if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-              }
-              ctx.globalAlpha = el > 1 ? clamp(1 - (el - 1) / 0.4) : 1;
-              ctx.stroke();
+          const el = t - cur.at, L = cur.lay, ST = cur.stagger;
+          const t0 = cur.lead;                       // orb travels to the first letter
+          const writeEnd = t0 + L.total * ST + 0.7;
+          const fadeStart = writeEnd + 7;
+          const ease = (v) => 1 - (1 - clamp(v)) ** 3;
+          // letters
+          ctx.save(); ctx.font = `500 ${L.size}px ${SCRIPT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          let gi = 0, orbX = null, orbY = null;
+          L.info.forEach((ln) => {
+            const x0 = (w - ln.wd) / 2;
+            for (let k = 0; k < ln.ln.length; k++, gi++) {
+              const ch = ln.ln[k];
+              const ts = t0 + gi * ST;
+              const inA = ease((el - ts) / 0.8);
+              const outA = clamp((el - (fadeStart + gi * 0.03)) / 1.8);
+              const a = inA * (1 - outA);
+              const cxp = x0 + ln.xs[k] + (ln.xs[k + 1] - ln.xs[k]) / 2;
+              if (el >= ts && el < ts + ST * 1.6 && orbX === null) { orbX = cxp; orbY = ln.y - L.size * 0.32; }
+              if (a <= 0.01 || ch === ' ') continue;
+              const dy = (1 - inA) * 7 - outA * 16, dx = outA * (gi % 2 ? 4 : -4);
+              ctx.globalAlpha = a;
+              ctx.shadowColor = 'rgba(90,255,185,0.95)'; ctx.shadowBlur = 8 + (1 - inA) * 20;
+              ctx.fillStyle = 'rgba(150,255,210,0.5)'; ctx.fillText(ch, x0 + ln.xs[k] + dx, ln.y + dy);
+              ctx.shadowBlur = 3; ctx.fillStyle = `rgb(${236 + 19 * (1 - inA)},255,${246 + 9 * (1 - inA)})`; ctx.fillText(ch, x0 + ln.xs[k] + dx, ln.y + dy);
+              if (outA > 0.05 && outA < 0.7 && Math.random() < 0.05) sparks.push({ x: cxp, y: ln.y - L.size * 0.3, vx: (Math.random() - 0.5) * 16, vy: -12 - Math.random() * 18, l: 0.8 });
             }
+          });
+          ctx.restore();
+          // the orb: gently arcs up from the tap, then travels along the writing
+          let ox, oy, oa = 1;
+          if (el < t0) {
+            const u = ease(el / t0), f = L.info[0], tx = (w - f.wd) / 2, ty = f.y - L.size * 0.32;
+            const mx = (cur.x + tx) / 2 + Math.sin(cur.idx * 2.1) * 70, my = Math.min(cur.y, ty) - h * 0.12;
+            ox = (1 - u) * (1 - u) * cur.x + 2 * (1 - u) * u * mx + u * u * tx;
+            oy = (1 - u) * (1 - u) * cur.y + 2 * (1 - u) * u * my + u * u * ty;
+          } else if (orbX !== null && el < writeEnd) { ox = orbX; oy = orbY + Math.sin(t * 9) * 1.5; }
+          else if (el >= writeEnd && el < writeEnd + 1.6) {
+            const lastLn = L.info[L.info.length - 1], u = (el - writeEnd) / 1.6;
+            ox = (w + lastLn.wd) / 2 + u * 30; oy = lastLn.y - L.size * 0.32 - u * 60 - Math.sin(u * 6) * 6; oa = 1 - u;
+          } else oa = 0;
+          if (oa > 0 && ox !== undefined) {
+            cur.trail.push({ x: ox, y: oy, l: 1 });
+            ctx.save(); ctx.globalCompositeOperation = 'lighter';
+            const pr = 15 + Math.sin(t * 6) * 2.5;
+            const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, pr * 2.4);
+            og.addColorStop(0, `rgba(255,255,255,${0.95 * oa})`); og.addColorStop(0.18, `rgba(190,255,230,${0.7 * oa})`); og.addColorStop(0.5, `rgba(70,255,170,${0.22 * oa})`); og.addColorStop(1, 'rgba(40,255,150,0)');
+            ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy, pr * 2.4, 0, 7); ctx.fill();
             ctx.restore();
+            if (Math.random() < 0.7) sparks.push({ x: ox + (Math.random() - 0.5) * 6, y: oy + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 14, vy: 6 + Math.random() * 18, l: 0.9 });
           }
-          // writing
-          const P = clamp((el - 0.9) / cur.dur);
-          const fade = clamp(1 - (el - 0.9 - cur.dur - 7) / 2.5);
-          if (el > 0.9 && fade > 0) {
-            let done = 0; const tot = cur.lay.total;
-            ctx.save(); ctx.font = `500 ${cur.lay.size}px ${SCRIPT}`; ctx.textAlign = 'left'; ctx.globalAlpha = fade;
-            cur.lay.info.forEach((ln) => {
-              const f = clamp((P * tot - done) / ln.ln.length); done += ln.ln.length;
-              if (f <= 0) return;
-              const x0 = (w - ln.wd) / 2, reveal = ln.wd * f;
-              ctx.save(); ctx.beginPath(); ctx.rect(x0 - 8, ln.y - cur.lay.size, reveal + 8 + (f >= 1 ? 12 : 0), cur.lay.size * 1.5); ctx.clip();
-              ctx.shadowColor = 'rgba(90,255,185,0.95)'; ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(160,255,215,0.55)'; ctx.fillText(ln.ln, x0, ln.y);
-              ctx.shadowBlur = 5; ctx.fillStyle = '#f1fff8'; ctx.fillText(ln.ln, x0, ln.y);
-              ctx.restore();
-              if (f < 1) {
-                const hx = x0 + reveal, hy = ln.y - cur.lay.size * 0.3;
-                ctx.save(); ctx.globalCompositeOperation = 'lighter';
-                const hgl = ctx.createRadialGradient(hx, hy, 0, hx, hy, 22);
-                hgl.addColorStop(0, 'rgba(255,255,255,0.95)'); hgl.addColorStop(0.3, 'rgba(120,255,200,0.5)'); hgl.addColorStop(1, 'rgba(60,255,160,0)');
-                ctx.fillStyle = hgl; ctx.fillRect(hx - 22, hy - 22, 44, 44); ctx.restore();
-                if (Math.random() < 0.6) sparks.push({ x: hx, y: hy + (Math.random() - 0.2) * 10, vx: (Math.random() - 0.5) * 20, vy: 10 + Math.random() * 24, l: 0.9 });
-              }
-            });
-            ctx.restore();
-          }
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          cur.trail = cur.trail.filter((q) => q.l > 0);
+          cur.trail.forEach((q) => { q.l -= dt * 1.7; ctx.fillStyle = `rgba(140,255,210,${q.l * 0.22})`; ctx.beginPath(); ctx.arc(q.x, q.y, 2 + q.l * 6, 0, 7); ctx.fill(); });
+          ctx.restore();
         }
         sparks = sparks.filter((s) => s.l > 0);
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -290,7 +310,7 @@ export function Aurora({ text, sign }) {
         ctx.restore();
 
         const done = fnd.length >= n;
-        const writing = cur && (t - cur.at) < 0.9 + cur.dur + 9.5;
+        const writing = cur && (t - cur.at) < cur.end;
         if (done && doneAt === null && !writing) doneAt = t;
         if (!writing) {
           ctx.textAlign = 'center';
@@ -315,7 +335,7 @@ export function Aurora({ text, sign }) {
         const msg = nts[idx] || '';
         if (!msg) return;
         const lay = prepare(msg);
-        cur = { idx, at: performance.now() / 1000, x, y, lay, dur: Math.max(2.2, lay.total * 0.07) };
+        cur = { idx, at: performance.now() / 1000, x, y, lay, stagger: 0.085, lead: 1.1, trail: [], end: 1.1 + lay.total * 0.085 + 0.7 + 7 + lay.total * 0.03 + 1.8 };
         boost = 1;
         doneAt = null;
         tapRef.current(idx);
