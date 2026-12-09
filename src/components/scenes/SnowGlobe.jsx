@@ -77,13 +77,13 @@ export function SnowGlobe({ title, config }) {
       const s = R * 0.0125; // 100 units ≈ 1.25 R
       const turn = t * 0.8;
       const sx = 0.82 + 0.18 * Math.cos(turn);
-      const bob = Math.sin(t * 1.6) * 1.2;
+      const bob = Math.sin(t * 1.6) * 0.5;
       ctx.save();
-      ctx.translate(cx, cy + R * 0.58);
+      ctx.translate(cx, cy + R * 0.69);
       // soft contact shadow
-      ctx.fillStyle = 'rgba(20,30,60,0.25)'; ctx.beginPath(); ctx.ellipse(0, 3 * s, 24 * s, 4 * s, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(40,60,100,0.28)'; ctx.beginPath(); ctx.ellipse(2 * s, 0.5 * s, 26 * s, 4.2 * s, 0, 0, 7); ctx.fill();
       ctx.scale(s * sx, s);
-      ctx.translate(0, bob);
+      ctx.translate(0, bob * 0.3);
       const sway = Math.sin(turn);
       const { his, her } = look;
 
@@ -195,6 +195,11 @@ export function SnowGlobe({ title, config }) {
       ctx.beginPath(); ctx.moveTo(-13, -75); ctx.quadraticCurveTo(-22, -64, -12, -56); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(12, -77); ctx.quadraticCurveTo(26, -64, 16, -50); ctx.stroke();
       ctx.fillStyle = his.skin; ctx.beginPath(); ctx.arc(-11, -55, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(14.5, -48.5, 3, 0, 7); ctx.fill();
+      // snow piled around the shoes so they are planted, not floating
+      const mg = ctx.createLinearGradient(0, -2, 0, 4);
+      mg.addColorStop(0, '#f4f8ff'); mg.addColorStop(1, '#cfdbee');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(-0.5, 1.2, 17, 3.3, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.ellipse(-8, 0.2, 5, 1.6, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(8, 0.4, 5, 1.6, 0, 0, 7); ctx.fill();
       ctx.restore();
     };
 
