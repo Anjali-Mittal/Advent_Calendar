@@ -91,7 +91,7 @@ export function Heartbeat({ text, sign }) {
     ];
     const motes = Array.from({ length: 46 }, () => ({ x: r() * w, y: r() * h, s: 0.6 + r() * 1.6, v: 5 + r() * 12, p: r() * 6 }));
     const trA = new Array(Math.ceil(w)).fill(0), trB = new Array(Math.ceil(w)).fill(0);
-    let phase = 0, offset = 0.36, synced = false, syncAt = 0, bpm = 56, ecgAcc = 0, taps = [], floats = [], lastFloat = 0, floatSide = 0;
+    let phase = 0, offset = 0.36, synced = false, syncAt = 0, bpm = 56, ecgAcc = 0, taps = [], floats = [], drops = [], lastFloat = 0, floatSide = 0;
     let idx = 0, at = 0, started = false, sparks = [];
 
     const dur = (m) => 4.8 + m.split(/\s+/).length * 0.34;
@@ -124,10 +124,10 @@ export function Heartbeat({ text, sign }) {
           if (lub && !hh.lastLub) {
             if (!mute) thump.current?.(true, synced ? 0 : (k ? 0.6 : -0.6));
             if (k === 0) { try { navigator.vibrate?.([55, 70, 28]); } catch { /* optional */ } }
-            hh.rings.push({ t0: t });
-            if (!(k === 1 && offset < 0.02) && floats.length < 12 && t - lastFloat > 0.28) {
-              lastFloat = t; const src = offset < 0.02 ? hearts[floatSide++ % 2] : hh;
-              floats.push({ x: src.x + (Math.random() - 0.5) * 44, y: cy - u * 1.15, t0: t, dx: (Math.random() - 0.5) * 50 });
+            drops.push({ k, t0: t });
+            if (!(k === 1 && offset < 0.02) && floats.length < 4 && t - lastFloat > (bpm > 90 ? 1.4 : 0.9)) {
+              lastFloat = t; const side = floatSide++ % 2 ? 1 : -1;
+              floats.push({ x: w / 2 + side * w * 0.2 + (Math.random() - 0.5) * 20, y: cy - u * 1.3, t0: t, dx: side * 12 });
             }
           }
           if (dub && !hh.lastDub && !mute) thump.current?.(false, synced ? 0 : (k ? 0.6 : -0.6));
@@ -146,30 +146,10 @@ export function Heartbeat({ text, sign }) {
           ctx.fillStyle = `rgba(255,120,150,${0.14 + 0.2 * Math.sin(t + m.p) ** 2 + pm * 0.08})`; ctx.beginPath(); ctx.arc(m.x, m.y, m.s, 0, 7); ctx.fill();
         });
         hearts.forEach((hh, k) => {
-          for (let q = hh.rings.length - 1; q >= 0; q--) {
-            const age = (t - hh.rings[q].t0) / 2.6;
-            if (age > 1) { hh.rings.splice(q, 1); continue; }
-            ctx.strokeStyle = `rgba(${hh.glow},${(1 - age) ** 2 * 0.3})`; ctx.lineWidth = 1.4 + (1 - age) * 2;
-            ctx.beginPath(); ctx.arc(hh.x, cy, u * (1.3 + age * 3), 0, 7); ctx.stroke();
-          }
           const bl = ctx.createRadialGradient(hh.x, cy, 0, hh.x, cy, u * 3);
           bl.addColorStop(0, `rgba(${hh.glow},${0.16 + pulses[k] * 0.2})`); bl.addColorStop(1, `rgba(${hh.glow},0)`);
           ctx.fillStyle = bl; ctx.fillRect(hh.x - u * 3, cy - u * 3, u * 6, u * 6);
         });
-        // a thread of light grows between the two hearts as they come together
-        const close = 1 - clamp(offset / 0.36);
-        if (close > 0.05) {
-          const mx = w / 2, my = cy - u * (0.7 + 0.3 * Math.sin(t * 1.2));
-          const x1 = hearts[0].x + u * 1.15, x2 = hearts[1].x - u * 1.15;
-          const lgx = ctx.createLinearGradient(x1, 0, x2, 0);
-          lgx.addColorStop(0, 'rgba(255,90,125,0.9)'); lgx.addColorStop(1, 'rgba(255,170,100,0.9)');
-          ctx.strokeStyle = lgx; ctx.lineCap = 'round';
-          [[9, 0.07], [3.5, 0.2], [1.2, 0.8]].forEach(([lw, al]) => {
-            ctx.globalAlpha = close * al * (0.7 + 0.3 * pm); ctx.lineWidth = lw;
-            ctx.beginPath(); ctx.moveTo(x1, cy - u * 0.2); ctx.quadraticCurveTo(mx, my - u * 0.5, x2, cy - u * 0.2); ctx.stroke();
-          });
-          ctx.globalAlpha = 1;
-        }
         ctx.restore();
 
         // the two hearts
@@ -180,15 +160,14 @@ export function Heartbeat({ text, sign }) {
           ctx.restore();
         });
 
-        // "I love you" drifts up from the hearts on every beat
-        floats = floats.filter((f) => t - f.t0 < 2.6);
+        // a faint "I love you" drifts up like a spark, now and then
+        floats = floats.filter((f) => t - f.t0 < 3.2);
         ctx.save(); ctx.textAlign = 'center';
         floats.forEach((f) => {
-          const a = (t - f.t0) / 2.6, al = a < 0.15 ? a / 0.15 : 1 - (a - 0.15) / 0.85;
-          ctx.globalAlpha = Math.max(0, al) * 0.95;
-          ctx.font = `500 ${bpm > 90 ? 17 : 21}px ${SCRIPT}`;
-          ctx.shadowColor = 'rgba(255,90,130,0.9)'; ctx.shadowBlur = 10; ctx.fillStyle = '#ffe4ea';
-          ctx.fillText('I love you', f.x + f.dx * a, f.y - a * u * 1.9);
+          const a = (t - f.t0) / 3.2, al = a < 0.2 ? a / 0.2 : 1 - (a - 0.2) / 0.8;
+          ctx.globalAlpha = Math.max(0, al) * 0.55;
+          ctx.font = `500 15px ${SCRIPT}`; ctx.shadowColor = 'rgba(255,110,140,0.8)'; ctx.shadowBlur = 8; ctx.fillStyle = '#ffd9e1';
+          ctx.fillText('I love you', f.x + f.dx * a, f.y - a * u * 1.5);
         });
         ctx.restore();
 
@@ -207,6 +186,23 @@ export function Heartbeat({ text, sign }) {
           ctx.restore();
         });
 
+        // each beat sends a droplet of light down to the line it is drawing
+        drops = drops.filter((d) => t - d.t0 < 1.05);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        drops.forEach((d) => {
+          const hh = hearts[d.k], a = (t - d.t0) / 0.8, e = Math.min(1, a) ** 1.6;
+          const sx = hh.x, sy = cy + u * 1.3, tx = w - 2 - 70 * 0.8, ty = ey;
+          const cxp = (sx + tx) / 2, cyp = Math.max(sy, ty) - 20;
+          const x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * cxp + e * e * tx, y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * cyp + e * e * ty;
+          if (a < 1) {
+            const g = ctx.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, `rgba(${hh.glow},0.9)`); g.addColorStop(1, `rgba(${hh.glow},0)`);
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+          } else {
+            const q = (a - 1) / 0.25; ctx.strokeStyle = `rgba(${hh.glow},${(1 - q) * 0.7})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(tx, ty, 4 + q * 16, 1.5 + q * 4, 0, 0, 7); ctx.stroke();
+          }
+        });
+        ctx.restore();
+
         // words
         const nts = notesRef.current;
         const msg = nts[Math.min(idx, nts.length - 1)];
@@ -221,13 +217,6 @@ export function Heartbeat({ text, sign }) {
         lay.lines.forEach((ln, k) => ctx.fillText(ln, w / 2, y0 + k * lay.size * 1.25));
         if (last && signRef.current) { ctx.font = `500 ${Math.min(26, w * 0.065)}px ${SCRIPT}`; ctx.globalAlpha = clamp((el - 2.2) / 1.6); ctx.fillText(`— ${signRef.current}`, w / 2, y0 + lay.lines.length * lay.size * 1.25 + 6); }
         ctx.restore();
-        // status under the ECG
-        ctx.save(); ctx.textAlign = 'center'; ctx.font = `500 21px ${SCRIPT}`;
-        const status = bpm > 90 ? 'racing for you ♥' : synced ? 'in sync ♥' : offset > 0.18 ? 'two hearts, two rhythms' : 'slowly finding each other…';
-        const sa = bpm > 90 ? 0.9 : synced ? clamp((t - syncAt) / 1.4) * 0.9 : 0.5;
-        ctx.fillStyle = `rgba(255,214,222,${sa})`; if (synced || bpm > 90) { ctx.shadowColor = 'rgba(255,120,150,0.9)'; ctx.shadowBlur = 12; }
-        ctx.fillText(status, w / 2, h - 34); ctx.restore();
-
         sparks = sparks.filter((s) => s.l > 0);
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         sparks.forEach((s) => { s.l -= dt; s.vy += 20 * dt; s.x += s.vx * dt; s.y += s.vy * dt; ctx.fillStyle = `rgba(255,170,150,${Math.max(0, s.l) * 0.7})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.6, 0, 7); ctx.fill(); });
