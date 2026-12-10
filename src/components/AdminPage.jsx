@@ -371,7 +371,7 @@ export function AdminPage({
               </div>
 
               <div className="admin-field full">
-                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : SCENES[draft.type] ? 'Notes (tap Add more for each one)' : 'Message / Note'}</label>
+                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : draft.type === 'polaroid' ? 'Captions (note 1 goes with photo 1, and so on)' : draft.type === 'chat' ? 'Messages (each one is typed out and sent)' : draft.type === 'heartbeat' ? 'Lines (each fades in over the heartbeat)' : SCENES[draft.type] ? 'Notes (tap Add more for each one)' : 'Message / Note'}</label>
 {SCENES[draft.type] ? (
                   <NoteListEditor
                     value={draft.text || ''}
@@ -452,7 +452,26 @@ export function AdminPage({
                 </div>
               </div>
 
-              {draft.type === 'flip' || draft.type === 'song' ? (
+              {draft.type === 'polaroid' ? (
+                <>
+                  {[0, 1, 2, 3].map(i => (
+                    <MediaDropzone
+                      key={i}
+                      label={`Photo ${i + 1}${i ? ' (optional)' : ''}`}
+                      value={draft.images?.[i] || ''}
+                      accept="image/*"
+                      icon={Camera}
+                      onUploadFile={file => handleUpload(file, `polaroid-${i}`, url => setDraft(d => {
+                        const next = [...(d.images || []), '', '', '', ''].slice(0, 4);
+                        next[i] = url;
+                        return { ...d, images: next };
+                      }))}
+                      onClear={() => setDraft(d => { const next = [...(d.images || []), '', '', '', ''].slice(0, 4); next[i] = ''; return { ...d, images: next }; })}
+                      onChangeUrl={url => setDraft(d => { const next = [...(d.images || []), '', '', '', ''].slice(0, 4); next[i] = url; return { ...d, images: next }; })}
+                    />
+                  ))}
+                </>
+              ) : draft.type === 'flip' || draft.type === 'song' ? (
                 <>
                   <MediaDropzone
                     label="Front Image (Sketch / Cover)"

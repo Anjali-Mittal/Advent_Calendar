@@ -18,7 +18,7 @@ export function SceneTakeover({ day = 1, gift, onClose, unlockAll = false }) {
   return (
     <dialog ref={dlg} id="sceneDialog" className="scene-full" onClose={() => { soundEngine.resetDuck(); onClose(); }}>
       <div className="sc-full">
-        {Scene && <Scene text={gift.text} sign={gift.sign} title={gift.title} config={gift.tickets?.[0]} noteTimes={gift.noteTimes} unlockAll={unlockAll} />}
+        {Scene && <Scene text={gift.text} sign={gift.sign} title={gift.title} config={gift.tickets?.[0]} image={gift.image} images={gift.images} noteTimes={gift.noteTimes} unlockAll={unlockAll} />}
         <div className={`sc-title ${title ? '' : 'is-gone'}`}>
           <span>December {day}</span>
           <b>{gift.title}</b>
