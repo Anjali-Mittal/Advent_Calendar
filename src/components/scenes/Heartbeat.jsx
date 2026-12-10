@@ -10,95 +10,38 @@ const g2 = (x, c, s) => Math.exp(-(((x - c) / s) ** 2));
 const pulseAt = (ph) => g2(ph, 0.03, 0.045) + 0.6 * g2(ph, 0.3, 0.045);
 const ecgAt = (ph) => 0.1 * g2(ph, 0.86, 0.035) - 0.16 * g2(ph, 0.985, 0.008) + 1 * g2(ph, 0.012, 0.007) - 0.28 * g2(ph, 0.04, 0.009) + 0.2 * g2(ph, 0.2, 0.04);
 
-// tube-like vessel with shading, in heart units
-function tube(g, d, wd, base, shade, hi) {
-  const p = new Path2D(d);
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = shade; g.lineWidth = wd * 1.14; g.stroke(p);
-  g.strokeStyle = base; g.lineWidth = wd; g.stroke(p);
-  g.save(); g.translate(-wd * 0.12, -wd * 0.06);
-  g.strokeStyle = hi; g.globalAlpha = 0.55; g.lineWidth = wd * 0.3; g.stroke(p); g.restore();
-}
-
-// An anatomical heart, drawn once into a sprite. Coordinates are in "heart units" (1 unit ~ half the body width).
-function makeHeart(u, dpr, tone, seed) {
-  const r = rng(seed);
-  const W = 3.3 * u, H = 3.5 * u;
+// A glowing love heart, drawn once into a sprite. Half-width is 1.2u.
+function makeHeart(u, dpr, tone) {
+  const s = u * 0.075, pad = u * 0.7;
+  const W = 32 * s + pad * 2, H = 31 * s + pad * 2;
   const cv = document.createElement('canvas'); cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr);
-  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.translate(1.65 * u, 2.1 * u); g.scale(u, u);
-  const { hi, mid, lo, deep, vess, vessShade, vessHi } = tone;
-
-  // vessels behind the body
-  tube(g, 'M-0.55 -0.6 C-0.57 -1.0 -0.6 -1.3 -0.62 -1.62', 0.34, vess, vessShade, vessHi); // superior vena cava
-  tube(g, 'M0.02 -0.7 C-0.12 -1.3 0.3 -1.62 0.72 -1.34 C0.98 -1.14 0.95 -0.78 0.9 -0.5', 0.42, vess, vessShade, vessHi); // aortic arch
-  tube(g, 'M0.1 -1.3 C0.1 -1.5 0.08 -1.62 0.06 -1.74', 0.15, vess, vessShade, vessHi);
-  tube(g, 'M0.34 -1.38 C0.38 -1.55 0.4 -1.66 0.42 -1.76', 0.14, vess, vessShade, vessHi);
-  // right atrium (left of the picture)
-  const ra = new Path2D('M-0.55 -0.7 C-0.95 -0.78 -1.12 -0.42 -1.0 -0.12 C-0.9 0.1 -0.7 0.0 -0.55 -0.1 Z');
-  const rag = g.createRadialGradient(-0.85, -0.45, 0.02, -0.8, -0.35, 0.7);
-  rag.addColorStop(0, mid); rag.addColorStop(1, deep);
-  g.fillStyle = rag; g.fill(ra); g.strokeStyle = 'rgba(40,0,8,0.5)'; g.lineWidth = 0.02; g.stroke(ra);
-
-  // the ventricular body
-  const body = new Path2D('M-0.95 -0.35 C-1.08 0.4 -0.72 0.98 -0.2 1.22 C0.36 1.02 0.98 0.5 0.98 -0.2 C0.94 -0.7 0.2 -0.86 -0.2 -0.76 C-0.6 -0.86 -0.95 -0.72 -0.95 -0.35 Z');
-  g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 0.16; g.shadowOffsetY = 0.06;
-  g.fillStyle = deep; g.fill(body); g.restore();
-  g.save(); g.clip(body);
-  const bg = g.createRadialGradient(-0.4, -0.3, 0.05, -0.1, 0.1, 1.7);
-  bg.addColorStop(0, hi); bg.addColorStop(0.35, mid); bg.addColorStop(0.72, lo); bg.addColorStop(1, deep);
-  g.fillStyle = bg; g.fillRect(-1.3, -1, 2.6, 2.5);
-  // right ventricle a touch lighter, left a touch deeper
-  const lr = g.createLinearGradient(-1, 0, 1, 0);
-  lr.addColorStop(0, 'rgba(255,150,130,0.16)'); lr.addColorStop(0.5, 'rgba(0,0,0,0)'); lr.addColorStop(1, 'rgba(30,0,10,0.34)');
-  g.fillStyle = lr; g.fillRect(-1.3, -1, 2.6, 2.5);
-  // muscle fibres sweeping down to the apex
-  for (let k = 0; k < 110; k++) {
-    const x0 = -0.95 + r() * 1.95, y0 = -0.8 + r() * 0.3;
-    const ex = -0.2 + (x0 + 0.2) * 0.28 + (r() - 0.5) * 0.25, ey = 0.7 + r() * 0.55;
-    g.strokeStyle = r() > 0.5 ? `rgba(60,4,16,${0.08 + r() * 0.1})` : `rgba(255,150,130,${0.04 + r() * 0.07})`;
-    g.lineWidth = 0.008 + r() * 0.014;
-    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + (r() - 0.5) * 0.4 + (x0 > -0.2 ? 0.25 : -0.25), (y0 + ey) / 2, ex, ey); g.stroke();
-  }
-  // fat in the grooves, then the coronary vessels over it
-  const groove = new Path2D('M0.02 -0.78 C0.3 -0.2 0.2 0.5 -0.2 1.2');
-  g.strokeStyle = 'rgba(30,0,8,0.55)'; g.lineWidth = 0.07; g.lineCap = 'round'; g.stroke(groove);
-  for (let k = 0; k < 40; k++) {
-    const t = k / 39;
-    const x = 0.02 + 0.5 * Math.sin(t * 2.6) * (1 - t * 0.2) - t * 0.22 + (r() - 0.5) * 0.06, y = -0.78 + t * 1.95 + (r() - 0.5) * 0.05;
-    g.fillStyle = `rgba(${236 - (r() * 20) | 0},${188 - (r() * 24) | 0},${108 - (r() * 20) | 0},${0.5 + r() * 0.3})`;
-    g.beginPath(); g.arc(x, y, 0.035 + r() * 0.04, 0, 7); g.fill();
-  }
-  const sulc = new Path2D('M-0.95 -0.55 C-0.5 -0.62 0.3 -0.58 0.95 -0.45');
-  g.strokeStyle = 'rgba(40,0,8,0.4)'; g.lineWidth = 0.06; g.stroke(sulc);
-  for (let k = 0; k < 34; k++) {
-    const t = k / 33; g.fillStyle = `rgba(232,184,106,${0.4 + r() * 0.3})`;
-    g.beginPath(); g.arc(-0.95 + t * 1.9, -0.55 + Math.sin(t * 3.1) * 0.05 + (r() - 0.5) * 0.04, 0.035 + r() * 0.03, 0, 7); g.fill();
-  }
-  g.lineCap = 'round';
-  const artery = (d, wd) => { g.strokeStyle = '#a81a24'; g.lineWidth = wd; g.stroke(new Path2D(d)); g.strokeStyle = 'rgba(255,120,110,0.55)'; g.lineWidth = wd * 0.35; g.stroke(new Path2D(d)); };
-  artery('M0.0 -0.7 C0.28 -0.2 0.18 0.5 -0.2 1.1', 0.035);
-  artery('M0.14 -0.4 C0.4 -0.3 0.6 -0.1 0.78 0.1', 0.022); artery('M0.2 0.0 C0.45 0.1 0.62 0.3 0.7 0.5', 0.02); artery('M0.12 0.4 C0.3 0.5 0.42 0.62 0.46 0.8', 0.018);
-  artery('M-0.7 -0.58 C-0.95 -0.2 -0.95 0.35 -0.6 0.85', 0.028);
-  g.strokeStyle = 'rgba(96,52,110,0.55)'; g.lineWidth = 0.02; g.stroke(new Path2D('M0.1 -0.7 C0.36 -0.1 0.3 0.55 -0.08 1.12'));
-  // depth: edges and apex fall into shadow
-  const vg = g.createRadialGradient(-0.2, -0.1, 0.6, -0.2, 0.1, 1.4);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,0,6,0.5)');
-  g.fillStyle = vg; g.fillRect(-1.3, -1, 2.6, 2.6);
-  // wet shine
-  g.save(); g.rotate(-0.7);
-  const sh = g.createRadialGradient(0, 0, 0, 0, 0, 0.4);
-  sh.addColorStop(0, 'rgba(255,255,255,0.5)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = sh; g.scale(1, 0.42); g.translate(-0.15, 0.55); g.beginPath(); g.arc(0, 0, 0.4, 0, 7); g.fill(); g.restore();
-  g.strokeStyle = 'rgba(255,235,225,0.4)'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(0.58, -0.62); g.quadraticCurveTo(0.9, -0.55, 0.93, -0.12); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(-0.52, -0.38, 0.07, 0.035, -0.6, 0, 7); g.fill();
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const ox = W / 2, oy = 13 * s + pad;
+  g.translate(ox, oy);
+  const path = () => {
+    g.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const t = (i / 120) * Math.PI * 2;
+      const x = 16 * Math.sin(t) ** 3, y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      if (i === 0) g.moveTo(x * s, y * s); else g.lineTo(x * s, y * s);
+    }
+    g.closePath();
+  };
+  path();
+  g.save(); g.shadowColor = `rgba(${tone.glow},0.85)`; g.shadowBlur = u * 0.5;
+  const hg = g.createRadialGradient(-4 * s, -6 * s, 1 * s, 0, 0, 18 * s);
+  hg.addColorStop(0, tone.c0); hg.addColorStop(0.35, tone.c1); hg.addColorStop(0.8, tone.c2); hg.addColorStop(1, tone.c3);
+  g.fillStyle = hg; g.fill(); g.restore();
+  g.save(); path(); g.clip();
+  const il = g.createRadialGradient(0, 1 * s, 0, 0, 1 * s, 12 * s);
+  il.addColorStop(0, `rgba(${tone.lit},0.42)`); il.addColorStop(1, `rgba(${tone.lit},0)`);
+  g.fillStyle = il; g.fillRect(-20 * s, -20 * s, 40 * s, 40 * s);
+  const dk = g.createLinearGradient(0, -12 * s, 0, 17 * s);
+  dk.addColorStop(0, 'rgba(0,0,0,0)'); dk.addColorStop(1, 'rgba(30,0,10,0.45)');
+  g.fillStyle = dk; g.fillRect(-20 * s, -20 * s, 40 * s, 40 * s);
+  g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.ellipse(-7.5 * s, -8.5 * s, 3.8 * s, 1.7 * s, -0.6, 0, 7); g.fill();
   g.restore();
-  g.strokeStyle = 'rgba(35,0,8,0.5)'; g.lineWidth = 0.022; g.stroke(body);
-  // pulmonary trunk and left atrial appendage in front
-  const laa = new Path2D('M0.55 -0.7 C0.8 -0.95 1.12 -0.82 1.08 -0.5 C1.04 -0.3 0.86 -0.4 0.74 -0.5 Z');
-  const lg = g.createRadialGradient(0.9, -0.7, 0.02, 0.9, -0.6, 0.45); lg.addColorStop(0, mid); lg.addColorStop(1, deep);
-  g.fillStyle = lg; g.fill(laa); g.strokeStyle = 'rgba(40,0,8,0.5)'; g.lineWidth = 0.02; g.stroke(laa);
-  tube(g, 'M0.24 -0.66 C0.3 -0.88 0.48 -0.96 0.7 -0.9', 0.3, vess, vessShade, vessHi);
-  return { cv, ox: 1.65 * u, oy: 2.1 * u, W, H };
+  return { cv, ox, oy, W, H };
 }
 
 function useThump() {
@@ -126,8 +69,8 @@ function useThump() {
 }
 
 const TONES = [
-  { hi: '#e8736c', mid: '#c1404a', lo: '#8a1f2c', deep: '#3f0a14', vess: '#b8454e', vessShade: '#5b1520', vessHi: '#f2928c' },
-  { hi: '#dd6258', mid: '#b02f3a', lo: '#74141f', deep: '#37070f', vess: '#a83c47', vessShade: '#511019', vessHi: '#e98480' },
+  { c0: '#ff8aa4', c1: '#e0305c', c2: '#8c0f33', c3: '#4a0518', glow: '255,50,100', lit: '255,150,170' },
+  { c0: '#ffb58f', c1: '#f0603f', c2: '#9c2a1c', c3: '#4f0f0a', glow: '255,120,60', lit: '255,190,150' },
 ];
 
 export function Heartbeat({ text, sign }) {
@@ -141,10 +84,10 @@ export function Heartbeat({ text, sign }) {
     try { document.fonts?.load(`500 30px ${SCRIPT}`); } catch { /* optional */ }
     const r = rng(5);
     const u = Math.min(w * 0.138, h * 0.07);
-    const cy = h * 0.5;
+    const cy = h * 0.46;
     const hearts = [
-      { x: w * 0.255, rot: 0.1, flip: 1, spr: makeHeart(u, dpr, TONES[0], 3), glow: '255,70,105', lastLub: false, lastDub: false, ph: 0, rings: [] },
-      { x: w * 0.745, rot: -0.1, flip: -1, spr: makeHeart(u, dpr, TONES[1], 8), glow: '255,150,90', lastLub: false, lastDub: false, ph: 0, rings: [] },
+      { x: w * 0.255, rot: 0, flip: 1, spr: makeHeart(u, dpr, TONES[0]), glow: '255,70,105', lastLub: false, lastDub: false, ph: 0, rings: [] },
+      { x: w * 0.745, rot: 0, flip: 1, spr: makeHeart(u, dpr, TONES[1]), glow: '255,150,90', lastLub: false, lastDub: false, ph: 0, rings: [] },
     ];
     const motes = Array.from({ length: 46 }, () => ({ x: r() * w, y: r() * h, s: 0.6 + r() * 1.6, v: 5 + r() * 12, p: r() * 6 }));
     const trA = new Array(Math.ceil(w)).fill(0), trB = new Array(Math.ceil(w)).fill(0);
@@ -202,7 +145,7 @@ export function Heartbeat({ text, sign }) {
             const age = (t - hh.rings[q].t0) / 2.6;
             if (age > 1) { hh.rings.splice(q, 1); continue; }
             ctx.strokeStyle = `rgba(${hh.glow},${(1 - age) ** 2 * 0.3})`; ctx.lineWidth = 1.4 + (1 - age) * 2;
-            ctx.beginPath(); ctx.arc(hh.x, cy, u * (1.4 + age * 3.2), 0, 7); ctx.stroke();
+            ctx.beginPath(); ctx.arc(hh.x, cy, u * (1.3 + age * 3), 0, 7); ctx.stroke();
           }
           const bl = ctx.createRadialGradient(hh.x, cy, 0, hh.x, cy, u * 3);
           bl.addColorStop(0, `rgba(${hh.glow},${0.16 + pulses[k] * 0.2})`); bl.addColorStop(1, `rgba(${hh.glow},0)`);
