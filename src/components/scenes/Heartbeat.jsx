@@ -91,7 +91,7 @@ export function Heartbeat({ text, sign }) {
     ];
     const motes = Array.from({ length: 46 }, () => ({ x: r() * w, y: r() * h, s: 0.6 + r() * 1.6, v: 5 + r() * 12, p: r() * 6 }));
     const trA = new Array(Math.ceil(w)).fill(0), trB = new Array(Math.ceil(w)).fill(0);
-    let phase = 0, offset = 0.36, synced = false, syncAt = 0, excite = 0, ecgAcc = 0;
+    let phase = 0, offset = 0.36, synced = false, syncAt = 0, bpm = 56, ecgAcc = 0, taps = [], floats = [], lastFloat = 0, floatSide = 0;
     let idx = 0, at = 0, started = false, sparks = [];
 
     const dur = (m) => 4.8 + m.split(/\s+/).length * 0.34;
@@ -111,10 +111,11 @@ export function Heartbeat({ text, sign }) {
     return {
       frame(t, dt) {
         if (!started) { started = true; at = t; }
-        const base = 60 / 56;                        // a slow, resting heart
-        excite *= Math.exp(-dt * 0.8);
-        const P = base / (1 + 0.4 * excite);
-        phase += dt / P;
+        // resting heart, until you start tapping: the faster the taps, the faster both hearts beat
+        taps = taps.filter((q) => t - q < 2.4);
+        const target = 56 + Math.min(taps.length, 9) * 13;
+        bpm += (target - bpm) * Math.min(1, dt * (target > bpm ? 4 : 1.2));
+        phase += (dt * bpm) / 60;
         if (!synced) { offset *= Math.exp(-dt / 8.5); if (offset < 0.012) { offset = 0; synced = true; syncAt = t; for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, sp = 40 + Math.random() * 90; sparks.push({ x: w / 2, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, l: 1.2 }); } } }
         hearts[0].ph = phase % 1; hearts[1].ph = (phase + offset) % 1;
         const pulses = hearts.map((hh, k) => {
@@ -124,6 +125,10 @@ export function Heartbeat({ text, sign }) {
             if (!mute) thump.current?.(true, synced ? 0 : (k ? 0.6 : -0.6));
             if (k === 0) { try { navigator.vibrate?.([55, 70, 28]); } catch { /* optional */ } }
             hh.rings.push({ t0: t });
+            if (!(k === 1 && offset < 0.02) && floats.length < 12 && t - lastFloat > 0.28) {
+              lastFloat = t; const src = offset < 0.02 ? hearts[floatSide++ % 2] : hh;
+              floats.push({ x: src.x + (Math.random() - 0.5) * 44, y: cy - u * 1.15, t0: t, dx: (Math.random() - 0.5) * 50 });
+            }
           }
           if (dub && !hh.lastDub && !mute) thump.current?.(false, synced ? 0 : (k ? 0.6 : -0.6));
           hh.lastLub = lub; hh.lastDub = dub;
@@ -175,6 +180,18 @@ export function Heartbeat({ text, sign }) {
           ctx.restore();
         });
 
+        // "I love you" drifts up from the hearts on every beat
+        floats = floats.filter((f) => t - f.t0 < 2.6);
+        ctx.save(); ctx.textAlign = 'center';
+        floats.forEach((f) => {
+          const a = (t - f.t0) / 2.6, al = a < 0.15 ? a / 0.15 : 1 - (a - 0.15) / 0.85;
+          ctx.globalAlpha = Math.max(0, al) * 0.95;
+          ctx.font = `500 ${bpm > 90 ? 17 : 21}px ${SCRIPT}`;
+          ctx.shadowColor = 'rgba(255,90,130,0.9)'; ctx.shadowBlur = 10; ctx.fillStyle = '#ffe4ea';
+          ctx.fillText('I love you', f.x + f.dx * a, f.y - a * u * 1.9);
+        });
+        ctx.restore();
+
         // ECG: both rhythms, which merge into one line when they sync
         ecgAcc += dt * 70;
         while (ecgAcc >= 1) { ecgAcc -= 1; trA.shift(); trA.push(ecgAt(hearts[0].ph)); trB.shift(); trB.push(ecgAt(hearts[1].ph)); }
@@ -206,9 +223,9 @@ export function Heartbeat({ text, sign }) {
         ctx.restore();
         // status under the ECG
         ctx.save(); ctx.textAlign = 'center'; ctx.font = `500 21px ${SCRIPT}`;
-        const status = synced ? 'in sync ♥' : offset > 0.18 ? 'two hearts, two rhythms' : 'slowly finding each other…';
-        const sa = synced ? clamp((t - syncAt) / 1.4) * 0.9 : 0.5;
-        ctx.fillStyle = `rgba(255,214,222,${sa})`; if (synced) { ctx.shadowColor = 'rgba(255,120,150,0.9)'; ctx.shadowBlur = 12; }
+        const status = bpm > 90 ? 'racing for you ♥' : synced ? 'in sync ♥' : offset > 0.18 ? 'two hearts, two rhythms' : 'slowly finding each other…';
+        const sa = bpm > 90 ? 0.9 : synced ? clamp((t - syncAt) / 1.4) * 0.9 : 0.5;
+        ctx.fillStyle = `rgba(255,214,222,${sa})`; if (synced || bpm > 90) { ctx.shadowColor = 'rgba(255,120,150,0.9)'; ctx.shadowBlur = 12; }
         ctx.fillText(status, w / 2, h - 34); ctx.restore();
 
         sparks = sparks.filter((s) => s.l > 0);
@@ -216,12 +233,18 @@ export function Heartbeat({ text, sign }) {
         sparks.forEach((s) => { s.l -= dt; s.vy += 20 * dt; s.x += s.vx * dt; s.y += s.vy * dt; ctx.fillStyle = `rgba(255,170,150,${Math.max(0, s.l) * 0.7})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.6, 0, 7); ctx.fill(); });
         ctx.restore();
       },
-      down() {
-        excite = 1;
-        if (!synced) offset *= 0.6;                  // a touch brings them closer
-        const nts = notesRef.current;
-        if (idx < nts.length - 1 && performance.now() / 1000 - at > 2.2) { idx += 1; at = performance.now() / 1000; }
-        for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, sp = 30 + Math.random() * 60; sparks.push({ x: w / 2, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 0.9 }); }
+      down(x, y) {
+        const now = performance.now() / 1000;
+        const onHeart = hearts.some((hh) => Math.hypot(x - hh.x, y - cy) < u * 1.7);
+        if (onHeart) {
+          taps.push(now);
+          if (phase % 1 > 0.4) phase = Math.floor(phase) + 1;      // each tap is a beat
+          if (!synced) offset *= 0.7;
+          for (let k = 0; k < 8; k++) { const a = Math.random() * 6.283, sp = 30 + Math.random() * 60; sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 0.8 }); }
+        } else {
+          const nts = notesRef.current;
+          if (idx < nts.length - 1 && now - at > 2.2) { idx += 1; at = now; }
+        }
       },
     };
   }, []);
