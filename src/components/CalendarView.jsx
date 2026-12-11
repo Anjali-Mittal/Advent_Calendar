@@ -11,7 +11,7 @@ import { DoorBox } from './DoorBox';
 import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
 import { SceneTakeover } from './SceneTakeover';
-import { FULLSCREEN_TYPES } from './scenes';
+import { FULLSCREEN_TYPES, prefetchScenes } from './scenes';
 import { ScrapbookModal } from './ScrapbookModal';
 
 export function CalendarView({
@@ -34,6 +34,8 @@ export function CalendarView({
   const [showScrapbook, setShowScrapbook] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [toast, setToast] = useState('');
+
+  useEffect(() => { prefetchScenes(); }, []);
 
   useEffect(() => {
     const id = setInterval(() => {

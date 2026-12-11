@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../lib/sound';
 import { SCENES } from './scenes';
 
@@ -18,7 +18,7 @@ export function SceneTakeover({ day = 1, gift, onClose, unlockAll = false }) {
   return (
     <dialog ref={dlg} id="sceneDialog" className="scene-full" onClose={() => { soundEngine.resetDuck(); onClose(); }}>
       <div className="sc-full">
-        {Scene && <Scene text={gift.text} sign={gift.sign} title={gift.title} config={gift.tickets?.[0]} image={gift.image} images={gift.images} noteTimes={gift.noteTimes} unlockAll={unlockAll} />}
+        {Scene && <Suspense fallback={null}><Scene text={gift.text} sign={gift.sign} title={gift.title} config={gift.tickets?.[0]} image={gift.image} images={gift.images} noteTimes={gift.noteTimes} unlockAll={unlockAll} /></Suspense>}
         <div className={`sc-title ${title ? '' : 'is-gone'}`}>
           <span>December {day}</span>
           <b>{gift.title}</b>
