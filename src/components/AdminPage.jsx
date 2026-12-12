@@ -30,6 +30,7 @@ import {
 } from '../lib/supabase';
 import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
+import { BDAY_LINES } from './birthday/lines';
 
 const GIFT_TYPES = [
   { value: 'letter', label: 'Love Note (handwritten typing)' },
@@ -391,6 +392,22 @@ export function AdminPage({
                   />
                 )}
               </div>
+
+              {draft.type === 'birthday' && BDAY_LINES.map(([key, label, def]) => (
+                <div className="admin-field" key={key}>
+                  <label>{label}</label>
+                  <input
+                    type="text"
+                    className="admin-input"
+                    value={draft.tickets?.[0]?.[key] || ''}
+                    placeholder={def}
+                    onChange={e => setDraft(d => ({
+                      ...d,
+                      tickets: [{ ...(typeof d.tickets?.[0] === 'object' ? d.tickets[0] : {}), [key]: e.target.value }],
+                    }))}
+                  />
+                </div>
+              ))}
 
               <div className="admin-field">
                 <label>Sign-off / Coupon Note (optional)</label>

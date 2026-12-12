@@ -5,14 +5,8 @@ import { VoicePlayer } from './VoicePlayer';
 import { ReplyBox } from './ReplyBox';
 import { useCanvasScene } from './scenes/useCanvasScene';
 import { DEFAULT_LOOK } from './scenes/SnowGlobe';
+import { BDAY_LINES } from './birthday/lines';
 import { drawHer, ease, flame, glow, makeSideCake, makeTopCake, oval, rng } from './birthday/draw';
-
-// Admin message: first block is the letter; extra blocks (split by ---) are slice notes.
-const DEFAULT_SLICES = [
-  'Slice one: I am so glad you were born.',
-  'Slice two: your laugh is my favourite sound.',
-  'Slice three: every birthday, I want to be there.',
-];
 
 // "Happy Birthday to You" melody (public domain), [frequency, beats]
 const SONG = [[392, 0.75], [392, 0.25], [440, 1], [392, 1], [523, 1], [494, 2], [392, 0.75], [392, 0.25], [440, 1], [392, 1], [587, 1], [523, 2],
@@ -38,9 +32,10 @@ function playSong() {
 }
 
 export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, onClose, onSubmitReply, reduceMotion }) {
-  const blocks = (gift.text || '').split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
-  const letter = blocks[0] || '';
-  const notes = blocks.length > 1 ? blocks.slice(1, 7) : DEFAULT_SLICES;
+  const saved = typeof gift.tickets?.[0] === 'object' ? gift.tickets[0] : {};
+  const L = Object.fromEntries(BDAY_LINES.map(([key, , def]) => [key, saved[key]?.trim() || def]));
+  const notes = ['note1', 'note2', 'note3', 'note4', 'note5'].map((key) => L[key]).filter(Boolean);
+  const letter = (gift.text || '').trim();
   const lines = letter.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()) || [];
 
   const dialogRef = useRef(null);
@@ -211,15 +206,15 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         {phase === 'start' && (
           <div className="bd-mid">
             <p className="bd-soft">December {day}</p>
-            <p>close your eyes…</p>
-            <button type="button" className="bd-btn" onClick={begin}>okay, open them</button>
+            <p>{L.intro}</p>
+            <button type="button" className="bd-btn" onClick={begin}>{L.open}</button>
           </div>
         )}
         {(phase === 'message' || phase === 'wish') && (
           <div className="bd-top" aria-live="polite">
             <h2>{gift.title}</h2>
             {phase === 'message' && line > 0 && <p key={line}>{lines[line - 1]}</p>}
-            {phase === 'wish' && <p>make a wish, my love</p>}
+            {phase === 'wish' && <p>{L.wish}</p>}
           </div>
         )}
         {phase === 'message' && <button type="button" className="bd-skip" onClick={() => go('wish')}>skip</button>}
@@ -231,23 +226,23 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
             onPointerLeave={() => { S.current.holding = false; }}
             onKeyDown={(e) => { if (e.key === 'Enter') { stopSong.current(); go('out'); } }}
           >
-            hold to blow
+            {L.blow}
           </button>
         )}
         {phase === 'cheer' && (
           <>
-            <div className="bd-top"><h2>yayyy!</h2><p>I hope it comes true.</p></div>
-            <button type="button" className="bd-btn bd-bottom" onClick={() => { stopConfetti.current(); go('cut'); }}>cut the cake</button>
+            <div className="bd-top"><h2>{L.cheer}</h2><p>{L.cheerSub}</p></div>
+            <button type="button" className="bd-btn bd-bottom" onClick={() => { stopConfetti.current(); go('cut'); }}>{L.cut}</button>
           </>
         )}
         {phase === 'cut' && (
           <>
-            <div className="bd-top"><h2>first slice is yours</h2></div>
+            <div className="bd-top"><h2>{L.slices}</h2></div>
             {lastNote && <div className="bd-note" key={cuts.length}>{lastNote}</div>}
             {cuts.length < notes.length ? (
-              <button type="button" className="bd-hint" onClick={() => addCut(Math.PI / 2 - cuts.length * 2.2)}>swipe the cake to cut</button>
+              <button type="button" className="bd-hint" onClick={() => addCut(Math.PI / 2 - cuts.length * 2.2)}>{L.swipe}</button>
             ) : (
-              <button type="button" className="bd-btn bd-bottom" onClick={() => go('letter')}>one more thing…</button>
+              <button type="button" className="bd-btn bd-bottom" onClick={() => go('letter')}>{L.more}</button>
             )}
           </>
         )}
@@ -261,7 +256,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
               <p>{letter}</p>
               {gift.sign && <p className="bd-sign">— {gift.sign}</p>}
               {gift.link?.url && <a href={gift.link.url} target="_blank" rel="noopener noreferrer">{gift.link.label || 'Open'}</a>}
-              <button type="button" className="bd-btn" onClick={begin}>again, from the top</button>
+              <button type="button" className="bd-btn" onClick={begin}>{L.again}</button>
               {!isPreviewOnly && <ReplyBox day={day} replies={replies} onSubmitReply={onSubmitReply} />}
             </div>
           </div>
