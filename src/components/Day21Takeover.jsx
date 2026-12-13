@@ -46,7 +46,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
   const [line, setLine] = useState(0);
   const [cuts, setCuts] = useState(0); // slices served
   const [served, setServed] = useState(false); // slice has landed
-  const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, cuts: 0, cutAt: null, down: null });
+  const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, cuts: 0, cutAt: null, down: null, finger: null });
   S.current.cuts = cuts;
 
   const go = (p) => { S.current.phase = p; S.current.t0 = null; setPhase(p); };
@@ -90,26 +90,17 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
     const u = Math.min(w / 390, h / 780);
     const side = makeSideCake();
     const plain = makeSideCake(false);
-    const bokeh = Array.from({ length: 30 }, () => [r() * w, r() * h * 0.75, (6 + r() * 24) * u, r() < 0.5 ? '255,160,190' : '140,170,255', r() * 6]);
-    const balloons = [[0.08, 0.3, '#ff7f9c'], [0.92, 0.24, '#7d8fe0'], [0.13, 0.5, '#ffd66b'], [0.89, 0.46, '#b98ae0'], [0.04, 0.68, '#7fd1b9'], [0.96, 0.66, '#ff9f6b']];
-    const FLAGS = ['#ff7f9c', '#ffd66b', '#7d8fe0', '#7fd1b9', '#b98ae0'];
+    const bokeh = Array.from({ length: 30 }, () => [r() * w, r() * h * 0.75, (6 + r() * 24) * u, r() < 0.6 ? '255,185,100' : '190,130,255', r() * 6]);
 
     const room = (t, warmth) => {
       g.fillStyle = '#07050c'; g.fillRect(0, 0, w, h);
       glow(g, w / 2, h * 0.52, h * 0.6, '150,70,40', 0.45 * warmth);
       bokeh.forEach(([x, y, s, c, p]) => glow(g, x, y, s, c, warmth * (0.13 + 0.07 * Math.sin(t + p))));
-      g.save(); g.globalAlpha = Math.min(1, warmth * 1.3);
-      g.strokeStyle = '#8f86b5'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(w / 2, 90 * u, w, 6); g.stroke();
-      for (let i = 0; i < 11; i++) {
-        const q = (i + 0.5) / 11, x = w * q, y = (1 - q) * (1 - q) * 6 + 2 * q * (1 - q) * 90 * u + q * q * 6, fw = w / 27;
-        g.beginPath(); g.moveTo(x - fw, y); g.lineTo(x + fw, y); g.lineTo(x, y + 30 * u); g.closePath(); g.fillStyle = FLAGS[i % 5]; g.fill();
+      for (let i = 1; i < 12; i++) {
+        const q = i / 12, x = w * q, y = 14 + 150 * u * q * (1 - q);
+        const tw = warmth * (0.85 + 0.15 * Math.sin(t * 2 + i * 1.7));
+        glow(g, x, y, 22 * u, '255,190,100', 0.55 * tw); oval(g, x, y, 2.4 * u, 3.4 * u, `rgba(255,233,176,${tw})`);
       }
-      balloons.forEach(([bx, by, c], i) => {
-        const x = w * bx + Math.sin(t * 0.8 + i) * 4 * u, y = h * by + Math.sin(t * 1.1 + i * 2) * 7 * u;
-        g.strokeStyle = 'rgba(230,220,255,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y + 36 * u); g.bezierCurveTo(x - 14 * u, y + 70 * u, x + 14 * u, y + 95 * u, x - 4 * u, y + 130 * u); g.stroke();
-        oval(g, x, y, 28 * u, 35 * u, c); oval(g, x - 10 * u, y - 13 * u, 5 * u, 10 * u, 'rgba(255,255,255,.5)', 0.5);
-      });
-      g.restore();
     };
 
     const scene = (t, k) => {
@@ -151,6 +142,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
     };
 
     // She cuts; each slice comes out of the cake and is set down in front of him.
+    const served = () => S.current.cutAt !== null && performance.now() / 1000 - S.current.cutAt > 1.9;
     const cutting = (t, k) => {
       const s = S.current, n = s.cuts, look = DEFAULT_LOOK.her;
       if (n && s.cutAt === null) s.cutAt = t;
@@ -171,17 +163,16 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
       const shown = GAPS.slice(0, gap && c > 0.75 ? n : Math.max(0, n - 1));
       if (shown.length) drawCutCake(g, plain, Math.min(...shown.map((v) => v[0])), Math.max(...shown.map((v) => v[1])));
       else plain.draw(g);
-      // her arms: one steadies the stand, one works the knife
-      const down = gap ? ease(c / 0.7) : 0, away = gap ? ease((c - 0.75) / 0.45) : 1;
-      const rest = [150, -58];
-      const tx = gap ? 96 * Math.cos((gap[0] + gap[1]) / 2) : 0;
-      const kx = gap ? tx + (rest[0] - tx) * away : rest[0];
-      const ky = gap ? (-155 + 75 * down) + (rest[1] + 155 - 75 * down) * away : rest[1];
-      arm(g, look, -1, [-160, -50], [-112, 6]); oval(g, -110, 8, 14, 11, look.skin);
-      drawKnife(g, kx, ky, gap ? 0.5 * (1 - down) * (1 - away) + 0.35 * away : 0.35);
-      arm(g, look, 1, [165, -70], [kx + 4, ky - 16]); oval(g, kx + 2, ky - 15, 13, 12, look.skin);
+      // she steadies the cake, then claps when his slice is served
+      if (n && c > 1.7) {
+        const clap = 7 + Math.abs(Math.sin(t * 7)) * 17;
+        [-1, 1].forEach((d) => { arm(g, look, d, [d * 135, -72], [d * clap, -142]); oval(g, d * clap, -142, 9, 16, look.skin, d * 0.25); });
+      } else {
+        [-1, 1].forEach((d) => { arm(g, look, d, [d * 160, -50], [d * 112, 6]); oval(g, d * 110, 8, 14, 11, look.skin); });
+      }
       g.restore();
       // served slice
+      const tx = gap ? 96 * Math.cos((gap[0] + gap[1]) / 2) : 0;
       const land = [w / 2, h * 0.675];
       if (gap && c > 0.8) {
         const e = ease((c - 0.8) / 1);
@@ -193,6 +184,38 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
           glow(g, land[0] + Math.cos(a) * 110 * u, land[1] - 10 * u + Math.sin(a) * 60 * u, 9 * u, '255,225,150', 0.8 * p);
         }
       }
+      hisHand(n, c, gap, ox, oy, sc);
+    };
+
+    // His own hand holds the knife: it follows his finger, cuts, then moves aside.
+    const hisHand = (n, c, gap, ox, oy, sc) => {
+      const s = S.current, look = DEFAULT_LOOK.his;
+      const z = u * 1.25, angle = 2.4, dir = [-Math.sin(angle), Math.cos(angle)];
+      const gripFor = ([x, y]) => [x - dir[0] * 95 * z, y - dir[1] * 95 * z];
+      const mix = (a, b, e) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+      const ready = [w * 0.76, h * 0.7];
+      const aside = [w * 0.97, h * 0.9];
+      let grip = n ? aside : ready;
+      if (gap && c < 1.3) {
+        const x = ox + 96 * Math.cos((gap[0] + gap[1]) / 2) * sc;
+        const cut = gripFor([x, oy + (-105 + 110 * ease((c - 0.25) / 0.55)) * sc]);
+        grip = c < 0.9 ? mix(n > 1 ? aside : ready, cut, ease(c / 0.25)) : mix(cut, aside, ease((c - 0.9) / 0.4));
+      }
+      const free = !n || (served() && n < notes.length);
+      if (free && s.finger) grip = gripFor(s.finger);
+      const [gx, gy] = grip;
+      g.save(); g.lineCap = 'round';
+      const elbow = [Math.max(gx + 70 * u, w * 0.93), Math.max(gy + 110 * u, h * 0.86)];
+      g.strokeStyle = '#33546b'; g.lineWidth = 58 * u;
+      g.beginPath(); g.moveTo(w * 1.08, h * 1.08); g.quadraticCurveTo(elbow[0], elbow[1], gx + 30 * u, gy + 36 * u); g.stroke();
+      g.strokeStyle = look.skin; g.lineWidth = 34 * u;
+      g.beginPath(); g.moveTo(gx + 32 * u, gy + 38 * u); g.lineTo(gx + 6 * u, gy + 8 * u); g.stroke();
+      g.translate(gx, gy); g.rotate(angle); g.scale(z, z); drawKnife(g, 0, 15, 0);
+      g.restore();
+      g.save(); g.translate(gx, gy);
+      oval(g, 6 * u, 6 * u, 22 * u, 18 * u, look.skin, 0.7);
+      for (let i = 0; i < 4; i++) oval(g, (-13 + i * 8) * u, (5 - i * 7) * u, 7 * u, 10 * u, look.skin, -0.8);
+      g.restore();
     };
 
     return {
@@ -207,10 +230,11 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         if (s.phase === 'cut' || s.phase === 'letter') cutting(t, k);
         else scene(t, k);
       },
-      down(x, y) { if (S.current.phase === 'wish') S.current.holding = true; S.current.down = [x, y]; },
-      up() { S.current.holding = false; S.current.down = null; },
+      down(x, y) { if (S.current.phase === 'wish') S.current.holding = true; S.current.down = [x, y]; S.current.finger = [x, y]; },
+      up() { S.current.holding = false; S.current.down = null; S.current.finger = null; },
       move(x, y) {
         const s = S.current;
+        if (s.down) s.finger = [x, y];
         if (s.phase !== 'cut' || !s.down || Math.hypot(x - s.down[0], y - s.down[1]) < 50) return;
         s.down = null; addCutRef.current();
       },

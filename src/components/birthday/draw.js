@@ -82,58 +82,59 @@ export function makeSideCake(candles = true) {
   return { img: c, draw: (ctx) => ctx.drawImage(c, -150, -160, 300, 220), tips: CANDLES.map(([x, dy, len]) => [x + 0.6, top + dy - len - 3]) };
 }
 
-// Her, facing him, in a party dress and hat. Origin = cake plate centre.
-const DRESS = '#7d8fe0', DRESS_DARK = '#4a4f9e';
+// Her, facing him, in a chunky winter sweater. Origin = cake plate centre.
+const KNIT = '#efe3cf', KNIT_SHADE = '#cdb99c', KNIT_LINE = 'rgba(150,120,90,.35)';
 
-function dots(g, seed, x0, y0, wd, ht, n) {
-  const r = rng(seed);
-  for (let i = 0; i < n; i++) oval(g, x0 + r() * wd, y0 + r() * ht, 3.4, 3.4, ['#ffffff', '#ffd66b', '#ffb3c6'][i % 3]);
-}
-
-export function arm(g, look, d, elbow, hand) {
+// A long sweater sleeve from the shoulder to a ribbed cuff at the wrist.
+export function arm(g, look, d, elbow, wrist) {
   g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = look.skin; g.lineWidth = 22;
-  g.beginPath(); g.moveTo(d * 86, -128); g.quadraticCurveTo(elbow[0], elbow[1], hand[0], hand[1]); g.stroke();
-}
-
-function sleeve(g, d) {
-  oval(g, d * 78, -132, 27, 30, DRESS, d * 0.4);
-  oval(g, d * 78, -132, 3.4, 3.4, '#fff'); oval(g, d * 90, -142, 3, 3, '#ffd66b'); oval(g, d * 70, -146, 3, 3, '#ffb3c6');
-}
-
-function partyHat(g) {
-  g.save(); g.translate(14, -52); g.rotate(0.2);
-  g.beginPath(); g.moveTo(-34, 0); g.lineTo(0, -82); g.lineTo(34, 0); g.quadraticCurveTo(0, 12, -34, 0); g.closePath();
-  g.fillStyle = '#ff7f9c'; g.fill();
-  g.save(); g.clip(); g.strokeStyle = '#ffd66b'; g.lineWidth = 9;
-  [-58, -32, -6].forEach((y) => { g.beginPath(); g.moveTo(-40, y + 12); g.lineTo(40, y - 12); g.stroke(); }); g.restore();
-  for (let i = 0; i < 7; i++) oval(g, -30 + i * 10, 2 + Math.sin((i / 6) * Math.PI) * 5, 6.5, 6.5, '#fff');
-  oval(g, 0, -86, 12, 12, '#fff');
+  const path = () => { g.beginPath(); g.moveTo(d * 72, -130); g.quadraticCurveTo(elbow[0], elbow[1], wrist[0], wrist[1]); };
+  g.strokeStyle = KNIT_SHADE; g.lineWidth = 46; path(); g.stroke();
+  g.strokeStyle = KNIT; g.lineWidth = 40; path(); g.stroke();
+  const a = Math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]);
+  g.save(); g.translate(wrist[0], wrist[1]); g.rotate(a);
+  g.fillStyle = KNIT_SHADE; g.beginPath(); g.roundRect(-8, -20, 22, 40, 8); g.fill();
+  g.strokeStyle = KNIT_LINE; g.lineWidth = 2;
+  [-12, -4, 4, 12].forEach((y) => { g.beginPath(); g.moveTo(-6, y); g.lineTo(12, y); g.stroke(); });
   g.restore();
+}
+
+function cable(g, x, y0, y1) {
+  g.strokeStyle = KNIT_LINE; g.lineWidth = 2.5; g.lineCap = 'round';
+  for (let y = y0; y < y1; y += 18) {
+    g.beginPath(); g.moveTo(x - 7, y); g.bezierCurveTo(x - 7, y + 9, x + 7, y + 9, x + 7, y + 18); g.stroke();
+    g.beginPath(); g.moveTo(x + 7, y); g.bezierCurveTo(x + 7, y + 9, x - 7, y + 9, x - 7, y + 18); g.stroke();
+  }
 }
 
 export function drawHer(g, look, lit, t, cheer, part) {
   const skin = look.skin, hair = look.hair;
   if (part === 'body') {
     oval(g, 0, -272, 60, 58, hair);
-    g.fillStyle = skin; g.fillRect(-17, -215, 34, 30);
+    g.fillStyle = skin; g.fillRect(-17, -215, 34, 34);
     g.beginPath(); g.moveTo(-58, -268);
     g.bezierCurveTo(-92, -250, -76, -196, -96, -150); g.bezierCurveTo(-70, -132, -40, -150, -30, -176);
     g.lineTo(30, -176); g.bezierCurveTo(40, -150, 70, -132, 96, -150); g.bezierCurveTo(76, -196, 92, -250, 58, -268);
     g.fillStyle = hair; g.fill();
-    // bare shoulders, then the dress
-    g.beginPath(); g.moveTo(-20, -190); g.bezierCurveTo(-30, -170, -80, -176, -88, -128); g.lineTo(88, -128); g.bezierCurveTo(80, -176, 30, -170, 20, -190); g.fillStyle = skin; g.fill();
-    const dressPath = () => {
-      g.beginPath(); g.moveTo(-68, -150); g.quadraticCurveTo(0, -120, 68, -150); g.bezierCurveTo(96, -110, 80, -20, 70, 40);
-      g.bezierCurveTo(110, 110, 150, 300, 160, 620); g.lineTo(-160, 620); g.bezierCurveTo(-150, 300, -110, 110, -70, 40);
-      g.bezierCurveTo(-80, -20, -96, -110, -68, -150); g.closePath();
+    // plaid pyjama bottoms
+    g.fillStyle = '#7a3b46'; g.fillRect(-92, 90, 184, 530);
+    g.fillStyle = 'rgba(255,235,220,.18)';
+    for (let x = -80; x < 90; x += 34) g.fillRect(x, 90, 9, 530);
+    for (let y = 120; y < 620; y += 34) g.fillRect(-92, y, 184, 9);
+    // oversized cable-knit sweater
+    const body = () => {
+      g.beginPath(); g.moveTo(-28, -182); g.bezierCurveTo(-70, -172, -96, -160, -98, -112);
+      g.bezierCurveTo(-92, -40, -110, 40, -106, 118); g.quadraticCurveTo(0, 138, 106, 118);
+      g.bezierCurveTo(110, 40, 92, -40, 98, -112); g.bezierCurveTo(96, -160, 70, -172, 28, -182); g.closePath();
     };
-    dressPath(); g.fillStyle = lin(g, -110, -150, 110, 260, ['#93a6f2', DRESS, DRESS_DARK]); g.fill();
-    g.save(); dressPath(); g.clip(); dots(g, 9, -150, -140, 300, 520, 130); g.restore();
-    g.fillStyle = '#ff7f9c'; g.fillRect(-72, 30, 144, 18);
-    // white scalloped collar
-    for (let i = 0; i <= 10; i++) { const q = i / 10, x = -66 + 132 * q; oval(g, x, -150 + Math.sin(q * Math.PI) * 15, 9, 9, '#fff7ee'); }
-    sleeve(g, -1); sleeve(g, 1);
+    body(); g.fillStyle = lin(g, -100, -170, 100, 130, ['#f8efdf', KNIT, KNIT_SHADE]); g.fill();
+    g.save(); body(); g.clip(); [-58, -28, 28, 58].forEach((x) => cable(g, x, -160, 110));
+    g.fillStyle = KNIT_SHADE; g.fillRect(-120, 104, 240, 40);
+    g.strokeStyle = KNIT_LINE; g.lineWidth = 2; for (let x = -105; x < 110; x += 10) { g.beginPath(); g.moveTo(x, 104); g.lineTo(x, 140); g.stroke(); }
+    g.restore();
+    // folded turtleneck
+    g.fillStyle = KNIT_SHADE; g.beginPath(); g.roundRect(-36, -196, 72, 26, 12); g.fill();
+    g.strokeStyle = KNIT_LINE; g.lineWidth = 2; for (let x = -28; x <= 28; x += 8) { g.beginPath(); g.moveTo(x, -192); g.lineTo(x, -174); g.stroke(); }
     g.save(); g.translate(0, -254); g.rotate(Math.sin(t * 1.3) * 0.03 - 0.05);
     g.beginPath(); g.moveTo(-50, -12); g.bezierCurveTo(-52, 36, -22, 58, 0, 58); g.bezierCurveTo(22, 58, 52, 36, 50, -12); g.bezierCurveTo(50, -68, -50, -68, -50, -12);
     g.fillStyle = skin; g.fill();
@@ -155,14 +156,12 @@ export function drawHer(g, look, lit, t, cheer, part) {
       g.beginPath(); g.moveTo(0, -56); g.bezierCurveTo(d * 40, -66, d * 66, -36, d * 58, 14); g.bezierCurveTo(d * 62, 36, d * 66, 50, d * 76, 62);
       g.bezierCurveTo(d * 52, 58, d * 46, 34, d * 48, 6); g.bezierCurveTo(d * 46, -18, d * 22, -34, 0, -56); g.fillStyle = hair; g.fill();
     });
-    partyHat(g);
     g.restore();
-    glow(g, 0, -150, 150, '255,170,110', 0.14 * lit);
+    glow(g, 0, -150, 150, '255,170,110', 0.07 * lit);
   } else {
     [-1, 1].forEach((d) => {
-      arm(g, look, d, [d * 150, -40], [d * 128, 12]);
-      g.strokeStyle = skin; g.lineWidth = 21; g.beginPath(); g.moveTo(d * 128, 12); g.quadraticCurveTo(d * 116, 48, d * 82, 36); g.stroke();
-      for (let i = 0; i < 4; i++) oval(g, d * (80 - i * 12), 33 + Math.abs(i - 1.5) * 1.5, 6.5, 11, skin, d * 0.25);
+      arm(g, look, d, [d * 162, -30], [d * 114, 26]);
+      for (let i = 0; i < 4; i++) oval(g, d * (96 - i * 12), 34 + Math.abs(i - 1.5) * 1.5, 6.5, 11, skin, d * 0.25);
     });
   }
 }
