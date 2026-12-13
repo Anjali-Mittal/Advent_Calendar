@@ -35,13 +35,10 @@ import { BDAY_LINES } from './birthday/lines';
 const GIFT_TYPES = [
   { value: 'letter', label: 'Love Note (handwritten typing)' },
   { value: 'photo', label: 'Polaroid Photo + Caption' },
-  { value: 'coupon', label: 'Little Promise / Coupon' },
   { value: 'song', label: 'Song for Us' },
   { value: 'postcard', label: 'Postcard' },
   { value: 'flip', label: 'Flip Card (2 images)' },
   { value: 'tickets', label: 'Ticket Stack (multi-image)' },
-  { value: 'musicbox', label: 'Music Box' },
-  { value: 'bottle', label: 'Message in a Bottle' },
   ...Object.entries(SCENES).map(([value, v]) => ({ value, label: v.label })),
   { value: 'birthday', label: 'Birthday Takeover (Day 21)' },
 ];
@@ -372,7 +369,7 @@ export function AdminPage({
               </div>
 
               <div className="admin-field full">
-                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'musicbox' ? 'Note inside the music box' : draft.type === 'bottle' ? 'Letter in the bottle' : draft.type === 'polaroid' ? 'Captions (note 1 goes with photo 1, and so on)' : draft.type === 'chat' ? 'Messages (each one is typed out and sent)' : draft.type === 'heartbeat' ? 'Lines (each fades in over the heartbeat)' : SCENES[draft.type] ? 'Notes (tap Add more for each one)' : 'Message / Note'}</label>
+                <label>{draft.type === 'photo' ? 'Polaroid Caption' : draft.type === 'polaroid' ? 'Captions (note 1 goes with photo 1, and so on)' : draft.type === 'heartbeat' ? 'Lines (each fades in over the heartbeat)' : SCENES[draft.type] ? 'Notes (tap Add more for each one)' : 'Message / Note'}</label>
 {SCENES[draft.type] ? (
                   <NoteListEditor
                     value={draft.text || ''}
@@ -410,12 +407,12 @@ export function AdminPage({
               ))}
 
               <div className="admin-field">
-                <label>Sign-off / Coupon Note (optional)</label>
+                <label>Sign-off (optional)</label>
                 <input
                   type="text"
                   className="admin-input"
                   value={draft.sign || ''}
-                  placeholder="e.g. Always yours / Redeem whenever"
+                  placeholder="e.g. Always yours"
                   onChange={e => setDraft(d => ({ ...d, sign: e.target.value }))}
                 />
               </div>

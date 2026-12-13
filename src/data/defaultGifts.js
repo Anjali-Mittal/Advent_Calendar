@@ -32,10 +32,10 @@ export const DEFAULT_GIFTS = {
   },
   3: {
     day: 3,
-    type: 'coupon',
+    type: 'letter',
     title: 'Movie night',
     text: 'One movie pick. Yours. I promise not to complain about your choice.',
-    sign: 'Redeem whenever',
+    sign: 'Whenever you like',
   },
   4: {
     day: 4,
@@ -52,9 +52,9 @@ export const DEFAULT_GIFTS = {
   },
   6: {
     day: 6,
-    type: 'coupon',
+    type: 'letter',
     title: 'A long hug',
-    text: 'One extra-long hug, redeemable whenever you need it. No explanation required.',
+    text: 'One extra-long hug, whenever you need it. No explanation required.',
     sign: 'Good for one hug',
   },
   7: {
@@ -78,10 +78,10 @@ export const DEFAULT_GIFTS = {
   },
   10: {
     day: 10,
-    type: 'coupon',
+    type: 'letter',
     title: 'Dinner date',
     text: 'One dinner date I plan from start to finish. You just show up hungry.',
-    sign: 'Redeem for one date',
+    sign: 'One date, promised',
   },
   11: {
     day: 11,
@@ -111,10 +111,10 @@ export const DEFAULT_GIFTS = {
   },
   15: {
     day: 15,
-    type: 'coupon',
+    type: 'letter',
     title: 'Dishes are mine',
     text: 'Tonight, the dishes are my job. You are officially off duty.',
-    sign: 'Redeem for one dishes pass',
+    sign: 'Off duty tonight',
   },
   16: {
     day: 16,
@@ -137,10 +137,10 @@ export const DEFAULT_GIFTS = {
   },
   19: {
     day: 19,
-    type: 'coupon',
+    type: 'letter',
     title: 'Slow morning',
     text: 'One slow morning together, with chai made by me and absolutely nowhere to rush off to.',
-    sign: 'Redeem on a weekend',
+    sign: 'Some weekend soon',
   },
   20: {
     day: 20,
@@ -158,10 +158,10 @@ export const DEFAULT_GIFTS = {
   },
   22: {
     day: 22,
-    type: 'coupon',
+    type: 'letter',
     title: 'One wish',
     text: 'One wish, within reason. I’ll do my very best to make it happen.',
-    sign: 'Redeem when ready',
+    sign: 'When you’re ready',
   },
   23: {
     day: 23,
@@ -178,11 +178,14 @@ export const DEFAULT_GIFTS = {
   },
 };
 
+// Gift styles that no longer exist open as a love note, keeping their words and media.
+const RETIRED_TYPES = ['coupon', 'musicbox', 'bottle', 'tea', 'chat'];
+
 export function normalizeGift(day, raw = {}) {
   const base = DEFAULT_GIFTS[day] || { day, type: 'letter', title: '', text: '' };
   return {
     day,
-    type: raw.type || base.type || 'letter',
+    type: RETIRED_TYPES.includes(raw.type) ? 'letter' : raw.type || base.type || 'letter',
     title: raw.title ?? base.title ?? '',
     text: raw.text ?? base.text ?? '',
     sign: raw.sign ?? base.sign ?? '',

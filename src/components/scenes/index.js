@@ -3,19 +3,17 @@ import { lazy } from 'react';
 // Scenes load on demand (code-split) and are prefetched when the browser is idle.
 const loaders = {
   Lanterns: () => import('./Lanterns'),
+  Heartbeat: () => import('./Heartbeat'),
   FairyJar: () => import('./FairyJar'),
   SnowGlobe: () => import('./SnowGlobe'),
   FoggyWindow: () => import('./FoggyWindow'),
   Fireplace: () => import('./Fireplace'),
-  TeaCup: () => import('./TeaCup'),
   PressedFlowers: () => import('./PressedFlowers'),
   PaperBoats: () => import('./PaperBoats'),
   Lighthouse: () => import('./Lighthouse'),
   FrostPanes: () => import('./FrostPanes'),
   Constellation: () => import('./Constellation'),
   Aurora: () => import('./Aurora'),
-  Heartbeat: () => import('./Heartbeat'),
-  ChatThread: () => import('./ChatThread'),
   Polaroid: () => import('./Polaroid'),
 };
 const scene = (f, n) => lazy(() => loaders[f]().then(m => ({ default: m[n] })));
@@ -25,15 +23,13 @@ const scene = (f, n) => lazy(() => loaders[f]().then(m => ({ default: m[n] })));
 export const SCENES = {
   stars: { label: 'Constellation (starry sky)', Component: scene('Constellation', 'Constellation') },
   aurora: { label: 'Northern Lights', Component: scene('Aurora', 'Aurora') },
-  heartbeat: { label: 'Heartbeat', Component: scene('Heartbeat', 'Heartbeat') },
-  chat: { label: 'Late-night Chat', Component: scene('ChatThread', 'ChatThread') },
   polaroid: { label: 'Developing Polaroid (add photos)', Component: scene('Polaroid', 'Polaroid') },
+  heartbeat: { label: 'Heartbeat', Component: scene('Heartbeat', 'Heartbeat') },
   lanterns: { label: 'Lantern Release', Component: scene('Lanterns', 'Lanterns') },
   jar: { label: 'Fairy-light Jar', Component: scene('FairyJar', 'FairyJar') },
   snowglobe: { label: 'Snow Globe', Component: scene('SnowGlobe', 'SnowGlobe') },
   fog: { label: 'Foggy Window (wipe)', Component: scene('FoggyWindow', 'FoggyWindow') },
   fireplace: { label: 'Fireplace', Component: scene('Fireplace', 'Fireplace') },
-  tea: { label: 'Tea Cup', Component: scene('TeaCup', 'TeaCup') },
   flowers: { label: 'Pressed Flowers', Component: scene('PressedFlowers', 'PressedFlowers') },
   boats: { label: 'Paper Boats', Component: scene('PaperBoats', 'PaperBoats') },
   lighthouse: { label: 'Lighthouse', Component: scene('Lighthouse', 'Lighthouse') },

@@ -3,8 +3,6 @@ import { prettyType } from '../lib/time';
 import { soundEngine } from '../lib/sound';
 import { VoicePlayer } from './VoicePlayer';
 import { SongCollage } from './SongCollage';
-import { MusicBox } from './MusicBox';
-import { MessageBottle } from './MessageBottle';
 import { SCENES } from './scenes';
 import { TypewriterText } from './TypewriterText';
 import { ReplyBox } from './ReplyBox';
@@ -109,7 +107,6 @@ export function GiftModal({
   reduceMotion,
 }) {
   const dialogRef = useRef(null);
-  const [redeeming, setRedeeming] = useState(false);
 
   useEffect(() => {
     const dlg = dialogRef.current;
@@ -121,19 +118,8 @@ export function GiftModal({
 
   const hasTickets = gift.type === 'tickets' && Array.isArray(gift.tickets) && gift.tickets.length > 0;
   const hasFlip = gift.type === 'flip' && Array.isArray(gift.images) && gift.images.length > 1;
-  const isCoupon = gift.type === 'coupon';
-  const isCustom = ['musicbox', 'bottle'].includes(gift.type) || Boolean(SCENES[gift.type]);
+  const isCustom = Boolean(SCENES[gift.type]);
   const hasNote = Boolean((gift.text || '').trim() || (gift.sign || '').trim());
-
-  const handleRedeem = async () => {
-    if (redeemedAt || redeeming || isPreviewOnly) return;
-    setRedeeming(true);
-    try {
-      await onRedeemCoupon(day);
-    } finally {
-      setRedeeming(false);
-    }
-  };
 
   return (
     <dialog
@@ -156,19 +142,6 @@ export function GiftModal({
 
         {hasTickets && <TicketStackView tickets={gift.tickets} />}
         {hasFlip && <FlipCardView images={gift.images} />}
-
-        {isCustom && (
-          <>
-            {gift.type === 'bottle'
-              ? <MessageBottle text={gift.text} sign={gift.sign} />
-              : <MusicBox src={gift.audio} text={gift.text} sign={gift.sign} />}
-            {gift.link?.url && (
-              <a className="gift-link" href={gift.link.url} target="_blank" rel="noopener noreferrer">
-                {gift.link.label || 'Open'}
-              </a>
-            )}
-          </>
-        )}
 
         {!hasTickets && !hasFlip && !isCustom && (
           <>
@@ -206,34 +179,14 @@ export function GiftModal({
                 text={`A little memory will live here.\n\n${gift.text || ''}`}
                 reduceMotion={reduceMotion}
               />
-            ) : !(gift.type === 'photo' && gift.image) && gift.type !== 'song' && (hasNote || isCoupon) ? (
+            ) : !(gift.type === 'photo' && gift.image) && gift.type !== 'song' && hasNote ? (
               <TypewriterText
-                className={isCoupon ? 'coupon' : 'note-paper'}
-                prefix={isCoupon ? <b>ADMIT ONE</b> : null}
+                className="note-paper"
                 text={gift.text || ''}
                 sign={gift.sign || ''}
                 reduceMotion={reduceMotion}
               />
             ) : null}
-
-            {isCoupon && (
-              <div className="coupon-redeem-wrap">
-                {redeemedAt ? (
-                  <div className="redeemed-stamp">
-                    REDEEMED · {new Date(redeemedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="redeem-btn"
-                    disabled={redeeming || isPreviewOnly}
-                    onClick={handleRedeem}
-                  >
-                    {redeeming ? 'Stamping...' : 'Redeem this promise'}
-                  </button>
-                )}
-              </div>
-            )}
 
             {gift.link?.url && (
               <a className="gift-link" href={gift.link.url} target="_blank" rel="noopener noreferrer">
