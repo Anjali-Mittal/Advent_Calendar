@@ -6,6 +6,7 @@ import { ReplyBox } from './ReplyBox';
 import { useCanvasScene } from './scenes/useCanvasScene';
 import { DEFAULT_LOOK } from './scenes/SnowGlobe';
 import { BDAY_LINES } from './birthday/lines';
+import { cuddleScene, feedScene, giftScene, makePhoto, mouthAt, noseAt, photoScene, smearScene } from './birthday/extras';
 import { GAPS, arm, drawCutCake, drawHer, drawKnife, drawSlice, ease, flame, glow, makeSideCake, oval, rng } from './birthday/draw';
 
 // "Happy Birthday to You" melody (public domain), [frequency, beats]
@@ -39,6 +40,8 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
   const lines = letter.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()) || [];
 
   const dialogRef = useRef(null);
+  const photoRef = useRef(null);
+  const [acted, setActed] = useState(false); // the current little moment has happened
   const stopSong = useRef(() => {});
   const stopConfetti = useRef(() => {});
   // start -> walk -> message -> wish -> out -> cheer -> cut -> letter
@@ -46,10 +49,17 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
   const [line, setLine] = useState(0);
   const [cuts, setCuts] = useState(0); // slices served
   const [served, setServed] = useState(false); // slice has landed
-  const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, cuts: 0, cutAt: null, down: null, finger: null });
+  const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, acted: null, cuts: 0, cutAt: null, down: null, finger: null });
   S.current.cuts = cuts;
 
-  const go = (p) => { S.current.phase = p; S.current.t0 = null; setPhase(p); };
+  const go = (p) => { Object.assign(S.current, { phase: p, t0: null, acted: null, finger: null, down: null }); setActed(false); setPhase(p); };
+  const act = () => { if (S.current.acted !== null) return; S.current.acted = performance.now() / 1000; setActed(true); };
+  const actRef = useRef(act);
+  actRef.current = act;
+  const save = () => {
+    const a = document.createElement('a');
+    a.href = photoRef.current.toDataURL('image/png'); a.download = 'birthday-polaroid.png'; a.click();
+  };
 
   useEffect(() => {
     const d = dialogRef.current;
@@ -223,17 +233,36 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         const s = S.current;
         s.t0 ??= t;
         const k = t - s.t0;
+        const moment = { feed: 1, smear: 1, photo: 1, gift: 1, cuddle: 1 }[s.phase];
+        if (moment) {
+          const env = { g, w, h, u, t };
+          const since = s.acted === null ? null : t - s.acted;
+          room(t, s.phase === 'gift' ? 0.6 : 0.9);
+          if (s.phase === 'feed') feedScene(env, s.finger, since);
+          if (s.phase === 'smear') smearScene(env, s.finger, since);
+          if (s.phase === 'photo') photoScene(env, photoRef.current, since);
+          if (s.phase === 'gift') giftScene(env, since);
+          if (s.phase === 'cuddle') cuddleScene(env, k);
+          return;
+        }
         if (s.phase === 'wish') {
           s.hold = Math.max(0, Math.min(1, s.hold + (s.holding ? dt / 1.6 : -dt)));
           if (s.hold >= 1) { s.holding = false; stopSong.current(); go('out'); }
         }
-        if (s.phase === 'cut' || s.phase === 'letter') cutting(t, k);
+        if (s.phase === 'cut') cutting(t, k);
+        else if (s.phase === 'letter') { room(t, 0.9); cuddleScene({ g, w, h, u, t }, 9); }
         else scene(t, k);
       },
-      down(x, y) { if (S.current.phase === 'wish') S.current.holding = true; S.current.down = [x, y]; S.current.finger = [x, y]; },
+      down(x, y) { if (S.current.phase === 'wish') S.current.holding = true; S.current.down = [x, y]; S.current.finger = [x, y];
+        if (S.current.phase === 'smear') { const [nx, ny] = noseAt(w, h, u); if (Math.hypot(x - nx, y - ny) < 60 * u) actRef.current(); }
+      },
       up() { S.current.holding = false; S.current.down = null; S.current.finger = null; },
       move(x, y) {
         const s = S.current;
+        if (s.down && s.acted === null && (s.phase === 'feed' || s.phase === 'smear')) {
+          const [tx, ty] = s.phase === 'feed' ? mouthAt(w, h, u) : noseAt(w, h, u);
+          if (Math.hypot(x - tx, y - ty) < 45 * u) actRef.current();
+        }
         if (s.down) s.finger = [x, y];
         if (s.phase !== 'cut' || !s.down || Math.hypot(x - s.down[0], y - s.down[1]) < 50) return;
         s.down = null; addCutRef.current();
@@ -285,11 +314,55 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
             <div className="bd-top"><h2>{L.slices}</h2></div>
             {lastNote && <div className="bd-note" key={cuts}>{lastNote}</div>}
             {cuts >= notes.length && served && (
-              <button type="button" className="bd-btn bd-bottom" onClick={() => go('letter')}>{L.more}</button>
+              <button type="button" className="bd-btn bd-bottom" onClick={() => go('feed')}>{L.more}</button>
             )}
             {cuts < notes.length && (!cuts || served) && (
               <button type="button" className="bd-hint" onClick={addCut}>{L.swipe}</button>
             )}
+          </>
+        )}
+        {phase === 'feed' && (
+          <>
+            <div className="bd-top" aria-live="polite"><h2>{acted ? L.fed : L.feed}</h2></div>
+            {acted
+              ? <button type="button" className="bd-btn bd-bottom" onClick={() => go('smear')}>{L.next}</button>
+              : <button type="button" className="bd-hint" onClick={act}>{L.feedSub}</button>}
+          </>
+        )}
+        {phase === 'smear' && (
+          <>
+            <div className="bd-top" aria-live="polite"><h2>{acted ? L.smeared : L.smear}</h2></div>
+            {acted
+              ? <button type="button" className="bd-btn bd-bottom" onClick={() => { photoRef.current = makePhoto(L.caption); go('photo'); }}>{L.next}</button>
+              : <button type="button" className="bd-hint" onClick={act}>{L.smearSub}</button>}
+          </>
+        )}
+        {phase === 'photo' && (
+          <>
+            <div className="bd-top"><h2>{L.photo}</h2></div>
+            {acted ? (
+              <div className="bd-row">
+                <button type="button" className="bd-btn" onClick={save}>{L.save}</button>
+                <button type="button" className="bd-btn" onClick={() => go('gift')}>{L.next}</button>
+              </div>
+            ) : <button type="button" className="bd-btn bd-bottom" onClick={act}>{L.snap}</button>}
+          </>
+        )}
+        {phase === 'gift' && (
+          <>
+            <div className="bd-top" aria-live="polite"><h2>{acted ? L.voice : L.gift}</h2></div>
+            {acted ? (
+              <div className="bd-row bd-col">
+                {gift.audio && <VoicePlayer src={gift.audio} />}
+                <button type="button" className="bd-btn" onClick={() => go('cuddle')}>{L.next}</button>
+              </div>
+            ) : <button type="button" className="bd-btn bd-bottom" onClick={() => { stopSong.current(); act(); }}>{L.unwrap}</button>}
+          </>
+        )}
+        {phase === 'cuddle' && (
+          <>
+            <div className="bd-top"><h2>{L.cuddle}</h2><p>{L.cuddleSub}</p></div>
+            <button type="button" className="bd-btn bd-bottom" onClick={() => go('letter')}>{L.letter}</button>
           </>
         )}
         {phase === 'letter' && (

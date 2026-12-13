@@ -107,7 +107,7 @@ function cable(g, x, y0, y1) {
   }
 }
 
-export function drawHer(g, look, lit, t, cheer, part) {
+export function drawHer(g, look, lit, t, cheer, part, face = {}) {
   const skin = look.skin, hair = look.hair;
   if (part === 'body') {
     oval(g, 0, -272, 60, 58, hair);
@@ -150,8 +150,10 @@ export function drawHer(g, look, lit, t, cheer, part) {
     [-21, 21].forEach((x) => { g.beginPath(); g.roundRect(x - 16, -12, 32, 26, 9); g.stroke(); });
     g.beginPath(); g.moveTo(-5, -2); g.quadraticCurveTo(0, -6, 5, -2); g.stroke();
     g.strokeStyle = 'rgba(150,80,60,.55)'; g.beginPath(); g.moveTo(1, 6); g.quadraticCurveTo(6, 17, -2, 19); g.stroke();
-    g.beginPath(); g.moveTo(-17, 29); g.quadraticCurveTo(0, cheer ? 56 : 46, 17, 29); g.quadraticCurveTo(0, 35, -17, 29); g.fillStyle = '#8c2f42'; g.fill();
-    g.beginPath(); g.moveTo(-13, 30.5); g.quadraticCurveTo(0, 37, 13, 30.5); g.quadraticCurveTo(0, 33, -13, 30.5); g.fillStyle = '#fff6ee'; g.fill();
+    if (face.open) { oval(g, 0, 37, 13, 14, '#7a2638'); oval(g, 0, 44, 8, 5, '#e0788a'); }
+    else { g.beginPath(); g.moveTo(-17, 29); g.quadraticCurveTo(0, cheer ? 56 : 46, 17, 29); g.quadraticCurveTo(0, 35, -17, 29); g.fillStyle = '#8c2f42'; g.fill();
+    g.beginPath(); g.moveTo(-13, 30.5); g.quadraticCurveTo(0, 37, 13, 30.5); g.quadraticCurveTo(0, 33, -13, 30.5); g.fillStyle = '#fff6ee'; g.fill(); }
+    if (face.cream) { oval(g, 3, 17, 11, 8, '#fffaf2'); oval(g, -4, 14, 6, 5, '#fffaf2'); oval(g, 9, 13, 5, 6, '#fff'); oval(g, 27, 22, 7, 5, '#fffaf2'); }
     [-1, 1].forEach((d) => {
       g.beginPath(); g.moveTo(0, -56); g.bezierCurveTo(d * 40, -66, d * 66, -36, d * 58, 14); g.bezierCurveTo(d * 62, 36, d * 66, 50, d * 76, 62);
       g.bezierCurveTo(d * 52, 58, d * 46, 34, d * 48, 6); g.bezierCurveTo(d * 46, -18, d * 22, -34, 0, -56); g.fillStyle = hair; g.fill();
