@@ -161,10 +161,10 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
       // she sets the cake down on the table, right in front of him
       const put = reduceMotion ? 1 : ease(k / 1.3);
       const herSc = u * 0.8, ox = w / 2;
-      const sc = u * (0.85 + 0.4 * put), oy = h * (0.5 + 0.075 * put);
+      const sc = u * (0.85 + 0.1 * put), oy = h * (0.5 + 0.065 * put);
       const gap = GAPS[n - 1];
       g.save(); g.translate(ox, h * 0.52); g.scale(herSc, herSc);
-      drawHer(g, look, 0, t, n > 0 && c > 1.7, 'body');
+      drawHer(g, look, 0, t, n > 0 && c > 1.7, 'body', { noArms: true });
       g.restore();
       // table with a scalloped cloth
       const ty = h * 0.445;
@@ -177,7 +177,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
       const clap = 7 + Math.abs(Math.sin(t * 7)) * 17;
       [-1, 1].forEach((d) => {
         if (n && c > 1.7) { arm(g, look, d, [d * 135, -72], [d * clap, -142]); oval(g, d * clap, -142, 9, 16, look.skin, d * 0.25); }
-        else { arm(g, look, d, [d * 165, -80], [d * 138, -60]); oval(g, d * 132, -50, 13, 11, look.skin); }
+        else { arm(g, look, d, [d * 185, -85], [d * 172, -62]); oval(g, d * 168, -52, 13, 11, look.skin); }
       });
       g.restore();
       oval(g, ox, oy + 36 * sc, 128 * sc, 27 * sc, 'rgba(60,20,50,.28)');
@@ -193,7 +193,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         const e = ease((c - 0.8) / 1);
         const from = [ox + tx * sc, oy - 22 * sc];
         const x = from[0] + (land[0] - from[0]) * e, y = from[1] + (land[1] - from[1]) * e - Math.sin(e * Math.PI) * 40 * u;
-        g.save(); g.translate(x, y); const z = sc * (0.45 + 0.75 * e); g.scale(z, z); drawSlice(g, n + 4); g.restore();
+        g.save(); g.translate(x, y); const z = sc * (0.55 + 0.9 * e); g.scale(z, z); drawSlice(g, n + 4); g.restore();
         if (e >= 1) for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + t * 0.4, p = 0.5 + 0.5 * Math.sin(t * 3 + i * 2);
           glow(g, land[0] + Math.cos(a) * 110 * u, land[1] - 10 * u + Math.sin(a) * 60 * u, 9 * u, '255,225,150', 0.8 * p);

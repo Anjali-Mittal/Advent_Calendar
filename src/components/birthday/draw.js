@@ -135,6 +135,7 @@ export function drawHer(g, look, lit, t, cheer, part, face = {}) {
     // folded turtleneck
     g.fillStyle = KNIT_SHADE; g.beginPath(); g.roundRect(-36, -196, 72, 26, 12); g.fill();
     g.strokeStyle = KNIT_LINE; g.lineWidth = 2; for (let x = -28; x <= 28; x += 8) { g.beginPath(); g.moveTo(x, -192); g.lineTo(x, -174); g.stroke(); }
+    if (!face.noArms) [-1, 1].forEach((d) => arm(g, look, d, [d * 170, -30], [d * 118, 28]));
     g.save(); g.translate(0, -254); g.rotate(Math.sin(t * 1.3) * 0.03 - 0.05);
     g.beginPath(); g.moveTo(-50, -12); g.bezierCurveTo(-52, 36, -22, 58, 0, 58); g.bezierCurveTo(22, 58, 52, 36, 50, -12); g.bezierCurveTo(50, -68, -50, -68, -50, -12);
     g.fillStyle = skin; g.fill();
@@ -162,7 +163,7 @@ export function drawHer(g, look, lit, t, cheer, part, face = {}) {
     glow(g, 0, -150, 150, '255,170,110', 0.07 * lit);
   } else {
     [-1, 1].forEach((d) => {
-      arm(g, look, d, [d * 162, -30], [d * 114, 26]);
+      g.save(); g.translate(d * 118, 28); g.rotate(d > 0 ? 2.75 : 0.4); g.fillStyle = KNIT_SHADE; g.beginPath(); g.roundRect(-8, -20, 24, 40, 8); g.fill(); g.restore();
       for (let i = 0; i < 4; i++) oval(g, d * (96 - i * 12), 34 + Math.abs(i - 1.5) * 1.5, 6.5, 11, skin, d * 0.25);
     });
   }

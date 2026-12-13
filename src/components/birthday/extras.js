@@ -48,7 +48,7 @@ export const noseAt = (w, h, u) => { const p = portrait(w, h, u); return [p.x, p
 function herClose(env, face, happy, dy = 0) {
   const { g, w, h, u, t } = env, p = portrait(w, h, u);
   g.save(); g.translate(p.x, p.y + dy); g.scale(p.sc, p.sc);
-  drawHer(g, HER, 0, t, happy, 'body', face);
+  drawHer(g, HER, 0, t, happy, 'body', { ...face, noArms: true });
   [-1, 1].forEach((d) => { arm(g, HER, d, [d * 140, -20], [d * 70, 40]); oval(g, d * 54, 40, 15, 12, HER.skin); });
   g.restore();
 }
