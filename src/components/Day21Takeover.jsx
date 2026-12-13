@@ -158,28 +158,33 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
       if (n && s.cutAt === null) s.cutAt = t;
       const c = n ? (reduceMotion ? 9 : t - s.cutAt) : 0;
       room(t, 0.9);
-      const sc = u * 0.8, ox = w / 2, oy = h * 0.55;
+      // she sets the cake down on the table, right in front of him
+      const put = reduceMotion ? 1 : ease(k / 1.3);
+      const herSc = u * 0.8, ox = w / 2;
+      const sc = u * (0.85 + 0.4 * put), oy = h * (0.5 + 0.075 * put);
       const gap = GAPS[n - 1];
-      g.save(); g.translate(ox, oy); g.scale(sc, sc);
+      g.save(); g.translate(ox, h * 0.52); g.scale(herSc, herSc);
       drawHer(g, look, 0, t, n > 0 && c > 1.7, 'body');
       g.restore();
       // table with a scalloped cloth
-      const ty = oy + 20 * sc;
+      const ty = h * 0.445;
       g.fillStyle = '#f3e3ef'; g.fillRect(0, ty, w, h - ty);
       for (let x = 0; x < w + 30; x += 34 * u) oval(g, x, ty, 19 * u, 11 * u, '#f3e3ef');
       const shade = g.createLinearGradient(0, ty, 0, h); shade.addColorStop(0, 'rgba(60,20,70,0)'); shade.addColorStop(1, 'rgba(40,12,50,.78)');
       g.fillStyle = shade; g.fillRect(0, ty, w, h - ty);
+      // she rests her hands on the table, then claps when his slice is served
+      g.save(); g.translate(ox, h * 0.52); g.scale(herSc, herSc);
+      const clap = 7 + Math.abs(Math.sin(t * 7)) * 17;
+      [-1, 1].forEach((d) => {
+        if (n && c > 1.7) { arm(g, look, d, [d * 135, -72], [d * clap, -142]); oval(g, d * clap, -142, 9, 16, look.skin, d * 0.25); }
+        else { arm(g, look, d, [d * 165, -80], [d * 138, -60]); oval(g, d * 132, -50, 13, 11, look.skin); }
+      });
+      g.restore();
+      oval(g, ox, oy + 36 * sc, 128 * sc, 27 * sc, 'rgba(60,20,50,.28)');
       g.save(); g.translate(ox, oy); g.scale(sc, sc);
       const shown = GAPS.slice(0, gap && c > 0.75 ? n : Math.max(0, n - 1));
       if (shown.length) drawCutCake(g, plain, Math.min(...shown.map((v) => v[0])), Math.max(...shown.map((v) => v[1])));
       else plain.draw(g);
-      // she steadies the cake, then claps when his slice is served
-      if (n && c > 1.7) {
-        const clap = 7 + Math.abs(Math.sin(t * 7)) * 17;
-        [-1, 1].forEach((d) => { arm(g, look, d, [d * 135, -72], [d * clap, -142]); oval(g, d * clap, -142, 9, 16, look.skin, d * 0.25); });
-      } else {
-        [-1, 1].forEach((d) => { arm(g, look, d, [d * 160, -50], [d * 112, 6]); oval(g, d * 110, 8, 14, 11, look.skin); });
-      }
       g.restore();
       // served slice
       const tx = gap ? 96 * Math.cos((gap[0] + gap[1]) / 2) : 0;
@@ -188,7 +193,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         const e = ease((c - 0.8) / 1);
         const from = [ox + tx * sc, oy - 22 * sc];
         const x = from[0] + (land[0] - from[0]) * e, y = from[1] + (land[1] - from[1]) * e - Math.sin(e * Math.PI) * 40 * u;
-        g.save(); g.translate(x, y); const z = sc * (0.6 + 1.25 * e); g.scale(z, z); drawSlice(g, n + 4); g.restore();
+        g.save(); g.translate(x, y); const z = sc * (0.45 + 0.75 * e); g.scale(z, z); drawSlice(g, n + 4); g.restore();
         if (e >= 1) for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + t * 0.4, p = 0.5 + 0.5 * Math.sin(t * 3 + i * 2);
           glow(g, land[0] + Math.cos(a) * 110 * u, land[1] - 10 * u + Math.sin(a) * 60 * u, 9 * u, '255,225,150', 0.8 * p);
@@ -203,7 +208,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
       const z = u * 1.25, angle = 2.4, dir = [-Math.sin(angle), Math.cos(angle)];
       const gripFor = ([x, y]) => [x - dir[0] * 95 * z, y - dir[1] * 95 * z];
       const mix = (a, b, e) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
-      const ready = [w * 0.76, h * 0.7];
+      const ready = [w * 0.78, h * 0.73];
       const aside = [w * 0.97, h * 0.9];
       let grip = n ? aside : ready;
       if (gap && c < 1.3) {

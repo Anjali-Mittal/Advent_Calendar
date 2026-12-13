@@ -2076,7 +2076,7 @@ button.sc-frame{cursor:pointer}
 .bd-btn{font:italic 18px 'Playfair Display',Georgia,serif;color:#3a1c30;background:#fbeed8;border:0;border-radius:40px;padding:12px 30px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .bd-bottom{position:absolute;bottom:max(28px,4vh);left:50%;translate:-50% 0;white-space:nowrap}
 .bd-skip,.bd-hint{position:absolute;bottom:24px;left:50%;translate:-50% 0;background:none;border:0;color:#f8e6cc;font:italic 16px 'Playfair Display',Georgia,serif;opacity:.7;cursor:pointer;white-space:nowrap}
-.bd-note{position:absolute;left:50%;bottom:13vh;translate:-50% 0;width:min(320px,86%);background:#fffaf0;color:#4a2a50;padding:18px 22px;text-align:center;font:italic 18px/1.45 'Playfair Display',Georgia,serif;box-shadow:0 16px 40px #0008;rotate:-1.5deg;animation:bd-in .7s .3s both}
+.bd-note{position:absolute;left:50%;bottom:11vh;translate:-50% 0;width:min(320px,86%);background:#fffaf0;color:#4a2a50;padding:12px 18px;text-align:center;font:italic 18px/1.45 'Playfair Display',Georgia,serif;box-shadow:0 16px 40px #0008;rotate:-1.5deg;animation:bd-in .7s .3s both}
 .bd-sheet{position:absolute;inset:0;overflow:auto;padding:70px 16px 30px;background:#12070fcc;animation:bd-in .8s both}
 .bd-paper{max-width:440px;margin:0 auto;background:var(--paper,#f7eee0);color:#3a2230;border-radius:10px;padding:28px 22px;text-align:center;display:grid;gap:16px;justify-items:center;font:17px/1.6 'Playfair Display',Georgia,serif}
 .bd-paper img,.bd-paper video{max-width:100%;border-radius:8px}
