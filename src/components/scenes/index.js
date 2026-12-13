@@ -40,8 +40,8 @@ export const SCENES = {
   frost: { label: 'Frost Panes', Component: scene('FrostPanes', 'FrostPanes') },
 };
 
-// Scenes rebuilt as realistic full-screen canvas experiences
-export const FULLSCREEN_TYPES = ['lanterns', 'jar', 'fog', 'stars', 'snowglobe', 'aurora', 'heartbeat', 'chat', 'polaroid'];
+// Every scene opens full screen. (Types left out of this list used to fall back to the music box.)
+export const FULLSCREEN_TYPES = Object.keys(SCENES);
 
 // Warm the chunks after first paint so opening a door has no delay.
 export function prefetchScenes() {
