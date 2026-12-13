@@ -160,35 +160,47 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
       room(t, 0.9);
       // she sets the cake down on the table, right in front of him
       const put = reduceMotion ? 1 : ease(k / 1.3);
-      const herSc = u * 0.8, ox = w / 2;
-      const sc = u * (0.85 + 0.1 * put), oy = h * (0.5 + 0.065 * put);
+      const herSc = u, ox = w / 2, herY = h * 0.655;
+      const sc = u * (0.95 - 0.1 * put), oy = h * (0.54 + 0.06 * put);
       const gap = GAPS[n - 1];
-      g.save(); g.translate(ox, h * 0.52); g.scale(herSc, herSc);
+      const edge = h * 0.5;
+      // her chair back
+      g.fillStyle = '#5a3326'; g.beginPath(); g.roundRect(ox - 138 * u, h * 0.355, 276 * u, h * 0.3, 46 * u); g.fill();
+      g.fillStyle = '#2c1712'; g.beginPath(); g.roundRect(ox - 112 * u, h * 0.38, 224 * u, h * 0.26, 30 * u); g.fill();
+      g.fillStyle = '#5a3326'; [-72, 0, 72].forEach((x) => g.fillRect(ox + (x - 8) * u, h * 0.37, 16 * u, h * 0.26));
+      g.save(); g.translate(ox, herY); g.scale(herSc, herSc);
       drawHer(g, look, 0, t, n > 0 && c > 1.7, 'body', { noArms: true });
       g.restore();
-      // table with a scalloped cloth
-      const ty = h * 0.445;
-      g.fillStyle = '#f3e3ef'; g.fillRect(0, ty, w, h - ty);
-      for (let x = 0; x < w + 30; x += 34 * u) oval(g, x, ty, 19 * u, 11 * u, '#f3e3ef');
-      const shade = g.createLinearGradient(0, ty, 0, h); shade.addColorStop(0, 'rgba(60,20,70,0)'); shade.addColorStop(1, 'rgba(40,12,50,.78)');
-      g.fillStyle = shade; g.fillRect(0, ty, w, h - ty);
-      // she rests her hands on the table, then claps when his slice is served
-      g.save(); g.translate(ox, h * 0.52); g.scale(herSc, herSc);
+      // the table between them, wider on his side
+      const wood = g.createLinearGradient(0, edge, 0, h); wood.addColorStop(0, '#7a4630'); wood.addColorStop(1, '#3d2018');
+      g.beginPath(); g.moveTo(w * 0.04, edge); g.lineTo(w * 0.96, edge); g.lineTo(w * 1.35, h); g.lineTo(-w * 0.35, h); g.closePath();
+      g.fillStyle = wood; g.fill();
+      g.strokeStyle = 'rgba(30,12,8,.35)'; g.lineWidth = 2;
+      for (let i = 1; i < 6; i++) { const q = i / 6; g.beginPath(); g.moveTo(w * (0.04 + 0.92 * q), edge); g.lineTo(w * (-0.35 + 1.7 * q), h); g.stroke(); }
+      g.fillStyle = '#a5684a'; g.fillRect(w * 0.04, edge - 2, w * 0.92, 5);
+      // her forearms rest on the table; she claps when his slice is served
+      g.save(); g.translate(ox, herY); g.scale(herSc, herSc);
       const clap = 7 + Math.abs(Math.sin(t * 7)) * 17;
       [-1, 1].forEach((d) => {
-        if (n && c > 1.7) { arm(g, look, d, [d * 135, -72], [d * clap, -142]); oval(g, d * clap, -142, 9, 16, look.skin, d * 0.25); }
-        else { arm(g, look, d, [d * 185, -85], [d * 172, -62]); oval(g, d * 168, -52, 13, 11, look.skin); }
+        if (n && c > 1.7) { arm(g, look, d, [d * 140, -90], [d * clap, -168]); oval(g, d * clap, -168, 9, 16, look.skin, d * 0.25); }
+        else { arm(g, look, d, [d * 182, -88], [d * 128, -106]); oval(g, d * 110, -103, 15, 11, look.skin); }
       });
       g.restore();
-      oval(g, ox, oy + 36 * sc, 128 * sc, 27 * sc, 'rgba(60,20,50,.28)');
+      oval(g, ox, oy + 34 * sc, 132 * sc, 30 * sc, 'rgba(20,6,4,.4)');
       g.save(); g.translate(ox, oy); g.scale(sc, sc);
       const shown = GAPS.slice(0, gap && c > 0.75 ? n : Math.max(0, n - 1));
       if (shown.length) drawCutCake(g, plain, Math.min(...shown.map((v) => v[0])), Math.max(...shown.map((v) => v[1])));
       else plain.draw(g);
       g.restore();
+      // his other hand rests on his side of the table
+      g.save(); g.lineCap = 'round';
+      g.strokeStyle = '#33546b'; g.lineWidth = 60 * u; g.beginPath(); g.moveTo(-40 * u, h * 1.06); g.quadraticCurveTo(w * 0.02, h * 0.9, w * 0.17, h * 0.835); g.stroke();
+      oval(g, w * 0.21, h * 0.822, 26 * u, 18 * u, DEFAULT_LOOK.his.skin, -0.5);
+      for (let i = 0; i < 4; i++) oval(g, w * 0.25 + i * 2 * u, h * 0.797 + i * 10 * u, 16 * u, 6 * u, DEFAULT_LOOK.his.skin, -0.35);
+      g.restore();
       // served slice
       const tx = gap ? 96 * Math.cos((gap[0] + gap[1]) / 2) : 0;
-      const land = [w / 2, h * 0.675];
+      const land = [w / 2, h * 0.74];
       if (gap && c > 0.8) {
         const e = ease((c - 0.8) / 1);
         const from = [ox + tx * sc, oy - 22 * sc];
@@ -316,8 +328,8 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         )}
         {phase === 'cut' && (
           <>
-            <div className="bd-top"><h2>{L.slices}</h2></div>
-            {lastNote && <div className="bd-note" key={cuts}>{lastNote}</div>}
+            {!lastNote && <div className="bd-top"><h2>{L.slices}</h2></div>}
+            {lastNote && <div className="bd-note bd-note-top" key={cuts}>{lastNote}</div>}
             {cuts >= notes.length && served && (
               <button type="button" className="bd-btn bd-bottom" onClick={() => go('feed')}>{L.more}</button>
             )}

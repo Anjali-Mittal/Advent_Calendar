@@ -2084,3 +2084,4 @@ button.sc-frame{cursor:pointer}
 @keyframes bd-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .bd-row{position:absolute;bottom:max(28px,4vh);left:0;right:0;display:flex;gap:12px;justify-content:center;align-items:center;padding:0 16px}
 .bd-col{flex-direction:column}
+.bd-note.bd-note-top{bottom:auto;top:max(62px,8vh)}
