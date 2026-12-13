@@ -4,6 +4,7 @@ import { lazy } from 'react';
 const loaders = {
   Lanterns: () => import('./Lanterns'),
   Heartbeat: () => import('./Heartbeat'),
+  FirstDate: () => import('./FirstDate'),
   FairyJar: () => import('./FairyJar'),
   SnowGlobe: () => import('./SnowGlobe'),
   FoggyWindow: () => import('./FoggyWindow'),
@@ -21,6 +22,7 @@ const scene = (f, n) => lazy(() => loaders[f]().then(m => ({ default: m[n] })));
 
 // type -> { label, component, hint for admin }
 export const SCENES = {
+  firstdate: { label: 'Our First Date (café)', Component: scene('FirstDate', 'FirstDate') },
   stars: { label: 'Constellation (starry sky)', Component: scene('Constellation', 'Constellation') },
   aurora: { label: 'Northern Lights', Component: scene('Aurora', 'Aurora') },
   polaroid: { label: 'Developing Polaroid (add photos)', Component: scene('Polaroid', 'Polaroid') },
