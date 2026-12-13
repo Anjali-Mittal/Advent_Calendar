@@ -2091,21 +2091,50 @@ button.sc-frame{cursor:pointer}
 .page-tabs button{font:600 14px 'Playfair Display',Georgia,serif;padding:9px 18px;border-radius:30px;border:1px solid #c9a45a;background:#fff8ea;color:#5a2630;cursor:pointer}
 .page-tabs button[aria-pressed=true]{background:#5a2630;color:#fff8ea}
 .page-tabs i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d9a441;margin-left:7px;vertical-align:middle}
-.jar-tab{position:relative;z-index:3;max-width:420px;margin:22px auto 40px;padding:28px 20px;border-radius:18px;background:#14131f;color:#eee6d6;text-align:center}
-.jar-tab h2{font:italic 500 22px 'Playfair Display',Georgia,serif;margin:0 0 20px}
-.jar{width:min(250px,76%);margin:0 auto}
-.jar-lid{height:22px;width:62%;margin:0 auto;border-radius:6px 6px 2px 2px;background:linear-gradient(90deg,#6d5a34,#cdb57a,#6d5a34)}
-.jar-glass{position:relative;height:300px;border-radius:34px 34px 46px 46px;border:2px solid #ffffff33;overflow:hidden;background:radial-gradient(ellipse at 50% 90%,rgba(255,196,110,calc(.05 + var(--warm) * .35)),transparent 70%),linear-gradient(90deg,#ffffff14,#ffffff03 25%,#ffffff03 75%,#ffffff10)}
-.jar-note{position:absolute;width:17%;aspect-ratio:1.35;border:0;border-radius:2px;padding:0;cursor:pointer;box-shadow:0 2px 6px #0007;clip-path:polygon(0 0,74% 0,100% 28%,100% 100%,0 100%);animation:jar-fall 1.1s cubic-bezier(.3,.8,.4,1) both}
-.jar-note::after{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid #0000001f}
-@keyframes jar-fall{from{opacity:0;translate:0 -180px}to{opacity:1;translate:0 0}}
-.jar-count{font:italic 14px 'Playfair Display',Georgia,serif;opacity:.6;margin:14px 0}
-.jar-tab textarea{width:100%;box-sizing:border-box;background:#1e1c2c;color:#f4ecdb;border:1px solid #ffffff26;border-radius:12px;padding:12px;font:16px/1.5 'Playfair Display',Georgia,serif;resize:vertical}
-.jar-tab textarea:focus{outline:1px solid #cdb57a}
-.jar-tab form button,.jar-paper button{margin-top:12px;font:italic 16px 'Playfair Display',Georgia,serif;background:#f4e8d0;color:#2b2030;border:0;border-radius:30px;padding:10px 26px;cursor:pointer}
-.jar-tab form button:disabled{opacity:.35;cursor:default}
-.jar-open{position:fixed;inset:0;z-index:60;background:#07060cd9;display:grid;place-items:center;padding:24px}
-.jar-paper{width:min(340px,100%);max-height:80vh;overflow:auto;color:#33222f;border-radius:4px;padding:26px 22px;box-shadow:0 20px 60px #000a;animation:jar-fall .5s both}
-.jar-paper p{font:20px/1.5 'Caveat',cursive;margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.jar-paper small{opacity:.6}
-@media (prefers-reduced-motion:reduce){.jar-note,.jar-paper{animation:none}}
+.jp{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(#f6c9c0,#fbe3cc 70%,#5c3422 70%);color:#4a2438;text-align:center;font-family:'Playfair Display',Georgia,serif}
+.jp header{padding:52px 16px 0}
+.jp header h2{font:700 clamp(28px,8vw,40px)/1.15 'Caveat',cursive;margin:0}
+.jp header p{font:italic 14px 'Playfair Display',Georgia,serif;opacity:.7;margin:4px 0 0}
+.jp-back{position:absolute;top:14px;left:14px;background:#fff8ea;border:0;border-radius:20px;padding:7px 14px;font:italic 13px 'Playfair Display',Georgia,serif;color:#4a2438;cursor:pointer;box-shadow:0 3px 10px #0002}
+.jp-scene{flex:1;min-height:0;width:100%;overflow:visible;position:relative}
+.jp-tray{position:relative;display:flex;justify-content:center;gap:6px;padding:12px 8px max(14px,env(safe-area-inset-bottom));background:#5c3422}
+.jp-tray button{flex:1;max-width:76px;border:0;border-radius:18px;background:#fff6e8;padding:8px 2px 6px;cursor:pointer;color:#4a2438;box-shadow:0 4px 0 #e2b99a}
+.jp-tray button:active{transform:translateY(3px);box-shadow:0 1px 0 #e2b99a}
+.jp-tray svg{width:38px;height:38px;display:block;margin:0 auto 2px}
+.jp-tray span{font:600 14px 'Caveat',cursive}
+.jp-item{cursor:pointer;animation:jp-drop 1.2s cubic-bezier(.3,.7,.4,1.15) both}
+@keyframes jp-drop{from{opacity:0;transform:translateY(-240px) rotate(-40deg)}to{opacity:1;transform:none}}
+.jp-snow{animation:jp-snow linear infinite}
+@keyframes jp-snow{from{transform:translate(0,0)}to{transform:translate(8px,390px)}}
+.jp-bulb{animation:jp-twinkle 2.4s ease-in-out infinite alternate}
+@keyframes jp-twinkle{from{opacity:.65}to{opacity:1}}
+.jp-flame{transform-box:fill-box;transform-origin:50% 100%;animation:jp-flame .45s ease-in-out infinite alternate}
+@keyframes jp-flame{to{transform:scale(1.08,.92) rotate(5deg)}}
+.jp-veil{position:fixed;inset:0;z-index:60;background:#2a1424b3;backdrop-filter:blur(3px);display:grid;place-items:center;padding:20px;animation:jp-fade .3s both}
+@keyframes jp-fade{from{opacity:0}}
+.jp-card{position:relative;box-sizing:border-box;width:min(360px,100%);max-height:88dvh;overflow:auto;background:#fff8ec;border-radius:16px;padding:24px 20px 18px;box-shadow:0 24px 60px #0007;display:grid;gap:12px;justify-items:center;border:6px solid #fff;outline:2px dashed #e7a9b4;outline-offset:-14px}
+.jp-card h3{font:700 30px 'Caveat',cursive;margin:0}
+.jp-card textarea{width:100%;box-sizing:border-box;border:0;background:repeating-linear-gradient(transparent 0 31px,#e9c9c0 31px 32px);font:22px/32px 'Caveat',cursive;color:#4a2438;resize:none;outline:none}
+.jp-card img{max-width:100%;max-height:52dvh;border-radius:6px;box-shadow:0 6px 18px #0003}
+.jp-card audio{width:100%}
+.jp-card small{opacity:.6;font-style:italic}
+.jp-words{font:24px/1.45 'Caveat',cursive;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.jp-corner{position:absolute;top:0;left:0;width:70px;height:70px;pointer-events:none}
+.jp-bigflower{width:110px;height:130px}
+.jp-actions{display:flex;gap:10px;justify-content:center}
+.jp-actions button,.jp-file{font:italic 15px 'Playfair Display',Georgia,serif;border-radius:30px;padding:10px 22px;cursor:pointer;border:0}
+.jp-go{background:#c9566b;color:#fff;box-shadow:0 4px 0 #9a3a4f}
+.jp-go:disabled{opacity:.4;cursor:default}
+.jp-ghost{background:transparent;color:#4a2438}
+.jp-file{position:relative;font-size:13px;text-decoration:underline;padding:4px}
+.jp-file.big{font-size:15px;text-decoration:none;background:#f3dfe4;padding:12px 24px}
+.jp-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.jp-mic{width:86px;height:86px;border-radius:50%;border:0;background:#c9566b;cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 8px #f3dfe4}
+.jp-mic span{width:26px;height:26px;border-radius:50%;background:#fff}
+.jp-mic.on{animation:jp-twinkle .7s infinite alternate}
+.jp-mic.on span{border-radius:5px}
+.jp-pad{width:100%;border-radius:10px;box-shadow:0 0 0 2px #e9c9c0;touch-action:none;cursor:crosshair}
+.jp-inks{display:flex;gap:10px}
+.jp-inks button{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0002;cursor:pointer}
+.jp-inks button[aria-pressed=true]{box-shadow:0 0 0 3px #4a2438}
+@media (prefers-reduced-motion:reduce){.jp *,.jp-veil{animation:none!important}}
