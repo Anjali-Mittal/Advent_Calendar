@@ -3,6 +3,7 @@ import { buildInitialGiftsMap } from './data/defaultGifts';
 import {
   deleteReply,
   fetchAllCalendarData,
+  fetchReplies,
   markDoorOpened,
   redeemCoupon,
   submitReply,
@@ -73,6 +74,12 @@ export function App() {
     }));
   };
 
+  const refreshReplies = useCallback(async () => {
+    try {
+      setRepliesByDay(await fetchReplies());
+    } catch {}
+  }, []);
+
   const handleDeleteReply = async replyId => {
     await deleteReply(replyId);
     setRepliesByDay(prev => {
@@ -118,6 +125,7 @@ export function App() {
       repliesByDay={repliesByDay}
       onMarkOpened={handleMarkOpened}
       onSubmitReply={handleSubmitReply}
+      onRefreshReplies={refreshReplies}
       onRedeemCoupon={handleRedeemCoupon}
     />
   );

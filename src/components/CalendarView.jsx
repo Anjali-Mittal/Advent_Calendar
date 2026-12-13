@@ -10,6 +10,7 @@ import { Wreath } from './Wreath';
 import { DoorBox } from './DoorBox';
 import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
+import { JarTab, JAR_TAG } from './JarTab';
 import { SceneTakeover } from './SceneTakeover';
 import { FULLSCREEN_TYPES, prefetchScenes } from './scenes';
 import { ScrapbookModal } from './ScrapbookModal';
@@ -18,10 +19,11 @@ export function CalendarView({
   gifts,
   openedSet,
   redeemedMap,
-  repliesByDay,
+  repliesByDay: allReplies,
   onMarkOpened,
   onSubmitReply,
   onRedeemCoupon,
+  onRefreshReplies,
 }) {
   const previewDay = useMemo(() => getPreviewDay(), []);
   const reduceMotion = useMemo(
@@ -32,6 +34,23 @@ export function CalendarView({
   const [now, setNow] = useState(() => getNow(previewDay));
   const [activeDay, setActiveDay] = useState(null);
   const [showScrapbook, setShowScrapbook] = useState(false);
+  const [tab, setTab] = useState(() => (window.location.hash === '#for-me' ? 'jar' : 'calendar'));
+  // Jar notes live with the replies; keep them out of the door replies.
+  const jarNotes = useMemo(
+    () => Object.values(allReplies).flat().filter(r => r.reaction === JAR_TAG)
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at)),
+    [allReplies]
+  );
+  const repliesByDay = useMemo(
+    () => Object.fromEntries(Object.entries(allReplies).map(([d, list]) => [d, list.filter(r => r.reaction !== JAR_TAG)])),
+    [allReplies]
+  );
+  const jarDoneToday = jarNotes.some(n => new Date(n.created_at).toDateString() === new Date().toDateString());
+  const openTab = next => {
+    setTab(next);
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}${next === 'jar' ? '#for-me' : ''}`);
+  };
+  const dropNote = text => onSubmitReply(Math.min(24, Math.max(1, new Date().getDate())), text, JAR_TAG);
   const [musicOn, setMusicOn] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -184,7 +203,18 @@ export function CalendarView({
           </div>
         </header>
 
+        <nav className="page-tabs" aria-label="Pages">
+          <button type="button" aria-pressed={tab === 'calendar'} onClick={() => openTab('calendar')}>Calendar</button>
+          <button type="button" aria-pressed={tab === 'jar'} onClick={() => openTab('jar')}>
+            For me{!jarDoneToday && <i aria-label="nothing added today" />}
+          </button>
+        </nav>
+
         <main>
+          {tab === 'jar' ? (
+            <JarTab notes={jarNotes} onDrop={dropNote} onRefresh={onRefreshReplies} />
+          ) : (
+          <>
           <div className="card-wrap">
           <div className="grid-card">
           <div className="card-rule"><i /></div>
@@ -225,6 +255,8 @@ export function CalendarView({
           <p className="footer">
             Made with love, just for you. Come back tomorrow for another little surprise.
           </p>
+          </>
+          )}
         </main>
         <CozyScene />
       </div>

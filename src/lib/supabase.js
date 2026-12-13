@@ -89,6 +89,15 @@ export async function fetchAllCalendarData(resetLocal = false) {
   }
 }
 
+export async function fetchReplies() {
+  if (!supabase) return readJson(LOCAL_REPLIES_KEY, {});
+  const { data, error } = await supabase.from('replies').select('*').order('created_at', { ascending: true });
+  if (error) throw error;
+  const byDay = {};
+  for (const r of data) (byDay[r.day] ||= []).push(r);
+  return byDay;
+}
+
 export async function saveGift(day, giftData) {
   const clean = normalizeGift(day, giftData);
   const payload = {
