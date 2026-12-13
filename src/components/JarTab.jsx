@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadGiftMedia } from '../lib/supabase';
 import { VoicePlayer } from './VoicePlayer';
-import { Flower, JarScene, Keepsake, PAPERS } from './jar/art';
+import { Flower, Garden, PAPERS } from './jar/art';
 
 // A quiet page where he drops things for her. Stored as replies tagged
 // 'jar' or 'jar:<kind>', so no database change is needed.
@@ -9,8 +9,21 @@ export const JAR_TAG = 'jar';
 export const isJar = (r) => Boolean(r.reaction?.startsWith(JAR_TAG));
 export const jarKind = (r) => r.reaction?.split(':')[1] || 'note';
 
-const KINDS = [['note', 'a note'], ['voice', 'your voice'], ['photo', 'a photo'], ['doodle', 'a doodle'], ['flower', 'a flower']];
-const niceDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
+const KINDS = [['note', 'words', '✎'], ['voice', 'voice', '♪'], ['photo', 'photo', '▣'], ['doodle', 'doodle', '〰'], ['flower', 'flower', '✿']];
+const TITLES = { note: 'a note', voice: 'your voice', photo: 'a photo', doodle: 'a doodle', flower: 'a flower' };
+// Optional starting points, for when he does not know what to write.
+const IDEAS = [
+  'Something I noticed about you lately…',
+  'A moment with you I keep replaying…',
+  'You probably don’t know that I…',
+  'I was proud of you when…',
+  'You made my day easier by…',
+  'The thing only you do…',
+  'I felt really loved when…',
+  'What I never say enough…',
+];
+
+const niceDate = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 const today = () => Math.min(24, Math.max(1, new Date().getDate()));
 
 // Shrink camera photos before upload.
@@ -63,7 +76,7 @@ function DoodlePad({ canvasRef, onInk }) {
   );
 }
 
-function Composer({ kind, onClose, onDrop }) {
+function Composer({ kind, idea, onClose, onDrop }) {
   const [text, setText] = useState('');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
@@ -115,6 +128,7 @@ function Composer({ kind, onClose, onDrop }) {
     setError('');
     try {
       let message = text.trim() || 'a flower, just because';
+      if (idea) message = `${idea}\n${message}`;
       if (kind === 'voice') message = await uploadGiftMedia(today(), file, 'jar-voice');
       if (kind === 'photo') message = await uploadGiftMedia(today(), await shrink(file), 'jar-photo');
       if (kind === 'doodle') {
@@ -130,10 +144,10 @@ function Composer({ kind, onClose, onDrop }) {
   };
 
   return (
-    <div className="jp-veil" role="dialog" aria-label={KINDS.find((k) => k[0] === kind)[1]}>
+    <div className="jp-veil" role="dialog" aria-label={TITLES[kind]}>
       <div className="jp-card">
         <svg className="jp-corner" viewBox="-30 -30 90 90" aria-hidden="true"><Flower s={1.3} c="#f3a6b8" /><Flower x={30} y={4} s={0.8} c="#a993e0" /><Flower x={2} y={30} s={0.7} c="#ff9f6b" /></svg>
-        <h3>{KINDS.find((k) => k[0] === kind)[1]}</h3>
+        <h3>{idea || TITLES[kind]}</h3>
 
         {kind === 'note' && <textarea rows={6} autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Your note" />}
 
@@ -167,17 +181,53 @@ function Composer({ kind, onClose, onDrop }) {
         {error && <p role="alert">{error}</p>}
         <div className="jp-actions">
           <button type="button" className="jp-ghost" onClick={onClose}>not now</button>
-          <button type="button" className="jp-go" disabled={!ready || busy || recording} onClick={submit}>{busy ? 'folding…' : 'put it in'}</button>
+          <button type="button" className="jp-go" disabled={!ready || busy || recording} onClick={submit}>{busy ? 'planting…' : 'plant it'}</button>
         </div>
       </div>
     </div>
   );
 }
 
+// Group everything he dropped by the day he dropped it, oldest first.
+function byDay(notes) {
+  const map = new Map();
+  [...notes].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach((n) => {
+    const key = new Date(n.created_at).toDateString();
+    if (!map.has(key)) map.set(key, { key, label: niceDate(n.created_at), items: [] });
+    map.get(key).items.push(n);
+  });
+  return [...map.values()];
+}
+
+function Entry({ n, i }) {
+  const kind = jarKind(n);
+  if (kind === 'voice') return <div className="jp-sticky"><span>hear me say it</span><VoicePlayer src={n.message} /></div>;
+  if (kind === 'photo' || kind === 'doodle') {
+    return (
+      <figure className="jp-pol" style={{ rotate: `${i % 2 ? 3 : -3}deg` }}>
+        <img src={n.message} alt={kind === 'photo' ? 'A photo from him' : 'A doodle from him'} />
+      </figure>
+    );
+  }
+  const [first, ...rest] = n.message.split('\n');
+  const prompted = IDEAS.includes(first) && rest.length > 0;
+  return (
+    <div className="jp-words">
+      {kind === 'flower' && <svg viewBox="-24 -24 48 76" aria-hidden="true"><Flower s={1.2} c={['#e98ba0', '#a993e0', '#ff9f6b', '#7fb6e8'][i % 4]} stem /></svg>}
+      {prompted && <em>{first}</em>}
+      <p>{prompted ? rest.join('\n') : n.message}</p>
+    </div>
+  );
+}
+
 export function JarTab({ notes, onDrop, onRefresh, onClose }) {
   const [compose, setCompose] = useState(null);
-  const [open, setOpen] = useState(null);
-  const count = notes.filter((n) => new Date(n.created_at).toDateString() === new Date().toDateString()).length;
+  const [picked, setPicked] = useState(null);
+  const book = useRef(null);
+  const days = byDay(notes);
+  const found = days.findIndex((d) => d.key === picked);
+  const at = found < 0 ? days.length - 1 : found;
+  const day = days[at];
 
   // New things show up by themselves while the page is open.
   useEffect(() => {
@@ -187,46 +237,55 @@ export function JarTab({ notes, onDrop, onRefresh, onClose }) {
     return () => { clearInterval(id); document.body.style.overflow = ''; };
   }, []);
 
-  const kind = open && jarKind(open.n);
+  const pick = (key) => {
+    setPicked(key);
+    book.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
 
   return (
     <section className="jp">
-      <button type="button" className="jp-back" onClick={onClose}>← calendar</button>
-      <header>
-        <h2>drop something for me here</h2>
-        <p>{count === 0 ? 'nothing from today yet' : count === 1 ? 'one from today ♡' : `${count} from today ♡`}</p>
-      </header>
+      <div className="jp-scroll">
+        <button type="button" className="jp-back" onClick={onClose}>← calendar</button>
+        <header>
+          <h2>what you grew for me</h2>
+          <p>{days.length === 0 ? 'nothing planted yet' : days.length === 1 ? 'the first bloom ♡' : `${days.length} days, ${days.length} blooms`}</p>
+        </header>
+        <Garden days={days} kindOf={jarKind} selected={day?.key} onPick={pick} />
 
-      <JarScene items={notes} kindOf={jarKind} onOpen={(n, i) => setOpen({ n, i })} />
+        <article className="jp-book" ref={book} aria-live="polite">
+          <i className="jp-tape" />
+          {day ? (
+            <>
+              <div className="jp-date"><span>{day.label}</span><span>no. {at + 1}</span></div>
+              {day.items.map((n, i) => <Entry key={n.id} n={n} i={i} />)}
+              {days.length > 1 && (
+                <nav className="jp-flip" aria-label="Turn pages">
+                  <button type="button" disabled={at === 0} onClick={() => setPicked(days[at - 1].key)}>← earlier</button>
+                  <button type="button" disabled={at === days.length - 1} onClick={() => setPicked(days[at + 1].key)}>later →</button>
+                </nav>
+              )}
+            </>
+          ) : (
+            <div className="jp-words"><p>The first page is waiting.</p></div>
+          )}
+        </article>
 
-      <div className="jp-tray">
-        {KINDS.map(([k, label], i) => (
-          <button key={k} type="button" onClick={() => setCompose(k)}>
-            <svg viewBox="-28 -28 56 56" aria-hidden="true"><g transform={k === 'flower' ? 'translate(0 -6) scale(.85)' : ''}><Keepsake kind={k} i={i + 1} /></g></svg>
-            <span>{label}</span>
-          </button>
+        <h3 className="jp-head">not sure what to write?</h3>
+        <p className="jp-sub">pick a page</p>
+        <ul className="jp-ideas">
+          {IDEAS.map((idea) => (
+            <li key={idea}><button type="button" onClick={() => setCompose({ kind: 'note', idea })}>{idea}</button></li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="jp-tray" role="group" aria-label="Plant something">
+        {KINDS.map(([k, label, icon]) => (
+          <button key={k} type="button" onClick={() => setCompose({ kind: k })}><b aria-hidden="true">{icon}</b>{label}</button>
         ))}
       </div>
 
-      {compose && <Composer kind={compose} onClose={() => setCompose(null)} onDrop={onDrop} />}
-
-      {open && (
-        <div className="jp-veil" role="dialog" aria-label="Opened" onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
-          <div className="jp-card" style={{ background: kind === 'note' ? PAPERS[open.i % PAPERS.length] : undefined }}>
-            <small>{niceDate(open.n.created_at)}</small>
-            {kind === 'note' && <p className="jp-words">{open.n.message}</p>}
-            {kind === 'voice' && <VoicePlayer src={open.n.message} />}
-            {(kind === 'photo' || kind === 'doodle') && <img src={open.n.message} alt={kind === 'photo' ? 'A photo from him' : 'A doodle from him'} />}
-            {kind === 'flower' && (
-              <>
-                <svg viewBox="-40 -40 80 100" className="jp-bigflower" aria-hidden="true"><Flower s={2} c={['#e98ba0', '#a993e0', '#ff9f6b', '#7fb6e8'][open.i % 4]} stem /></svg>
-                <p className="jp-words">{open.n.message}</p>
-              </>
-            )}
-            <div className="jp-actions"><button type="button" className="jp-go" onClick={() => setOpen(null)}>keep it safe</button></div>
-          </div>
-        </div>
-      )}
+      {compose && <Composer {...compose} onClose={() => setCompose(null)} onDrop={async (...args) => { await onDrop(...args); setPicked(null); }} />}
     </section>
   );
 }
