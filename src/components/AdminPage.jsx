@@ -644,7 +644,7 @@ export function AdminPage({
                     <p className="arc-body">
                       {r.reaction && <span className="arc-emoji">{r.reaction}</span>}
                       {/^jar:(photo|doodle)$/.test(r.reaction) ? <img src={r.message} alt="From him" style={{ maxWidth: 220, display: 'block' }} />
-                        : r.reaction === 'jar:voice' ? <audio src={r.message} controls preload="metadata" />
+                        : r.reaction.startsWith('jar:voice') ? <audio src={r.message} controls preload="metadata" />
                           : r.message}
                     </p>
                   </article>

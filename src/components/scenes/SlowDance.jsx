@@ -3,7 +3,7 @@ import { ease, glow, oval, rng } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { soundEngine } from '../../lib/sound';
 import { useCanvasScene } from './useCanvasScene';
-import { BLACK, HER, HIS, JEANS, JEANS_DARK, PINK, PINK_DARK, box, herHead, hisHead, limb, useLines } from './people';
+import { HER, HIS, HOOD_HER, HOOD_HIS, JOGGERS_HER, JOGGERS_HIS, box, herHead, hisHead, hoodie, limb, useLines } from './people';
 
 const LINES = [
   'Dance with me? Drag side to side.',
@@ -11,40 +11,24 @@ const LINES = [
   'Closer…',
   'I never want this song to end.',
 ];
-// A small original waltz.
-const TUNE = [261.6, 329.6, 392, 329.6, 440, 392, 349.2, 440, 523.3, 392, 329.6, 293.7, 261.6, 329.6, 392, 523.3];
+// Fairytale of New York (official video). An audio file uploaded for the day plays instead.
+const SONG_ID = 'j9jbdgZidu8';
 
-function useWaltz() {
-  const ac = useRef(null), timer = useRef(null);
-  useEffect(() => () => { clearInterval(timer.current); ac.current?.close(); soundEngine.duck(false); }, []);
-  return () => {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (ac.current || !AC) return;
-    ac.current = new AC();
-    soundEngine.duck(true);
-    let i = 0;
-    const note = (f, len, vol) => {
-      const c = ac.current, o = c.createOscillator(), a = c.createGain();
-      o.type = 'sine'; o.frequency.value = f; o.connect(a); a.connect(c.destination);
-      a.gain.setValueAtTime(0, c.currentTime); a.gain.linearRampToValueAtTime(vol, c.currentTime + 0.08); a.gain.exponentialRampToValueAtTime(0.001, c.currentTime + len);
-      o.start(); o.stop(c.currentTime + len);
-    };
-    const beat = () => { note(TUNE[i % TUNE.length], 1.5, 0.09); if (i % 3 === 0) note(TUNE[i % TUNE.length] / 2, 2.2, 0.07); i += 1; };
-    beat(); timer.current = setInterval(beat, 600);
-  };
+// Joggers and fluffy socks.
+function leg(g, x, top, bottom, width, color) {
+  limb(g, [[x, top], [x, (top + bottom) / 2], [x, bottom - 16]], width, color);
+  box(g, x - width / 2 + 3, bottom - 26, width - 6, 34, 12, '#f6eee4');
+  oval(g, x, bottom + 10, 27, 15, '#f6eee4');
 }
 
-function leg(g, x, top, bottom, width) {
-  limb(g, [[x, top], [x, (top + bottom) / 2], [x, bottom]], width, JEANS);
-  limb(g, [[x, (top + bottom) / 2], [x, bottom - 40], [x, bottom]], width - 8, JEANS_DARK);
-  oval(g, x, bottom + 14, 26, 13, '#f3ece2');
-}
-
-export function SlowDance({ text, sign }) {
+export function SlowDance({ text, sign, audio }) {
   const lines = useLines(text, LINES);
   const [step, setStep] = useState(0);
   const S = useRef({ amount: 0, last: null, lean: 0, target: 0 });
-  const play = useWaltz();
+  const [playing, setPlaying] = useState(false);
+  const song = useRef(null);
+  const play = () => { setPlaying(true); song.current?.play().catch(() => {}); soundEngine.duck(true); };
+  useEffect(() => () => soundEngine.duck(false), []);
 
   const ref = useCanvasScene(({ ctx: g, w, h }) => {
     const u = Math.min(w / 390, h / 740), cx = w / 2, floor = h * 0.77;
@@ -76,23 +60,21 @@ export function SlowDance({ text, sign }) {
         g.save(); g.translate(cx + s.lean * 34 * u, floor - 8 * u); g.rotate(sway); g.scale(k, k);
         const hx = -gap / k, sx = gap / k, hy = -505, sy = -462;
         // him
-        leg(g, hx - 28, hy + 250, -18, 46); leg(g, hx + 28, hy + 250, -18, 46);
+        leg(g, hx - 28, hy + 250, -18, 50, JOGGERS_HIS); leg(g, hx + 28, hy + 250, -18, 50, JOGGERS_HIS);
         box(g, hx - 20, hy + 38, 40, 36, 10, HIS.skin);
-        box(g, hx - 78, hy + 62, 156, 205, [58, 58, 16, 16], PINK);
-        g.strokeStyle = PINK_DARK; g.lineWidth = 2; g.beginPath(); g.moveTo(hx, hy + 92); g.lineTo(hx, hy + 262); g.stroke();
+        hoodie(g, hx, hy + 62, 164, 212, HOOD_HIS);
         // her
-        leg(g, sx - 24, sy + 212, -18, 40); leg(g, sx + 24, sy + 212, -18, 40);
+        leg(g, sx - 24, sy + 212, -18, 44, JOGGERS_HER); leg(g, sx + 24, sy + 212, -18, 44, JOGGERS_HER);
         box(g, sx - 15, sy + 40, 30, 36, 10, HER.skin);
-        g.beginPath(); g.moveTo(sx - 34, sy + 66); g.bezierCurveTo(sx - 74, sy + 74, sx - 64, sy + 140, sx - 46, sy + 165); g.lineTo(sx - 58, sy + 232); g.lineTo(sx + 58, sy + 232); g.lineTo(sx + 46, sy + 165); g.bezierCurveTo(sx + 64, sy + 140, sx + 74, sy + 74, sx + 34, sy + 66); g.closePath(); g.fillStyle = BLACK; g.fill();
-        g.beginPath(); g.moveTo(sx - 25, sy + 66); g.quadraticCurveTo(sx, sy + 140, sx + 25, sy + 66); g.closePath(); g.fillStyle = HER.skin; g.fill();
+        hoodie(g, sx, sy + 62, 140, 180, HOOD_HER);
         // outer hands held between them
         const mx = (hx + sx) / 2, my = sy + 128;
-        limb(g, [[hx - 66, hy + 90], [hx - 96, my + 70], [mx - 8, my]], 30, PINK);
-        limb(g, [[sx + 52, sy + 90], [sx + 82, my + 70], [mx + 8, my]], 25, BLACK);
+        limb(g, [[hx - 66, hy + 90], [hx - 96, my + 70], [mx - 8, my]], 34, HOOD_HIS[1]);
+        limb(g, [[sx + 52, sy + 90], [sx + 82, my + 70], [mx + 8, my]], 30, HOOD_HER[1]);
         oval(g, mx - 8, my, 14, 13, HIS.skin); oval(g, mx + 8, my + 2, 13, 12, HER.skin);
         // his arm around her waist, her hand on his shoulder
-        limb(g, [[hx + 62, hy + 96], [mx + 10, sy + 220], [sx + 34, sy + 190]], 30, PINK); oval(g, sx + 36, sy + 190, 15, 13, HIS.skin);
-        limb(g, [[sx - 52, sy + 92], [mx + 10, sy + 108], [hx + 50, hy + 92]], 24, BLACK); oval(g, hx + 48, hy + 90, 12, 11, HER.skin);
+        limb(g, [[hx + 62, hy + 96], [mx + 10, sy + 220], [sx + 34, sy + 190]], 34, HOOD_HIS[1]); oval(g, sx + 36, sy + 190, 15, 13, HIS.skin);
+        limb(g, [[sx - 52, sy + 92], [mx + 10, sy + 108], [hx + 50, hy + 92]], 28, HOOD_HER[1]); oval(g, hx + 48, hy + 90, 12, 11, HER.skin);
         g.save(); g.translate(hx, hy); g.rotate(0.04 + 0.2 * p); hisHead(g, p > 0.6, t); g.restore();
         g.save(); g.translate(sx, sy); g.rotate(-0.04 - 0.24 * p); herHead(g, p > 0.3, t); g.restore();
         g.restore();
@@ -106,6 +88,13 @@ export function SlowDance({ text, sign }) {
       <div className="sc-frame rl-frame">
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Slow dance. Drag side to side." />
       </div>
+      {audio && <audio ref={song} src={audio} loop preload="auto" />}
+      {playing && !audio && (
+        <iframe
+          className="fx-song" title="Fairytale of New York" allow="autoplay; encrypted-media"
+          src={`https://www.youtube-nocookie.com/embed/${SONG_ID}?autoplay=1&playsinline=1&rel=0`}
+        />
+      )}
       <div className="cn-note" key={step}>
         <div className="cn-note-text">{lines[step]}</div>
         {step === 3 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ease, glow, oval, rng } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { useCanvasScene } from './useCanvasScene';
-import { HIS, PINK, BLACK, box, herHead, hisHead, limb, useLines } from './people';
+import { HIS, HOOD_HER, HOOD_HIS, box, herHead, hisHead, hoodie, limb, useLines } from './people';
 
 const LINES = [
   'Chef, first the sauce. Rub it on.',
@@ -94,9 +94,9 @@ export function PizzaNight({ text, sign }) {
         g.restore();
         if (s.step === 3) { box(g, cx - 158 * u, cy - 158 * u, 316 * u, 316 * u, 24 * u, 'rgba(255,150,60,.12)'); if (k > 4.2) go(4); }
         if (bite) {
-          [[-1, hisHead, PINK], [1, herHead, BLACK]].forEach(([d, head, shirt]) => {
+          [[-1, hisHead, HOOD_HIS], [1, herHead, HOOD_HER]].forEach(([d, head, shirt]) => {
             const x = cx + d * 100 * u, y = h * 0.66 + (1 - ease(k)) * 200 * u + Math.sin(t * 2 + d) * 3;
-            box(g, x - 62 * u, y + 40 * u, 124 * u, h, 44 * u, shirt);
+            g.save(); g.translate(x, y + 40 * u); g.scale(u, u); hoodie(g, 0, 0, 140, 320, shirt); g.restore();
             g.save(); g.translate(x, y); g.rotate(-d * 0.1); g.scale(0.95 * u, 0.95 * u); head(g, true, t); g.restore();
           });
           for (let i = 0; i < 12; i++) { const q = (t * 0.25 + i / 12) % 1; g.save(); g.globalAlpha = 1 - q; heart(g, cx + Math.sin(i * 2.4 + t) * 70 * u, h * 0.62 - q * 300 * u, (7 + (i % 3) * 3) * u, i % 2 ? '#ff7f9c' : '#ffc0cf'); g.restore(); }
@@ -105,7 +105,7 @@ export function PizzaNight({ text, sign }) {
           oval(g, b.x, b.y + 5 * u, 33 * u, 30 * u, 'rgba(30,12,5,.3)'); oval(g, b.x, b.y, 32 * u, 30 * u, '#f6ead8'); oval(g, b.x, b.y, 25 * u, 23 * u, '#e6d2b8');
           [[-8, -4, 0.3], [8, -2, 2], [0, 9, 4]].forEach(([dx, dy, a]) => topping(g, b.k, b.x + dx * u, b.y + dy * u, u * 0.8, a));
         });
-        if (s.drag && !s.drag.paint) { topping(g, s.drag.k, s.drag.x, s.drag.y, u * 1.6, 0); limb(g, [[s.drag.x + 90 * u, h], [s.drag.x + 50 * u, s.drag.y + 110 * u], [s.drag.x + 14 * u, s.drag.y + 26 * u]], 34 * u, PINK); oval(g, s.drag.x + 12 * u, s.drag.y + 22 * u, 17 * u, 15 * u, HIS.skin); }
+        if (s.drag && !s.drag.paint) { topping(g, s.drag.k, s.drag.x, s.drag.y, u * 1.6, 0); limb(g, [[s.drag.x + 90 * u, h], [s.drag.x + 50 * u, s.drag.y + 110 * u], [s.drag.x + 14 * u, s.drag.y + 26 * u]], 34 * u, HOOD_HIS[0]); oval(g, s.drag.x + 12 * u, s.drag.y + 22 * u, 17 * u, 15 * u, HIS.skin); }
       },
     };
   }, []);

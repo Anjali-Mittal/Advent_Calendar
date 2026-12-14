@@ -256,7 +256,13 @@ export function CalendarView({
       </div>
 
       {activeGift && FULLSCREEN_TYPES.includes(activeGift.type) ? (
-        <SceneTakeover day={activeDay} gift={activeGift} onClose={() => setActiveDay(null)} />
+        <SceneTakeover
+          day={activeDay}
+          gift={activeGift}
+          onClose={() => setActiveDay(null)}
+          voice={[...jarNotes].filter(n => n.reaction === 'jar:voice:tuck').sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).pop()?.message}
+          onVoice={url => dropNote(url, 'jar:voice:tuck')}
+        />
       ) : activeGift && (activeDay === BDAY || activeGift.type === 'birthday' ? (
         <Day21Takeover
           day={activeDay}

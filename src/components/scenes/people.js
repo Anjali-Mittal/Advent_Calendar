@@ -51,3 +51,18 @@ export function useLines(text, defaults) {
   const custom = (text || '').split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
   return defaults.map((l, i) => custom[i] || l);
 }
+
+// Stay-in clothes: her lilac hoodie, his sage one.
+export const HOOD_HER = ['#b9a0d6', '#9a7fbd'], HOOD_HIS = ['#8fa98a', '#728c6e'], JOGGERS_HER = '#8b8894', JOGGERS_HIS = '#45454f';
+
+// Oversized hoodie, neck at (x, y).
+export function hoodie(g, x, y, width, height, [main, shade]) {
+  const half = width / 2;
+  oval(g, x, y + 10, half * 0.58, 26, shade);
+  box(g, x - half, y, width, height, [52, 52, 24, 24], main);
+  box(g, x - half + 5, y + height - 20, width - 10, 20, 10, shade);
+  g.beginPath(); g.moveTo(x - 34, y); g.quadraticCurveTo(x, y + 44, x + 34, y); g.strokeStyle = shade; g.lineWidth = 11; g.lineCap = 'round'; g.stroke();
+  g.strokeStyle = '#fff6ea'; g.lineWidth = 3;
+  [-11, 11].forEach((d) => { g.beginPath(); g.moveTo(x + d, y + 22); g.lineTo(x + d * 1.2, y + 66); g.stroke(); oval(g, x + d * 1.2, y + 69, 3.5, 5, '#fff6ea'); });
+  g.beginPath(); g.moveTo(x - half * 0.56, y + height - 22); g.lineTo(x - half * 0.38, y + height - 74); g.lineTo(x + half * 0.38, y + height - 74); g.lineTo(x + half * 0.56, y + height - 22); g.strokeStyle = shade; g.lineWidth = 4; g.stroke();
+}
