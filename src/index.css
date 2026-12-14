@@ -2168,6 +2168,7 @@ button.sc-frame{cursor:pointer}
 .fx-wish textarea{width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:10px 14px;font:500 1.35rem 'Caveat',cursive;background:#fff8ea;color:#3b2a3f;resize:none}
 .fx-wish button{border:0;border-radius:30px;padding:10px 26px;background:#ffe27a;color:#3b2a3f;font:italic 600 15px 'Playfair Display',Georgia,serif;cursor:pointer}
 .fx-wish button:disabled{opacity:.6}
+.fx-wish.fx-wish-low{bottom:max(22px,env(safe-area-inset-bottom))}
 .fx-wish p{margin:0;color:#ffd0d6;font-size:.9rem}
 .fx-score{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:18px;align-items:center;padding:8px 20px;border-radius:30px;background:#fff8ea;color:#3b2a3f;font:500 1.25rem 'Caveat',cursive;white-space:nowrap;pointer-events:none}
 .fx-score b{font:700 1.3rem 'Playfair Display',Georgia,serif}
