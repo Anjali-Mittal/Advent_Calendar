@@ -4,7 +4,8 @@ import { uploadGiftMedia } from '../../lib/supabase';
 import { ease, glow, oval, rng } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { useCanvasScene } from './useCanvasScene';
-import { HIS, HOOD_HIS, box, herHead, hisHead, hoodie, limb, useLines } from './people';
+import { EndNotes } from './EndNotes';
+import { HIS, HOOD_HIS, box, herHead, hisHead, hoodie, limb } from './people';
 
 const LINES = [
   'I’m sleepy. Pull my blanket up?',
@@ -78,7 +79,7 @@ function Recorder({ day, onVoice }) {
 export function TuckIn({ text, sign, day, voice, onVoice }) {
   const spoken = useRef(null);
   const hear = () => { const a = spoken.current; if (!a) return; a.currentTime = 0; soundEngine.duck(true); a.play().catch(() => soundEngine.duck(false)); };
-  const lines = useLines(text, LINES);
+  const lines = LINES;
   const [step, setStep] = useState(0);
   const S = useRef({ step: 0, since: null, pull: 0, hold: false });
   const go = (n) => { S.current.step = n; S.current.since = null; setStep(n); };
@@ -161,10 +162,9 @@ export function TuckIn({ text, sign, day, voice, onVoice }) {
           {onVoice && <Recorder day={day} onVoice={onVoice} />}
         </div>
       )}
-      <div className="cn-note" key={step}>
-        <div className="cn-note-text">{lines[step]}</div>
-        {step === 3 && <div className="cn-final-sign fx-sign">— {sign || 'me'}</div>}
-      </div>
+      {step === 3
+        ? <EndNotes text={text} fallback={lines[3]} sign={sign || 'me'} />
+        : <div className="cn-note" key={step}><div className="cn-note-text">{lines[step]}</div></div>}
     </div>
   );
 }

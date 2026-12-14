@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { ease, oval } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { useCanvasScene } from './useCanvasScene';
-import { box, limb, useLines } from './people';
+import { EndNotes } from './EndNotes';
+import { box, limb } from './people';
 import { bundled, night, pine, snowfall } from './winter';
 
 const LINES = [
@@ -14,7 +15,7 @@ const BALLS = ['base', 'middle', 'head'];
 const EXTRAS = ['eyes', 'nose', 'buttons', 'arms', 'scarf', 'hat'];
 
 export function Snowman({ text, sign }) {
-  const lines = useLines(text, LINES);
+  const lines = LINES;
   const [step, setStep] = useState(0);
   const S = useRef({ on: {}, drag: null, done: null });
 
@@ -81,10 +82,9 @@ export function Snowman({ text, sign }) {
       <div className="sc-frame rl-frame">
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Build a snowman" />
       </div>
-      <div className="cn-note" key={step}>
-        <div className="cn-note-text">{lines[step]}</div>
-        {step === 2 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}
-      </div>
+      {step === 2
+        ? <EndNotes text={text} fallback={lines[2]} sign={sign || 'us'} />
+        : <div className="cn-note" key={step}><div className="cn-note-text">{lines[step]}</div></div>}
     </div>
   );
 }

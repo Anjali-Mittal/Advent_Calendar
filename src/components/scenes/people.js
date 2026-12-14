@@ -46,11 +46,6 @@ export function hisHead(g, happy, t) {
   g.beginPath(); g.moveTo(-52, 2); g.bezierCurveTo(-66, -70, -20, -82, 10, -72); g.bezierCurveTo(52, -78, 66, -36, 51, 2); g.bezierCurveTo(46, -26, 36, -38, 24, -40); g.bezierCurveTo(0, -24, -30, -34, -42, -28); g.closePath(); g.fillStyle = HIS.hair; g.fill();
 }
 
-// Notes typed in Admin (split by ---) replace the default lines one by one.
-export function useLines(text, defaults) {
-  const custom = (text || '').split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
-  return defaults.map((l, i) => custom[i] || l);
-}
 
 // Stay-in clothes: her lilac hoodie, his sage one.
 export const HOOD_HER = ['#b9a0d6', '#9a7fbd'], HOOD_HIS = ['#8fa98a', '#728c6e'], JOGGERS_HER = '#8b8894', JOGGERS_HIS = '#45454f';

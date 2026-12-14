@@ -2171,3 +2171,8 @@ button.sc-frame{cursor:pointer}
 .fx-wish p{margin:0;color:#ffd0d6;font-size:.9rem}
 .fx-score{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:18px;align-items:center;padding:8px 20px;border-radius:30px;background:#fff8ea;color:#3b2a3f;font:500 1.25rem 'Caveat',cursive;white-space:nowrap;pointer-events:none}
 .fx-score b{font:700 1.3rem 'Playfair Display',Georgia,serif}
+.sc-full button.cn-note.fx-end{z-index:6;pointer-events:auto;border:0;text-align:left;cursor:pointer;max-height:34vh;overflow:auto;color:inherit}
+button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
+.fx-end>span{display:block;white-space:pre-wrap}
+.fx-end .cn-note-head{text-align:right}
+.fx-result{position:fixed;left:50%;transform:translateX(-50%);top:max(70px,env(safe-area-inset-top));z-index:6;background:#fff8ea;color:#3b2a3f;border-radius:30px;padding:8px 20px;font:700 1rem 'Playfair Display',Georgia,serif;white-space:nowrap}

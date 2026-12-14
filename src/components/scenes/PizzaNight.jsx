@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { ease, glow, oval, rng } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { useCanvasScene } from './useCanvasScene';
-import { HIS, HOOD_HER, HOOD_HIS, box, herHead, hisHead, hoodie, limb, useLines } from './people';
+import { EndNotes } from './EndNotes';
+import { HIS, HOOD_HER, HOOD_HIS, box, herHead, hisHead, hoodie, limb } from './people';
 
 const LINES = [
   'Make our pizza. Tap or drag.',
@@ -29,7 +30,7 @@ function scatter(reach) {
 }
 
 export function PizzaNight({ text, sign }) {
-  const lines = useLines(text, LINES);
+  const lines = LINES;
   const [step, setStep] = useState(0);
   const [added, setAdded] = useState(false);
   const S = useRef({ step: 0, since: null, sauce: [], cheese: [], tops: [], drag: null });
@@ -145,10 +146,9 @@ export function PizzaNight({ text, sign }) {
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Make a pizza together" />
       </div>
       {step === 0 && added && <button type="button" className="fx-btn" onClick={() => go(1)}>bake it</button>}
-      <div className="cn-note" key={step}>
-        <div className="cn-note-text">{lines[step]}</div>
-        {step === 2 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}
-      </div>
+      {step === 2
+        ? <EndNotes text={text} fallback={lines[2]} sign={sign || 'us'} />
+        : <div className="cn-note" key={step}><div className="cn-note-text">{lines[step]}</div></div>}
       {step === 2 && <button type="button" className="fx-btn" onClick={restart}>make another</button>}
     </div>
   );

@@ -375,6 +375,7 @@ export function AdminPage({
                     value={draft.text || ''}
                     onChange={v => setDraft(d => ({ ...d, text: v }))}
                     withMessage={draft.type === 'stars'}
+                    max={draft.type === 'fog' ? 1 : 8}
                     times={draft.type === 'flowers' ? draft.noteTimes : undefined}
                     onTimes={draft.type === 'flowers' ? (v => setDraft(d => ({ ...d, noteTimes: v }))) : undefined}
                     noteLabel={draft.type === 'stars' ? 'Star note' : 'Note'}

@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { ease, oval } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { useCanvasScene } from './useCanvasScene';
-import { HIS, HOOD_HIS, box, useLines } from './people';
+import { EndNotes } from './EndNotes';
+import { HIS, HOOD_HIS, box } from './people';
 import { bundled, night, pine, snowfall } from './winter';
 
 const LINES = [
@@ -24,7 +25,7 @@ function saveBest(v) {
 const fresh = () => ({ state: 'ready', you: 0, me: 0, px: null, touch: false, balls: [], incoming: [], splats: [], hitAt: -9, youHitAt: -9, next: 0, start: 0, end: 0, t: 0 });
 
 export function Snowball({ text, sign }) {
-  const lines = useLines(text, LINES);
+  const lines = LINES;
   const [hud, setHud] = useState({ state: 'ready', you: 0, me: 0, secs: 0 });
   const [best, setBest] = useState(readBest);
   const S = useRef(fresh());
@@ -136,12 +137,12 @@ export function Snowball({ text, sign }) {
       </div>
       {state === 'play' && <div className="fx-score" role="status"><span>you <b>{you}</b></span><span>first to {GOAL}</span><span>me <b>{me}</b></span></div>}
       {state !== 'play' && <button type="button" className="fx-btn" onClick={begin}>{over ? 'rematch' : 'start'}</button>}
-      {state !== 'play' && (
-        <div className="cn-note" key={state}>
-          <div className="cn-note-text">{lines[state === 'won' ? 1 : state === 'lost' ? 2 : 0]}</div>
-          {over && <div className="cn-note-head" style={{ textAlign: 'right' }}>{you} – {me} · {secs}s{best ? ` · best ${best}s` : ''}</div>}
-          {over && <div className="cn-final-sign fx-sign">— {sign || 'me'}</div>}
-        </div>
+      {state === 'ready' && <div className="cn-note"><div className="cn-note-text">{lines[0]}</div></div>}
+      {over && (
+        <>
+          <div className="fx-result">{you} – {me} · {secs}s{best ? ` · best ${best}s` : ''}</div>
+          <EndNotes text={text} fallback={lines[state === 'won' ? 1 : 2]} sign={sign || 'me'} />
+        </>
       )}
     </div>
   );

@@ -115,11 +115,13 @@ export function FirstDate({ text, sign }) {
   const [step, setStep] = useState(0);
   const live = useRef({ step: 0, since: null });
   const custom = (text || '').split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
-  const lines = LINES.map((l, i) => custom[i] || l);
+  const lines = Array.from({ length: Math.max(LINES.length, custom.length) }, (_, i) => custom[i] || LINES[i]);
+  const total = useRef(lines.length);
+  total.current = lines.length;
 
   const next = () => {
     const s = live.current;
-    s.step = (s.step + 1) % LINES.length; s.since = null;
+    s.step = (s.step + 1) % total.current; s.since = null;
     setStep(s.step);
   };
 
@@ -130,7 +132,7 @@ export function FirstDate({ text, sign }) {
       frame(t) {
         const s = live.current;
         if (s.since === null) s.since = t;
-        const k = t - s.since, at = s.step;
+        const k = s.step >= LINES.length ? 9 : t - s.since, at = Math.min(s.step, LINES.length - 1);
         cafe(g, w, h, u, t);
         const cx = w / 2, faceY = h * 0.385, sc = 0.82 * u, gap = 92 * u;
         const lean = at >= 3 ? ease(at === 3 ? k / 1.4 : 1) : 0;
@@ -197,7 +199,7 @@ export function FirstDate({ text, sign }) {
       </div>
       <div className="cn-note" key={step}>
         <div className="cn-note-text">{lines[step]}</div>
-        {step === LINES.length - 1
+        {step === lines.length - 1
           ? <div className="cn-final-sign" style={{ textAlign: 'right', color: '#2b5441', textShadow: 'none' }}>— {sign || 'us'}</div>
           : <div className="cn-note-head" style={{ textAlign: 'right' }}>tap ›</div>}
       </div>

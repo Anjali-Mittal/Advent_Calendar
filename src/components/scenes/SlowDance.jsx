@@ -3,7 +3,8 @@ import { ease, glow, oval, rng } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { soundEngine } from '../../lib/sound';
 import { useCanvasScene } from './useCanvasScene';
-import { HER, HIS, HOOD_HER, HOOD_HIS, JOGGERS_HER, JOGGERS_HIS, box, herHead, hisHead, hoodie, limb, useLines } from './people';
+import { EndNotes } from './EndNotes';
+import { HER, HIS, HOOD_HER, HOOD_HIS, JOGGERS_HER, JOGGERS_HIS, box, herHead, hisHead, hoodie, limb } from './people';
 
 const LINES = [
   'Dance with me? Drag side to side.',
@@ -61,7 +62,7 @@ function leg(g, x, top, bottom, width, color) {
 }
 
 export function SlowDance({ text, sign, audio }) {
-  const lines = useLines(text, LINES);
+  const lines = LINES;
   const [step, setStep] = useState(0);
   const S = useRef({ amount: 0, last: null, lean: 0, target: 0 });
   const song = useRef(null);
@@ -132,10 +133,9 @@ export function SlowDance({ text, sign, audio }) {
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Slow dance. Drag side to side." />
       </div>
       {audio && <audio ref={song} src={audio} loop preload="auto" />}
-      <div className="cn-note" key={step}>
-        <div className="cn-note-text">{lines[step]}</div>
-        {step === 3 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}
-      </div>
+      {step === 3
+        ? <EndNotes text={text} fallback={lines[3]} sign={sign || 'us'} />
+        : <div className="cn-note" key={step}><div className="cn-note-text">{lines[step]}</div></div>}
     </div>
   );
 }
