@@ -3,10 +3,10 @@ import { ease, glow, oval } from '../birthday/draw';
 import { heart } from '../birthday/extras';
 import { useCanvasScene } from './useCanvasScene';
 import { useNotes } from './common';
+import { TREE_LINES } from './treeLines';
 import { HIS, box, limb } from './people';
 import { standing } from './figures';
 
-const INTRO = 'Decorate our tree. Every bauble holds something.';
 const MEMORIES = [
   '15 April. It didn’t even feel like a date.',
   'How you laugh when you can’t stop.',
@@ -16,16 +16,16 @@ const MEMORIES = [
   'Every ordinary day with you.',
 ];
 const STAR = 'Now tap the star. I’ll lift you.';
-const END = 'Our tree. Our year. I love you.';
 const COLORS = ['#e0566a', '#f2b53c', '#6fb4d9', '#b58adf', '#8fc77a', '#f08a4b', '#ff9fb4', '#4fc3a8'];
 // Hanging places on the tree, measured from its foot.
 const HOOKS = [[-62, -74], [52, -96], [-24, -134], [38, -176], [-28, -212], [10, -256], [6, -64], [-2, -174]];
 
-export function MemoryTree({ text, sign }) {
+export function MemoryTree({ text, sign, config }) {
+  const [intro, end] = TREE_LINES.map(([key, , fallback]) => config?.[key]?.trim() || fallback);
   const notes = useNotes(text);
   // One bauble for each memory, six at least.
   const count = Math.max(MEMORIES.length, notes.length);
-  const lines = [INTRO, ...Array.from({ length: count }, (_, i) => notes[i] || MEMORIES[i]), STAR, END];
+  const lines = [intro, ...Array.from({ length: count }, (_, i) => notes[i] || MEMORIES[i]), STAR, end];
   const STAR_AT = count + 1, END_AT = count + 2;
   const [line, setLine] = useState(0);
   const S = useRef({ hung: [], drag: null, lit: null });

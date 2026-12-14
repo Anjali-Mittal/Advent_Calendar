@@ -31,6 +31,7 @@ import {
 import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
 import { BDAY_LINES } from './birthday/lines';
+import { TREE_LINES } from './scenes/treeLines';
 
 const GIFT_TYPES = [
   { value: 'letter', label: 'Love Note (handwritten typing)' },
@@ -391,7 +392,7 @@ export function AdminPage({
                 )}
               </div>
 
-              {draft.type === 'birthday' && BDAY_LINES.map(([key, label, def]) => (
+              {(draft.type === 'birthday' ? BDAY_LINES : draft.type === 'tree' ? TREE_LINES : []).map(([key, label, def]) => (
                 <div className="admin-field" key={key}>
                   <label>{label}</label>
                   <input
