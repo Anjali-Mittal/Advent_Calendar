@@ -262,6 +262,7 @@ export function CalendarView({
           onClose={() => setActiveDay(null)}
           voice={[...jarNotes].filter(n => n.reaction === 'jar:voice:tuck').sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).pop()?.message}
           onVoice={url => dropNote(url, 'jar:voice:tuck')}
+          onWish={wishText => dropNote(wishText, 'jar')}
         />
       ) : activeGift && (activeDay === BDAY || activeGift.type === 'birthday' ? (
         <Day21Takeover
