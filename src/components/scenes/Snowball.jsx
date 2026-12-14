@@ -6,12 +6,13 @@ import { HIS, HOOD_HIS, box, useLines } from './people';
 import { bundled, night, pine, snowfall } from './winter';
 
 const LINES = [
-  'Snowball fight! Swipe up to throw. Slide sideways to dodge.',
+  'Snowball fight! Tap me to throw. Drag yourself to dodge.',
   'You win. Come warm my hands?',
   'I win! You owe me a hot chocolate.',
 ];
-const GOAL = 7;
+const GOAL = 5;
 const BEST_KEY = 'snowball-best-seconds';
+const FLIGHT = 0.45;
 
 function readBest() {
   try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; }
@@ -20,7 +21,7 @@ function saveBest(v) {
   try { localStorage.setItem(BEST_KEY, String(v)); } catch { /* private window */ }
 }
 
-const fresh = () => ({ state: 'ready', you: 0, me: 0, px: null, touch: null, balls: [], incoming: [], splats: [], hitAt: -9, youHitAt: -9, next: 0, start: 0, end: 0, t: 0 });
+const fresh = () => ({ state: 'ready', you: 0, me: 0, px: null, touch: false, balls: [], incoming: [], splats: [], hitAt: -9, youHitAt: -9, next: 0, start: 0, end: 0, t: 0 });
 
 export function Snowball({ text, sign }) {
   const lines = useLines(text, LINES);
@@ -38,7 +39,7 @@ export function Snowball({ text, sign }) {
     const u = Math.min(w / 390, h / 740), cx = w / 2;
     const herY = h * 0.34, line = h * 0.45, mine = h * 0.7;
     // She gets quicker as you score.
-    const herX = (t) => { const k = 1 + S.current.you * 0.12; return cx + Math.sin(t * 1.1 * k) * 95 * u + Math.sin(t * 2.3 * k) * 30 * u; };
+    const herX = (t) => { const k = 0.8 + S.current.you * 0.06; return cx + Math.sin(t * 1.1 * k) * 95 * u + Math.sin(t * 2.3 * k) * 30 * u; };
     const clampX = (x) => Math.max(45 * u, Math.min(w - 45 * u, x));
     const finish = (s, state) => {
       s.state = state; s.end = s.t; s.incoming = [];
@@ -47,27 +48,19 @@ export function Snowball({ text, sign }) {
       sync(secs);
     };
     return {
+      // Tap up top to throw; drag down below to dodge.
       down(x, y) {
         const s = S.current;
-        if (s.state === 'play') s.touch = { x, y, lx: x, ly: y, px: s.px ?? cx };
-      },
-      move(x, y) {
-        const s = S.current, q = s.touch;
-        if (!q) return;
-        q.lx = x; q.ly = y;
-        // Mostly sideways means dodging.
-        if (Math.abs(x - q.x) > Math.abs(y - q.y)) s.px = clampX(q.px + (x - q.x) * 1.3);
-      },
-      up() {
-        const s = S.current, q = s.touch;
-        s.touch = null;
-        if (!q || s.state !== 'play') return;
-        const dy = q.ly - q.y, dx = q.lx - q.x;
-        if (dy > -40 || -dy < Math.abs(dx)) return;
+        if (s.state !== 'play') return;
+        if (y > h * 0.56) { s.px = clampX(x); s.touch = true; return; }
         if (s.balls.length >= 2) return;
-        const from = s.px ?? cx;
-        s.balls.push({ x: from, y: mine, tx: from + (dx / -dy) * (mine - line), at: s.t });
+        // A tap near her counts as aiming at her, so lead the throw a little.
+        const near = Math.abs(x - herX(s.t)) < 95 * u;
+        const tx = near ? herX(s.t + FLIGHT) + (Math.random() - 0.5) * 90 * u : x;
+        s.balls.push({ x: s.px ?? cx, y: mine, tx, at: s.t });
       },
+      move(x, y) { const s = S.current; if (s.touch && y > h * 0.5) s.px = clampX(x); },
+      up() { S.current.touch = false; },
       frame(t) {
         const s = S.current;
         s.t = t;
@@ -82,7 +75,7 @@ export function Snowball({ text, sign }) {
         bundled(g, 'her', hx + (flinch ? Math.sin(t * 40) * 4 : 0), herY + come * 30 * u, (0.46 + come * 0.3) * u, t, flinch || over, flinch ? 0.16 : 0, over ? come : 0);
 
         s.balls = s.balls.filter((b) => {
-          const q = (t - b.at) / 0.55;
+          const q = (t - b.at) / FLIGHT;
           if (q >= 1) {
             if (playing && Math.abs(b.tx - herX(t)) < 54 * u) { s.you += 1; s.hitAt = t; s.splats.push({ x: b.tx, y: line, at: t, r: 24 * u, life: 0.8 }); if (s.you >= GOAL) finish(s, 'won'); else sync(); }
             else s.splats.push({ x: b.tx, y: line + 70 * u, at: t, r: 13 * u, life: 1.2 });
@@ -94,15 +87,15 @@ export function Snowball({ text, sign }) {
 
         // her turn: a red ring shows where it will land
         if (s.state === 'play' && t > s.next) {
-          const flight = Math.max(0.8, 1.4 - s.you * 0.08);
-          s.next = t + Math.max(1, 2.4 - s.you * 0.18);
+          const flight = 1.8 - s.you * 0.1;
+          s.next = t + 3 - s.you * 0.2;
           s.incoming.push({ x: herX(t), tx: clampX(s.px + (Math.random() - 0.5) * 40 * u), at: t, flight });
         }
         s.incoming = s.incoming.filter((b) => {
           if (s.state !== 'play') return false;
           const q = (t - b.at) / b.flight;
           if (q >= 1) {
-            const hit = Math.abs(b.tx - s.px) < 52 * u;
+            const hit = Math.abs(b.tx - s.px) < 44 * u;
             s.splats.push({ x: b.tx, y: mine, at: t, r: (hit ? 46 : 18) * u, life: hit ? 0.9 : 1.2 });
             if (hit) { s.me += 1; s.youHitAt = t; if (s.me >= GOAL) finish(s, 'lost'); else sync(); }
             return false;
@@ -139,7 +132,7 @@ export function Snowball({ text, sign }) {
   return (
     <div className="sc-wrap">
       <div className="sc-frame rl-frame">
-        <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Snowball fight. Swipe up to throw, slide to dodge." />
+        <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Snowball fight. Tap her to throw, drag below to dodge." />
       </div>
       {state === 'play' && <div className="fx-score" role="status"><span>you <b>{you}</b></span><span>first to {GOAL}</span><span>me <b>{me}</b></span></div>}
       {state !== 'play' && <button type="button" className="fx-btn" onClick={begin}>{over ? 'rematch' : 'start'}</button>}
