@@ -1,0 +1,126 @@
+import { useRef, useState } from 'react';
+import { ease, glow, oval, rng } from '../birthday/draw';
+import { heart } from '../birthday/extras';
+import { useCanvasScene } from './useCanvasScene';
+import { HIS, PINK, BLACK, box, herHead, hisHead, limb, useLines } from './people';
+
+const LINES = [
+  'Chef, first the sauce. Rub it on.',
+  'Now the cheese. Lots of it.',
+  'Drag your toppings on.',
+  'In the oven it goes…',
+  'Best pizza ever, because we made it.',
+];
+const TOPPINGS = ['tomato', 'mushroom', 'olive', 'capsicum', 'basil'];
+const R = 140;
+
+function topping(g, kind, x, y, s, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  if (kind === 'tomato') { oval(g, 0, 0, 15, 15, '#c8432f'); oval(g, 0, 0, 10, 10, '#e4664a'); for (let i = 0; i < 5; i++) oval(g, Math.cos(i * 1.26) * 5, Math.sin(i * 1.26) * 5, 1.6, 2.4, '#ffd9a0', i); }
+  if (kind === 'mushroom') { g.beginPath(); g.arc(0, 0, 15, Math.PI, 0); g.closePath(); g.fillStyle = '#d9b99a'; g.fill(); box(g, -5, -1, 10, 14, 4, '#f0dcc4'); }
+  if (kind === 'olive') { oval(g, 0, 0, 10, 10, '#2f2a2c'); oval(g, 0, 0, 4, 4, '#f6c95c'); }
+  if (kind === 'capsicum') { g.beginPath(); g.arc(0, 0, 14, 0.2, Math.PI * 1.2); g.strokeStyle = '#4f8a3a'; g.lineWidth = 7; g.lineCap = 'round'; g.stroke(); }
+  if (kind === 'basil') { g.beginPath(); g.moveTo(-14, 0); g.quadraticCurveTo(0, -14, 14, 0); g.quadraticCurveTo(0, 14, -14, 0); g.fillStyle = '#4f8a3a'; g.fill(); g.strokeStyle = '#8fbf6a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-11, 0); g.lineTo(11, 0); g.stroke(); }
+  g.restore();
+}
+
+export function PizzaNight({ text, sign }) {
+  const lines = useLines(text, LINES);
+  const [step, setStep] = useState(0);
+  const [count, setCount] = useState(0);
+  const S = useRef({ step: 0, since: null, sauce: [], cheese: [], tops: [], drag: null });
+  const go = (n) => { S.current.step = n; S.current.since = null; setStep(n); };
+  const restart = () => { Object.assign(S.current, { sauce: [], cheese: [], tops: [] }); setCount(0); go(0); };
+
+  const ref = useCanvasScene(({ ctx: g, w, h }) => {
+    const u = Math.min(w / 390, h / 740), cx = w / 2, cy = h * 0.43;
+    const bowls = TOPPINGS.map((k, i) => ({ k, x: cx + (i - 2) * 72 * u, y: h * 0.69 }));
+    const inside = (x, y, m = 1) => Math.hypot(x - cx, y - cy) < R * u * m;
+    const paint = (x, y) => {
+      const s = S.current;
+      if (!inside(x, y, 0.88)) return;
+      const list = s.step === 0 ? s.sauce : s.cheese;
+      list.push([(x - cx) / u, (y - cy) / u, Math.random() * 6]);
+      if (s.step === 0 && s.sauce.length > 70) go(1);
+      else if (s.step === 1 && s.cheese.length > 60) go(2);
+    };
+    return {
+      down(x, y) {
+        const s = S.current;
+        if (s.step < 2) { s.drag = { paint: true }; paint(x, y); return; }
+        if (s.step !== 2) return;
+        const b = bowls.find((q) => Math.hypot(x - q.x, y - q.y) < 36 * u);
+        if (b) s.drag = { k: b.k, x, y };
+      },
+      move(x, y) {
+        const d = S.current.drag;
+        if (!d) return;
+        if (d.paint) { if (S.current.step < 2) paint(x, y); } else { d.x = x; d.y = y; }
+      },
+      up() {
+        const s = S.current, d = s.drag;
+        s.drag = null;
+        if (d && !d.paint && inside(d.x, d.y, 0.86)) { s.tops.push([d.k, (d.x - cx) / u, (d.y - cy) / u, Math.random() * 6]); setCount(s.tops.length); }
+      },
+      frame(t) {
+        const s = S.current;
+        if (s.since === null) s.since = t;
+        const k = t - s.since;
+        const wall = g.createLinearGradient(0, 0, 0, h); wall.addColorStop(0, '#3b4a63'); wall.addColorStop(1, '#232a3d'); g.fillStyle = wall; g.fillRect(0, 0, w, h);
+        for (let y = 0; y < h * 0.22; y += 26 * u) for (let x = 0; x < w; x += 26 * u) box(g, x + 1, y + 1, 24 * u, 24 * u, 3, 'rgba(255,255,255,.05)');
+        glow(g, cx, 0, 300 * u, '255,200,120', 0.35);
+        const wood = g.createLinearGradient(0, h * 0.2, 0, h); wood.addColorStop(0, '#9a6440'); wood.addColorStop(1, '#5c3824'); g.fillStyle = wood; g.fillRect(0, h * 0.21, w, h);
+        g.strokeStyle = 'rgba(40,20,10,.25)'; g.lineWidth = 2; for (let y = h * 0.27; y < h; y += 46 * u) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 6); g.stroke(); }
+        if (s.step < 3) {
+          oval(g, cx, cy + 10 * u, R * 1.2 * u, R * 1.2 * u, 'rgba(30,12,5,.3)'); oval(g, cx, cy, R * 1.19 * u, R * 1.19 * u, '#d9b184');
+        } else {
+          // the oven
+          box(g, cx - 180 * u, cy - 180 * u, 360 * u, 360 * u, 36 * u, '#2b2a30'); box(g, cx - 158 * u, cy - 158 * u, 316 * u, 316 * u, 24 * u, '#15100f');
+          glow(g, cx, cy + 90 * u, 240 * u, '255,120,40', 0.5 + Math.sin(t * 5) * 0.06);
+        }
+        const baked = s.step === 3 ? ease(k / 3.5) : s.step > 3 ? 1 : 0;
+        const bite = s.step === 4;
+        g.save(); g.translate(cx, cy);
+        if (bite) g.scale(0.82, 0.82);
+        oval(g, 0, 0, R * u, R * u, baked > 0.5 ? '#c8853f' : '#f0d3a0');
+        oval(g, 0, 0, R * 0.9 * u, R * 0.9 * u, baked > 0.5 ? '#e0a656' : '#f7e2b8');
+        g.save(); g.beginPath(); g.arc(0, 0, R * 0.9 * u, 0, 7); g.clip();
+        s.sauce.forEach(([x, y]) => oval(g, x * u, y * u, 26 * u, 26 * u, '#b8392a'));
+        s.cheese.forEach(([x, y, a]) => oval(g, x * u, y * u, 20 * u, 12 * u, baked > 0.5 ? '#f2b843' : '#ffe7a3', a));
+        const r = rng(5); if (baked > 0.4) for (let i = 0; i < 70; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * R * 0.85; oval(g, Math.cos(a) * d * u, Math.sin(a) * d * u, (2 + r() * 5) * u, (2 + r() * 4) * u, 'rgba(160,80,20,.35)'); }
+        g.restore();
+        s.tops.forEach(([kind, x, y, a]) => topping(g, kind, x * u, y * u, u * 1.25, a));
+        if (baked > 0.8) for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(i * 0.785) * R * u, Math.sin(i * 0.785) * R * u); g.moveTo(0, 0); g.lineTo(-Math.cos(i * 0.785) * R * u, -Math.sin(i * 0.785) * R * u); g.strokeStyle = 'rgba(120,60,20,.45)'; g.lineWidth = 2; g.stroke(); }
+        g.restore();
+        if (s.step === 3) { box(g, cx - 158 * u, cy - 158 * u, 316 * u, 316 * u, 24 * u, 'rgba(255,150,60,.12)'); if (k > 4.2) go(4); }
+        if (bite) {
+          [[-1, hisHead, PINK], [1, herHead, BLACK]].forEach(([d, head, shirt]) => {
+            const x = cx + d * 100 * u, y = h * 0.66 + (1 - ease(k)) * 200 * u + Math.sin(t * 2 + d) * 3;
+            box(g, x - 62 * u, y + 40 * u, 124 * u, h, 44 * u, shirt);
+            g.save(); g.translate(x, y); g.rotate(-d * 0.1); g.scale(0.95 * u, 0.95 * u); head(g, true, t); g.restore();
+          });
+          for (let i = 0; i < 12; i++) { const q = (t * 0.25 + i / 12) % 1; g.save(); g.globalAlpha = 1 - q; heart(g, cx + Math.sin(i * 2.4 + t) * 70 * u, h * 0.62 - q * 300 * u, (7 + (i % 3) * 3) * u, i % 2 ? '#ff7f9c' : '#ffc0cf'); g.restore(); }
+        }
+        if (s.step === 2) bowls.forEach((b) => {
+          oval(g, b.x, b.y + 5 * u, 33 * u, 30 * u, 'rgba(30,12,5,.3)'); oval(g, b.x, b.y, 32 * u, 30 * u, '#f6ead8'); oval(g, b.x, b.y, 25 * u, 23 * u, '#e6d2b8');
+          [[-8, -4, 0.3], [8, -2, 2], [0, 9, 4]].forEach(([dx, dy, a]) => topping(g, b.k, b.x + dx * u, b.y + dy * u, u * 0.8, a));
+        });
+        if (s.drag && !s.drag.paint) { topping(g, s.drag.k, s.drag.x, s.drag.y, u * 1.6, 0); limb(g, [[s.drag.x + 90 * u, h], [s.drag.x + 50 * u, s.drag.y + 110 * u], [s.drag.x + 14 * u, s.drag.y + 26 * u]], 34 * u, PINK); oval(g, s.drag.x + 12 * u, s.drag.y + 22 * u, 17 * u, 15 * u, HIS.skin); }
+      },
+    };
+  }, []);
+
+  return (
+    <div className="sc-wrap">
+      <div className="sc-frame rl-frame">
+        <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Make a pizza together" />
+      </div>
+      {step === 2 && count > 2 && <button type="button" className="fx-btn" onClick={() => go(3)}>bake it</button>}
+      <div className="cn-note" key={step}>
+        <div className="cn-note-text">{lines[step]}</div>
+        {step === 4 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}
+      </div>
+      {step === 4 && <button type="button" className="fx-btn" onClick={restart}>make another</button>}
+    </div>
+  );
+}

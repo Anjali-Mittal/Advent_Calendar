@@ -2155,3 +2155,7 @@ button.sc-frame{cursor:pointer}
 .jp-inks button{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0002;cursor:pointer}
 .jp-inks button[aria-pressed=true]{box-shadow:0 0 0 3px #4a2438}
 @media (prefers-reduced-motion:reduce){.jp *,.jp-veil{animation:none!important}}
+
+/* extra controls for the together scenes */
+.fx-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 108px);z-index:6;border:0;border-radius:30px;padding:11px 26px;background:#fff1de;color:#5a2630;font:italic 600 16px 'Playfair Display',Georgia,serif;cursor:pointer;box-shadow:0 8px 22px #0007;white-space:nowrap}
+.fx-sign{text-align:right;color:#2b5441!important;text-shadow:none}
