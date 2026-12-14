@@ -5,14 +5,12 @@ import { useCanvasScene } from './useCanvasScene';
 import { HIS, HOOD_HER, HOOD_HIS, box, herHead, hisHead, hoodie, limb, useLines } from './people';
 
 const LINES = [
-  'Chef, first the sauce. Rub it on.',
-  'Now the cheese. Lots of it.',
-  'Drag your toppings on.',
+  'Make our pizza. Tap or drag.',
   'In the oven it goes…',
   'Best pizza ever, because we made it.',
 ];
-const TOPPINGS = ['tomato', 'mushroom', 'olive', 'capsicum', 'basil'];
-const R = 140;
+const INGREDIENTS = ['sauce', 'cheese', 'tomato', 'mushroom', 'olive', 'capsicum', 'basil'];
+const R = 128;
 
 function topping(g, kind, x, y, s, rot) {
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
@@ -24,43 +22,60 @@ function topping(g, kind, x, y, s, rot) {
   g.restore();
 }
 
+// A random spot on the dough, in dough coordinates.
+function scatter(reach) {
+  const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * R * reach;
+  return [Math.cos(a) * d, Math.sin(a) * d, Math.random() * 6];
+}
+
 export function PizzaNight({ text, sign }) {
   const lines = useLines(text, LINES);
   const [step, setStep] = useState(0);
-  const [count, setCount] = useState(0);
+  const [added, setAdded] = useState(false);
   const S = useRef({ step: 0, since: null, sauce: [], cheese: [], tops: [], drag: null });
   const go = (n) => { S.current.step = n; S.current.since = null; setStep(n); };
-  const restart = () => { Object.assign(S.current, { sauce: [], cheese: [], tops: [] }); setCount(0); go(0); };
+  const restart = () => { Object.assign(S.current, { sauce: [], cheese: [], tops: [] }); setAdded(false); go(0); };
 
   const ref = useCanvasScene(({ ctx: g, w, h }) => {
-    const u = Math.min(w / 390, h / 740), cx = w / 2, cy = h * 0.43;
-    const bowls = TOPPINGS.map((k, i) => ({ k, x: cx + (i - 2) * 72 * u, y: h * 0.69 }));
+    const u = Math.min(w / 390, h / 740), cx = w / 2, cy = h * 0.385;
+    const bowls = INGREDIENTS.map((k, i) => (i < 2
+      ? { k, x: cx + (i ? 48 : -48) * u, y: h * 0.63 }
+      : { k, x: cx + (i - 4) * 72 * u, y: h * 0.712 }));
     const inside = (x, y, m = 1) => Math.hypot(x - cx, y - cy) < R * u * m;
-    const paint = (x, y) => {
-      const s = S.current;
+    const spreads = (k) => k === 'sauce' || k === 'cheese';
+    const spread = (k, x, y) => {
       if (!inside(x, y, 0.88)) return;
-      const list = s.step === 0 ? s.sauce : s.cheese;
-      list.push([(x - cx) / u, (y - cy) / u, Math.random() * 6]);
-      if (s.step === 0 && s.sauce.length > 70) go(1);
-      else if (s.step === 1 && s.cheese.length > 60) go(2);
+      S.current[k].push([(x - cx) / u, (y - cy) / u, Math.random() * 6]);
+      setAdded(true);
     };
     return {
       down(x, y) {
         const s = S.current;
-        if (s.step < 2) { s.drag = { paint: true }; paint(x, y); return; }
-        if (s.step !== 2) return;
+        if (s.step !== 0) return;
         const b = bowls.find((q) => Math.hypot(x - q.x, y - q.y) < 36 * u);
-        if (b) s.drag = { k: b.k, x, y };
+        if (b) s.drag = { k: b.k, x, y, from: [x, y], moved: false };
       },
       move(x, y) {
         const d = S.current.drag;
         if (!d) return;
-        if (d.paint) { if (S.current.step < 2) paint(x, y); } else { d.x = x; d.y = y; }
+        d.x = x; d.y = y;
+        if (Math.hypot(x - d.from[0], y - d.from[1]) > 12) d.moved = true;
+        if (spreads(d.k)) spread(d.k, x, y);
       },
       up() {
         const s = S.current, d = s.drag;
         s.drag = null;
-        if (d && !d.paint && inside(d.x, d.y, 0.86)) { s.tops.push([d.k, (d.x - cx) / u, (d.y - cy) / u, Math.random() * 6]); setCount(s.tops.length); }
+        if (!d) return;
+        // A tap puts it all over; a drag puts it where he lets go.
+        if (spreads(d.k)) {
+          if (!d.moved) { for (let i = 0; i < 40; i++) s[d.k].push(scatter(0.82)); setAdded(true); }
+        } else if (!d.moved) {
+          for (let i = 0; i < 3; i++) s.tops.push([d.k, ...scatter(0.75)]);
+          setAdded(true);
+        } else if (inside(d.x, d.y, 0.86)) {
+          s.tops.push([d.k, (d.x - cx) / u, (d.y - cy) / u, Math.random() * 6]);
+          setAdded(true);
+        }
       },
       frame(t) {
         const s = S.current;
@@ -71,15 +86,15 @@ export function PizzaNight({ text, sign }) {
         glow(g, cx, 0, 300 * u, '255,200,120', 0.35);
         const wood = g.createLinearGradient(0, h * 0.2, 0, h); wood.addColorStop(0, '#9a6440'); wood.addColorStop(1, '#5c3824'); g.fillStyle = wood; g.fillRect(0, h * 0.21, w, h);
         g.strokeStyle = 'rgba(40,20,10,.25)'; g.lineWidth = 2; for (let y = h * 0.27; y < h; y += 46 * u) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 6); g.stroke(); }
-        if (s.step < 3) {
+        if (s.step < 1) {
           oval(g, cx, cy + 10 * u, R * 1.2 * u, R * 1.2 * u, 'rgba(30,12,5,.3)'); oval(g, cx, cy, R * 1.19 * u, R * 1.19 * u, '#d9b184');
         } else {
           // the oven
           box(g, cx - 180 * u, cy - 180 * u, 360 * u, 360 * u, 36 * u, '#2b2a30'); box(g, cx - 158 * u, cy - 158 * u, 316 * u, 316 * u, 24 * u, '#15100f');
           glow(g, cx, cy + 90 * u, 240 * u, '255,120,40', 0.5 + Math.sin(t * 5) * 0.06);
         }
-        const baked = s.step === 3 ? ease(k / 3.5) : s.step > 3 ? 1 : 0;
-        const bite = s.step === 4;
+        const baked = s.step === 1 ? ease(k / 3.5) : s.step > 1 ? 1 : 0;
+        const bite = s.step === 2;
         g.save(); g.translate(cx, cy);
         if (bite) g.scale(0.82, 0.82);
         oval(g, 0, 0, R * u, R * u, baked > 0.5 ? '#c8853f' : '#f0d3a0');
@@ -92,7 +107,7 @@ export function PizzaNight({ text, sign }) {
         s.tops.forEach(([kind, x, y, a]) => topping(g, kind, x * u, y * u, u * 1.25, a));
         if (baked > 0.8) for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(i * 0.785) * R * u, Math.sin(i * 0.785) * R * u); g.moveTo(0, 0); g.lineTo(-Math.cos(i * 0.785) * R * u, -Math.sin(i * 0.785) * R * u); g.strokeStyle = 'rgba(120,60,20,.45)'; g.lineWidth = 2; g.stroke(); }
         g.restore();
-        if (s.step === 3) { box(g, cx - 158 * u, cy - 158 * u, 316 * u, 316 * u, 24 * u, 'rgba(255,150,60,.12)'); if (k > 4.2) go(4); }
+        if (s.step === 1) { box(g, cx - 158 * u, cy - 158 * u, 316 * u, 316 * u, 24 * u, 'rgba(255,150,60,.12)'); if (k > 4.2) go(2); }
         if (bite) {
           [[-1, hisHead, HOOD_HIS], [1, herHead, HOOD_HER]].forEach(([d, head, shirt]) => {
             const x = cx + d * 100 * u, y = h * 0.66 + (1 - ease(k)) * 200 * u + Math.sin(t * 2 + d) * 3;
@@ -101,11 +116,25 @@ export function PizzaNight({ text, sign }) {
           });
           for (let i = 0; i < 12; i++) { const q = (t * 0.25 + i / 12) % 1; g.save(); g.globalAlpha = 1 - q; heart(g, cx + Math.sin(i * 2.4 + t) * 70 * u, h * 0.62 - q * 300 * u, (7 + (i % 3) * 3) * u, i % 2 ? '#ff7f9c' : '#ffc0cf'); g.restore(); }
         }
-        if (s.step === 2) bowls.forEach((b) => {
+        const food = (kind, x, y, size) => {
+          if (kind === 'sauce') { oval(g, x, y, 17 * size, 15 * size, '#b8392a'); oval(g, x - 4 * size, y - 4 * size, 5 * size, 3 * size, '#d9604c'); }
+          else if (kind === 'cheese') [[-8, -3, 0.5], [6, -6, 2.2], [1, 7, 1.2], [-4, 4, 2.8], [9, 4, 0.2]].forEach(([dx, dy, a]) => oval(g, x + dx * size, y + dy * size, 10 * size, 3.5 * size, '#ffd96a', a));
+          else topping(g, kind, x, y, size, 0);
+        };
+        if (s.step === 0) bowls.forEach((b) => {
           oval(g, b.x, b.y + 5 * u, 33 * u, 30 * u, 'rgba(30,12,5,.3)'); oval(g, b.x, b.y, 32 * u, 30 * u, '#f6ead8'); oval(g, b.x, b.y, 25 * u, 23 * u, '#e6d2b8');
-          [[-8, -4, 0.3], [8, -2, 2], [0, 9, 4]].forEach(([dx, dy, a]) => topping(g, b.k, b.x + dx * u, b.y + dy * u, u * 0.8, a));
+          if (spreads(b.k)) {
+            food(b.k, b.x, b.y, u);
+            g.fillStyle = '#fff1de'; g.textAlign = 'center'; g.font = `600 ${18 * u}px Caveat, cursive`;
+            g.fillText(b.k, b.x + (b.k === 'sauce' ? -56 : 58) * u, b.y + 6 * u);
+          } else [[-8, -4, 0.3], [8, -2, 2], [0, 9, 4]].forEach(([dx, dy, a]) => topping(g, b.k, b.x + dx * u, b.y + dy * u, u * 0.8, a));
         });
-        if (s.drag && !s.drag.paint) { topping(g, s.drag.k, s.drag.x, s.drag.y, u * 1.6, 0); limb(g, [[s.drag.x + 90 * u, h], [s.drag.x + 50 * u, s.drag.y + 110 * u], [s.drag.x + 14 * u, s.drag.y + 26 * u]], 34 * u, HOOD_HIS[0]); oval(g, s.drag.x + 12 * u, s.drag.y + 22 * u, 17 * u, 15 * u, HIS.skin); }
+        const d = s.drag;
+        if (d && d.moved) {
+          food(d.k, d.x, d.y, u * 1.5);
+          limb(g, [[d.x + 90 * u, h], [d.x + 50 * u, d.y + 110 * u], [d.x + 14 * u, d.y + 26 * u]], 34 * u, HOOD_HIS[0]);
+          oval(g, d.x + 12 * u, d.y + 22 * u, 17 * u, 15 * u, HIS.skin);
+        }
       },
     };
   }, []);
@@ -115,12 +144,12 @@ export function PizzaNight({ text, sign }) {
       <div className="sc-frame rl-frame">
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Make a pizza together" />
       </div>
-      {step === 2 && count > 2 && <button type="button" className="fx-btn" onClick={() => go(3)}>bake it</button>}
+      {step === 0 && added && <button type="button" className="fx-btn" onClick={() => go(1)}>bake it</button>}
       <div className="cn-note" key={step}>
         <div className="cn-note-text">{lines[step]}</div>
-        {step === 4 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}
+        {step === 2 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}
       </div>
-      {step === 4 && <button type="button" className="fx-btn" onClick={restart}>make another</button>}
+      {step === 2 && <button type="button" className="fx-btn" onClick={restart}>make another</button>}
     </div>
   );
 }

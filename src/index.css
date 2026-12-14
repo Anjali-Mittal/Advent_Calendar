@@ -2159,7 +2159,6 @@ button.sc-frame{cursor:pointer}
 /* extra controls for the together scenes */
 .fx-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 108px);z-index:6;border:0;border-radius:30px;padding:11px 26px;background:#fff1de;color:#5a2630;font:italic 600 16px 'Playfair Display',Georgia,serif;cursor:pointer;box-shadow:0 8px 22px #0007;white-space:nowrap}
 .fx-sign{text-align:right;color:#2b5441!important;text-shadow:none}
-.fx-song{position:fixed;left:14px;top:max(64px,env(safe-area-inset-top));z-index:6;width:200px;height:113px;border:0;border-radius:12px;box-shadow:0 8px 22px #0009}
 .fx-stack{position:fixed;left:0;right:0;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 118px);z-index:6;display:grid;justify-items:center;gap:8px}
 .fx-stack button{border:0;border-radius:30px;padding:10px 22px;margin:0 4px;background:#fff1de;color:#5a2630;font:italic 600 15px 'Playfair Display',Georgia,serif;cursor:pointer;box-shadow:0 8px 22px #0007}
 .fx-rec{display:grid;justify-items:center;gap:8px;color:#fff6e6;font:500 1.3rem 'Caveat',cursive}

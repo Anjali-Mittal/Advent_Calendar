@@ -11,8 +11,47 @@ const LINES = [
   'Closer…',
   'I never want this song to end.',
 ];
-// Fairytale of New York (official video). An audio file uploaded for the day plays instead.
-const SONG_ID = 'j9jbdgZidu8';
+// An original lilting waltz for this scene: [melody, bass], one entry per beat.
+// An audio file uploaded for the day plays instead.
+const WALTZ = [
+  [587.3, 146.8], [0, 220], [740, 220], [880, 146.8], [784, 220], [740, 220],
+  [659.3, 110], [0, 164.8], [554.4, 164.8], [659.3, 110], [0, 164.8], [0, 164.8],
+  [784, 196], [0, 246.9], [740, 246.9], [659.3, 196], [587.3, 246.9], [659.3, 246.9],
+  [740, 146.8], [0, 220], [587.3, 220], [440, 146.8], [0, 220], [0, 220],
+  [587.3, 146.8], [659.3, 220], [740, 220], [987.8, 196], [0, 246.9], [880, 246.9],
+  [740, 146.8], [0, 220], [587.3, 220], [659.3, 110], [0, 164.8], [554.4, 164.8],
+  [587.3, 146.8], [0, 220], [0, 220], [0, 146.8], [0, 0], [0, 0],
+];
+
+function useWaltz() {
+  const ac = useRef(null), timer = useRef(null);
+  useEffect(() => () => { clearInterval(timer.current); ac.current?.close(); soundEngine.duck(false); }, []);
+  return () => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (ac.current) { ac.current.resume(); return; }
+    const c = new AC();
+    ac.current = c;
+    c.resume();
+    const tone = (f, len, vol, type) => {
+      if (!f) return;
+      const o = c.createOscillator(), a = c.createGain();
+      o.type = type; o.frequency.value = f; o.connect(a); a.connect(c.destination);
+      a.gain.setValueAtTime(0, c.currentTime); a.gain.linearRampToValueAtTime(vol, c.currentTime + 0.03); a.gain.exponentialRampToValueAtTime(0.001, c.currentTime + len);
+      o.start(); o.stop(c.currentTime + len);
+    };
+    let i = 0;
+    const beat = () => {
+      if (c.state !== 'running') return;
+      const [melody, bass] = WALTZ[i % WALTZ.length];
+      tone(melody, 1.1, 0.2, 'triangle');
+      tone(melody * 2, 0.5, 0.03, 'sine');
+      tone(bass, i % 3 === 0 ? 1.2 : 0.45, i % 3 === 0 ? 0.16 : 0.07, 'sine');
+      i += 1;
+    };
+    timer.current = setInterval(beat, 390);
+  };
+}
 
 // Joggers and fluffy socks.
 function leg(g, x, top, bottom, width, color) {
@@ -25,9 +64,13 @@ export function SlowDance({ text, sign, audio }) {
   const lines = useLines(text, LINES);
   const [step, setStep] = useState(0);
   const S = useRef({ amount: 0, last: null, lean: 0, target: 0 });
-  const [playing, setPlaying] = useState(false);
   const song = useRef(null);
-  const play = () => { setPlaying(true); song.current?.play().catch(() => {}); soundEngine.duck(true); };
+  const waltz = useWaltz();
+  const play = () => {
+    soundEngine.duck(true);
+    if (audio) song.current?.play().catch(() => {});
+    else waltz();
+  };
   useEffect(() => () => soundEngine.duck(false), []);
 
   const ref = useCanvasScene(({ ctx: g, w, h }) => {
@@ -81,7 +124,7 @@ export function SlowDance({ text, sign, audio }) {
         for (let i = 0; i < Math.floor(p * 18); i++) { const q = (t * 0.18 + i / 18) % 1; g.save(); g.globalAlpha = 1 - q; heart(g, cx + Math.sin(i * 2.4 + t) * (40 + q * 110) * u, floor - 200 * u - q * 330 * u, (6 + (i % 3) * 3) * u, i % 2 ? '#ff7f9c' : '#ffc0cf'); g.restore(); }
       },
     };
-  }, []);
+  }, [audio]);
 
   return (
     <div className="sc-wrap">
@@ -89,12 +132,6 @@ export function SlowDance({ text, sign, audio }) {
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Slow dance. Drag side to side." />
       </div>
       {audio && <audio ref={song} src={audio} loop preload="auto" />}
-      {playing && !audio && (
-        <iframe
-          className="fx-song" title="Fairytale of New York" allow="autoplay; encrypted-media"
-          src={`https://www.youtube-nocookie.com/embed/${SONG_ID}?autoplay=1&playsinline=1&rel=0`}
-        />
-      )}
       <div className="cn-note" key={step}>
         <div className="cn-note-text">{lines[step]}</div>
         {step === 3 && <div className="cn-final-sign fx-sign">— {sign || 'us'}</div>}
