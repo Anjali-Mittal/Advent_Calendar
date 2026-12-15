@@ -2185,3 +2185,9 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .game-card b{font:italic 600 16px 'Playfair Display',Georgia,serif;text-align:center}
 .game-card small{font:500 1.05rem 'Caveat',cursive;text-align:center}
 .game-card:disabled{opacity:.6;cursor:default}
+.goodnight{display:grid;gap:12px;max-width:460px;margin:18px auto;padding:0 16px;position:relative;z-index:3}
+.goodnight-empty{margin:0;text-align:center;color:#fff8ea;font:500 1.2rem 'Caveat',cursive}
+.goodnight-night{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid #c9a45a;background:#fff8ea}
+.goodnight-night h3{margin:0;color:#5a2630;font:italic 600 15px 'Playfair Display',Georgia,serif}
+.goodnight-night audio{width:100%}
+@media (max-width:460px){.page-tabs button{padding:9px 12px;white-space:nowrap}}

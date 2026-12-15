@@ -15,7 +15,7 @@ const MEMORIES = [
   'How safe I feel with you.',
   'Every ordinary day with you.',
 ];
-const STAR = 'Now tap the star. I’ll lift you.';
+const STAR = 'Now tap the star. Lift me up?';
 const COLORS = ['#e0566a', '#f2b53c', '#6fb4d9', '#b58adf', '#8fc77a', '#f08a4b', '#ff9fb4', '#4fc3a8'];
 // Hanging places on the tree, measured from its foot.
 const HOOKS = [[-62, -74], [52, -96], [-24, -134], [38, -176], [-28, -212], [10, -256], [6, -64], [-2, -174]];

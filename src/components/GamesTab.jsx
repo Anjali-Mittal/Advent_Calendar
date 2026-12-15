@@ -7,9 +7,11 @@ const GAMES = [
   ['pizza', '🍕', 'Make Our Pizza', 'Sauce, cheese, toppings, bake.'],
   ['snowman', '⛄', 'Build a Snowman', 'Roll him. Dress him up.'],
   ['dance', '🎶', 'Slow Dance', 'Just us and music.'],
+  ['tree', '🎄', 'Memory Tree', 'Decorate. Then lift me.'],
+  ['wish', '🌠', 'Falling Stars', 'Catch three. Make wishes.'],
 ];
 
-export function GamesTab({ gifts, now }) {
+export function GamesTab({ gifts, now, onWish }) {
   const [playing, setPlaying] = useState(null);
 
   // A game saved on a door stays a surprise until that door opens.
@@ -34,6 +36,7 @@ export function GamesTab({ gifts, now }) {
           day={playing.day || 1}
           kicker="Play"
           gift={{ sign: '', ...(playing.day ? gifts[playing.day] : {}), type: playing.type, title: playing.name }}
+          onWish={onWish}
           onClose={() => setPlaying(null)}
         />
       )}
