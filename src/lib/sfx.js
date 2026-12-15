@@ -25,3 +25,11 @@ export const sfx = {
   chime: () => [1047, 1319, 1568].forEach((f, i) => tone(f, { at: i * 0.09, dur: 0.5, vol: 0.1 })),
   jingle: () => [784, 988, 1175, 1568, 1319, 1568].forEach((f, i) => tone(f, { at: i * 0.16, dur: 0.6, vol: 0.12 })),
 };
+
+Object.assign(sfx, {
+  bell: () => { tone(2093 + Math.random() * 200, { dur: 0.22, vol: 0.035 }); tone(3136, { dur: 0.14, vol: 0.02 }); },
+  whoosh: () => tone(300, { dur: 0.28, type: 'triangle', vol: 0.07, to: 900 }),
+  coin: () => { tone(988, { dur: 0.08, type: 'square', vol: 0.05 }); tone(1319, { at: 0.07, dur: 0.22, type: 'square', vol: 0.05 }); },
+  pour: () => tone(300 + Math.random() * 50, { dur: 0.07, type: 'sine', vol: 0.06, to: 180 }),
+  ding: () => tone(1760, { dur: 0.5, vol: 0.12 }),
+});
