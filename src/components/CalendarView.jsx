@@ -215,7 +215,7 @@ export function CalendarView({
         </nav>
 
         <main>
-          {tab === 'games' && <GamesTab gifts={gifts} now={now} onWish={wishText => dropNote(wishText, 'jar')} />}
+          {tab === 'games' && <GamesTab gifts={gifts} now={now} />}
           {tab === 'night' && <GoodnightTab notes={jarNotes} gifts={gifts} now={now} onVoice={url => dropNote(url, 'jar:voice:tuck')} onRefresh={onRefreshReplies} />}
           <div className="card-wrap" hidden={tab === 'games' || tab === 'night'}>
           <div className="grid-card">
