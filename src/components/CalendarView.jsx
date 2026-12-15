@@ -12,6 +12,7 @@ import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
 import { JarTab, isJar } from './JarTab';
 import { SceneTakeover } from './SceneTakeover';
+import { GamesTab } from './GamesTab';
 import { FULLSCREEN_TYPES, prefetchScenes } from './scenes';
 import { ScrapbookModal } from './ScrapbookModal';
 
@@ -34,7 +35,7 @@ export function CalendarView({
   const [now, setNow] = useState(() => getNow(previewDay));
   const [activeDay, setActiveDay] = useState(null);
   const [showScrapbook, setShowScrapbook] = useState(false);
-  const [tab, setTab] = useState(() => (window.location.hash === '#for-me' ? 'jar' : 'calendar'));
+  const [tab, setTab] = useState(() => ({ '#for-me': 'jar', '#games': 'games' })[window.location.hash] || 'calendar');
   // Jar notes live with the replies; keep them out of the door replies.
   const jarNotes = useMemo(
     () => Object.values(allReplies).flat().filter(isJar)
@@ -48,7 +49,7 @@ export function CalendarView({
   const jarDoneToday = jarNotes.some(n => new Date(n.created_at).toDateString() === new Date().toDateString());
   const openTab = next => {
     setTab(next);
-    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}${next === 'jar' ? '#for-me' : ''}`);
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}${{ jar: '#for-me', games: '#games' }[next] || ''}`);
   };
   const dropNote = (text, tag) => onSubmitReply(Math.min(24, Math.max(1, new Date().getDate())), text, tag);
   const [musicOn, setMusicOn] = useState(false);
@@ -205,13 +206,15 @@ export function CalendarView({
 
         <nav className="page-tabs" aria-label="Pages">
           <button type="button" aria-pressed={tab === 'calendar'} onClick={() => openTab('calendar')}>Calendar</button>
+          <button type="button" aria-pressed={tab === 'games'} onClick={() => openTab('games')}>Games</button>
           <button type="button" aria-pressed={tab === 'jar'} onClick={() => openTab('jar')}>
             For me{!jarDoneToday && <i aria-label="nothing added today" />}
           </button>
         </nav>
 
         <main>
-          <div className="card-wrap">
+          {tab === 'games' && <GamesTab gifts={gifts} now={now} />}
+          <div className="card-wrap" hidden={tab === 'games'}>
           <div className="grid-card">
           <div className="card-rule"><i /></div>
           <h2 className="card-title">Twenty-Four Little Surprises</h2>

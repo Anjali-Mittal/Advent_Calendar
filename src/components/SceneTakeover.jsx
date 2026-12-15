@@ -3,7 +3,7 @@ import { soundEngine } from '../lib/sound';
 import { SCENES } from './scenes';
 
 // Full-screen player for a scene gift. No card, no hand-off to a normal page.
-export function SceneTakeover({ day = 1, gift, onClose, unlockAll = false, voice, onVoice, onWish }) {
+export function SceneTakeover({ day = 1, gift, onClose, unlockAll = false, kicker, voice, onVoice, onWish }) {
   const dlg = useRef(null);
   const [title, setTitle] = useState(true);
   const Scene = SCENES[gift.type]?.Component;
@@ -20,7 +20,7 @@ export function SceneTakeover({ day = 1, gift, onClose, unlockAll = false, voice
       <div className="sc-full">
         {Scene && <Suspense fallback={null}><Scene text={gift.text} sign={gift.sign} title={gift.title} config={gift.tickets?.[0]} image={gift.image} images={gift.images} noteTimes={gift.noteTimes} unlockAll={unlockAll} day={day} audio={gift.audio} voice={voice} onVoice={onVoice} onWish={onWish} /></Suspense>}
         <div className={`sc-title ${title ? '' : 'is-gone'}`}>
-          <span>December {day}</span>
+          <span>{kicker || `December ${day}`}</span>
           <b>{gift.title}</b>
         </div>
         <button type="button" className="sc-close" aria-label="Close" onClick={() => dlg.current?.close()}>×</button>

@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import { getUnlockDate } from '../lib/time';
+import { SceneTakeover } from './SceneTakeover';
+
+const GAMES = [
+  ['snowball', '❄️', 'Snowball Fight', 'Tap to throw. Drag to dodge.'],
+  ['pizza', '🍕', 'Make Our Pizza', 'Sauce, cheese, toppings, bake.'],
+  ['snowman', '⛄', 'Build a Snowman', 'Roll him. Dress him up.'],
+  ['dance', '🎶', 'Slow Dance', 'Just us and music.'],
+];
+
+export function GamesTab({ gifts, now }) {
+  const [playing, setPlaying] = useState(null);
+
+  // A game saved on a door stays a surprise until that door opens.
+  const cards = GAMES.map(([type, icon, name, hint]) => {
+    const days = Object.keys(gifts).map(Number).filter((d) => gifts[d]?.type === type).sort((a, b) => a - b);
+    const open = days.find((d) => now >= getUnlockDate(d, gifts[d]));
+    const locked = days.length > 0 && open === undefined;
+    return { type, icon, name, hint, locked, opens: days[0], day: open };
+  });
+
+  return (
+    <section className="games" aria-label="Games">
+      {cards.map((c) => (
+        <button key={c.type} type="button" className="game-card" disabled={c.locked} onClick={() => setPlaying(c)}>
+          <span aria-hidden="true">{c.locked ? '🔒' : c.icon}</span>
+          <b>{c.name}</b>
+          <small>{c.locked ? `opens December ${c.opens}` : c.hint}</small>
+        </button>
+      ))}
+      {playing && (
+        <SceneTakeover
+          day={playing.day || 1}
+          kicker="Play"
+          gift={{ sign: '', ...(playing.day ? gifts[playing.day] : {}), type: playing.type, title: playing.name }}
+          onClose={() => setPlaying(null)}
+        />
+      )}
+    </section>
+  );
+}
