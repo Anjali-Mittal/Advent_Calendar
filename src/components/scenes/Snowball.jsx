@@ -5,6 +5,7 @@ import { useCanvasScene } from './useCanvasScene';
 import { EndNotes } from './EndNotes';
 import { HIS, HOOD_HIS, box } from './people';
 import { bundled, night, pine, snowfall } from './winter';
+import { SnowballDuo } from './SnowballDuo';
 
 const LINES = [
   'Snowball fight! Tap me to throw. Drag yourself to dodge.',
@@ -24,7 +25,12 @@ function saveBest(v) {
 
 const fresh = () => ({ state: 'ready', you: 0, me: 0, px: null, touch: false, balls: [], incoming: [], splats: [], hitAt: -9, youHitAt: -9, next: 0, start: 0, end: 0, t: 0 });
 
-export function Snowball({ text, sign }) {
+export function Snowball(props) {
+  const [duo, setDuo] = useState(false);
+  return duo ? <SnowballDuo {...props} onBack={() => setDuo(false)} /> : <Solo {...props} onDuo={() => setDuo(true)} />;
+}
+
+function Solo({ text, sign, onDuo }) {
   const lines = LINES;
   const [hud, setHud] = useState({ state: 'ready', you: 0, me: 0, secs: 0 });
   const [best, setBest] = useState(readBest);
@@ -136,7 +142,12 @@ export function Snowball({ text, sign }) {
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Snowball fight. Tap her to throw, drag below to dodge." />
       </div>
       {state === 'play' && <div className="fx-score" role="status"><span>you <b>{you}</b></span><span>first to {GOAL}</span><span>me <b>{me}</b></span></div>}
-      {state !== 'play' && <button type="button" className="fx-btn" onClick={begin}>{over ? 'rematch' : 'start'}</button>}
+      {state !== 'play' && (
+        <div className="fx-stack">
+          <button type="button" onClick={begin}>{over ? 'rematch' : 'play the computer'}</button>
+          <button type="button" onClick={onDuo}>play together (2 phones)</button>
+        </div>
+      )}
       {state === 'ready' && <div className="cn-note"><div className="cn-note-text">{lines[0]}</div></div>}
       {over && (
         <>

@@ -3,7 +3,7 @@ import { getUnlockDate } from '../lib/time';
 import { SceneTakeover } from './SceneTakeover';
 
 const GAMES = [
-  ['snowball', '❄️', 'Snowball Fight', 'Tap to throw. Drag to dodge.'],
+  ['snowball', '❄️', 'Snowball Fight', 'Solo, or two phones.'],
   ['pizza', '🍕', 'Make Our Pizza', 'Sauce, cheese, toppings, bake.'],
   ['snowman', '⛄', 'Build a Snowman', 'Roll him. Dress him up.'],
   ['dance', '🎶', 'Slow Dance', 'Just us and music.'],
