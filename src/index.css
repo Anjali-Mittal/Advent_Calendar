@@ -2191,3 +2191,6 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .goodnight-night h3{margin:0;color:#5a2630;font:italic 600 15px 'Playfair Display',Georgia,serif}
 .goodnight-night audio{width:100%}
 @media (max-width:460px){.page-tabs button{padding:9px 12px;white-space:nowrap}}
+.dh-btn{bottom:max(18px,env(safe-area-inset-bottom))}
+.sc-wrap .dh-note{top:max(64px,calc(env(safe-area-inset-top) + 56px));bottom:auto}
+.dh-up{bottom:210px}

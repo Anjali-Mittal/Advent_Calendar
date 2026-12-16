@@ -6,6 +6,7 @@ const GAMES = [
   ['snowball', '❄️', 'Snowball Fight', 'Solo, or two phones.'],
   ['pizza', '🍕', 'Make Our Pizza', 'Sauce, cheese, toppings, bake.'],
   ['snowman', '⛄', 'Build a Snowman', 'Roll him. Dress him up.'],
+  ['decorate', '🛋️', 'Decorate Our Home', 'Tree, stockings, lights, us.'],
   ['gingerbread', '🏠', 'Gingerbread House', 'Build it. Decorate it.'],
   ['cocoa', '☕', 'Hot Cocoa Rush', 'Fill orders. Beat clock.'],
   ['reindeer', '🦌', 'Reindeer Run', 'Tap to jump.'],
