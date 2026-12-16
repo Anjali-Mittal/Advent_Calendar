@@ -9,15 +9,16 @@ import { box, herHead, hisHead, limb } from './people';
 const LIVES = 3;
 const TRACK = 11000; // world units to the cabin
 const SPEED = 330;
-const GRAV = 2300;
-const HANG = 1050;
+const GRAV = 1500;
+const HANG = 800;
+const JUMP = 860;
 
 // Pre-lay the whole track: obstacles with fair gaps, and star arcs above some of them.
 function lay(seed) {
   const r = rng(seed), obs = [], stars = [];
   let x = 1100;
   while (x < TRACK - 900) {
-    const kind = Math.floor(r() * 3), w = [58, 84, 50][kind], h = [46, 34, 96][kind];
+    const kind = Math.floor(r() * 3), w = [50, 66, 44][kind], h = [46, 34, 96][kind];
     obs.push({ x, kind, w, h, hit: false });
     if (r() > 0.35) for (let n = 0; n < 5; n++) stars.push({ x: x - 120 + n * 60, y: 70 + Math.sin((n / 4) * Math.PI) * 120 + (kind === 2 ? 40 : 0), got: false });
     else if (r() > 0.5) for (let n = 0; n < 4; n++) stars.push({ x: x + 360 + n * 55, y: 34, got: false });
@@ -84,7 +85,7 @@ function sleigh(g, x, y, ph, t, happy) {
   void ph;
 }
 
-const fresh = () => ({ state: 'ready', dist: 0, y: 0, vy: 0, holding: false, jumped: false, stars: 0, lives: LIVES, hurt: -9, track: lay(1 + Math.floor(Math.random() * 90)), hist: [], sparks: [], pops: [], ph: 0, bell: 0, end: 0, t: 0 });
+const fresh = () => ({ state: 'ready', dist: 0, y: 0, vy: 0, holding: false, jumped: false, stars: 0, lives: LIVES, hurt: -9, track: lay(1 + Math.floor(Math.random() * 90)), sparks: [], pops: [], ph: 0, bell: 0, end: 0, t: 0 });
 
 export function ReindeerRun({ text, sign }) {
   const [hud, setHud] = useState({ state: 'ready', pct: 0, stars: 0, lives: LIVES });
@@ -93,14 +94,13 @@ export function ReindeerRun({ text, sign }) {
   const begin = () => { const t = S.current.t; S.current = { ...fresh(), state: 'play', t, end: 0 }; sync(); };
 
   const ref = useCanvasScene(({ ctx: g, w, h }) => {
-    const u = Math.min(w / 390, h / 740), ground = h * 0.66, rx = w * 0.47;
+    const u = Math.min(w / 390, h / 740), ground = h * 0.66, rx = w * 0.52;
     const r = rng(5);
     const peaks = Array.from({ length: 14 }, (_, i) => [i * 150 + r() * 60, 70 + r() * 90]);
     const trees = Array.from({ length: 40 }, (_, i) => [i * 105 + r() * 50, 0.5 + r() * 0.7, r()]);
     const flakes = Array.from({ length: 70 }, () => [r() * 600, r() * 900, 1 + r() * 2.4, 25 + r() * 60]);
-    const lag = 0.45; // the sleigh follows the reindeer
     return {
-      down() { const s = S.current; if (s.state !== 'play') return; s.holding = true; if (s.y === 0) { s.vy = 760; s.jumped = true; sfx.whoosh(); } },
+      down() { const s = S.current; if (s.state !== 'play') return; s.holding = true; if (s.y === 0) { s.vy = JUMP; s.jumped = true; sfx.whoosh(); } },
       move() {},
       up() { S.current.holding = false; },
       frame(t, dt) {
@@ -117,9 +117,7 @@ export function ReindeerRun({ text, sign }) {
 
         // physics: hold to float higher
         if (s.y > 0 || s.vy > 0) { s.vy -= (s.holding && s.vy > 0 ? HANG : GRAV) * dt; s.y += s.vy * dt; if (s.y <= 0) { s.y = 0; s.vy = 0; if (s.jumped) { s.jumped = false; for (let i = 0; i < 8; i++) s.sparks.push({ x: rx, y: ground, vx: -60 - Math.random() * 120, vy: -40 - Math.random() * 90, at: t }); sfx.thud(); } } }
-        s.hist.push([t, s.y]); while (s.hist.length > 90 && s.hist[0][0] < t - 1.5) s.hist.shift();
-        const past = (back) => { for (let i = s.hist.length - 1; i >= 0; i--) if (s.hist[i][0] <= t - back) return s.hist[i][1]; return 0; };
-        const sleighY = past(lag);
+        const sleighY = s.y; // one rig: the sleigh jumps with the reindeer
         if (playing && s.y === 0) { s.bell += dt; if (s.bell > 0.17) { s.bell = 0; sfx.bell(); } }
 
         // sky and aurora
@@ -180,8 +178,8 @@ export function ReindeerRun({ text, sign }) {
           }
           g.restore();
           if (playing && !o.hit) {
-            const front = Math.abs(sx - (rx + 34 * u)) < (o.w * 0.5 + 24) * u && s.y < o.h * 0.9;
-            const back = Math.abs(sx - (rx - 128 * u)) < (o.w * 0.5 + 40) * u && sleighY < o.h * 0.9;
+            const front = Math.abs(sx - (rx + 34 * u)) < (o.w * 0.5 + 18) * u && s.y < o.h * 0.9;
+            const back = Math.abs(sx - (rx - 100 * u)) < (o.w * 0.5 + 6) * u && sleighY < o.h * 0.9;
             if (front || back) { o.hit = true; s.hurt = t; s.lives -= 1; sfx.thud(); sfx.no(); for (let i = 0; i < 14; i++) s.sparks.push({ x: sx, y: ground - 20 * u, vx: -150 + Math.random() * 300, vy: -60 - Math.random() * 200, at: t }); if (s.lives <= 0) { s.state = 'lost'; } sync(); }
           }
         });
@@ -189,11 +187,11 @@ export function ReindeerRun({ text, sign }) {
         // reindeer and sleigh, with a rope between
         const blink = playing && t - s.hurt < 0.9 && Math.floor(t * 16) % 2;
         const air = s.y > 4;
-        oval(g, rx + 10 * u, ground + 6 * u, 70 * u * (1 - Math.min(0.5, s.y / 330)), 8 * u, 'rgba(50,55,110,.28)'); oval(g, rx - 128 * u, ground + 6 * u, 70 * u * (1 - Math.min(0.5, sleighY / 330)), 8 * u, 'rgba(50,55,110,.28)');
+        oval(g, rx + 10 * u, ground + 6 * u, 70 * u * (1 - Math.min(0.5, s.y / 330)), 8 * u, 'rgba(50,55,110,.28)'); oval(g, rx - 100 * u, ground + 6 * u, 70 * u * (1 - Math.min(0.5, sleighY / 330)), 8 * u, 'rgba(50,55,110,.28)');
         if (!blink) {
           g.save(); g.scale(u, u);
-          g.strokeStyle = '#6d4429'; g.lineWidth = 3; g.beginPath(); g.moveTo(rx / u - 40, ground / u - 72 - s.y); g.quadraticCurveTo(rx / u - 70, ground / u - 56 - (s.y + sleighY) / 2, rx / u - 70, ground / u - 40 - sleighY); g.stroke();
-          sleigh(g, rx / u - 128, ground / u - sleighY + 0, s.ph, t, s.state === 'won' || air);
+          g.strokeStyle = '#6d4429'; g.lineWidth = 3; g.beginPath(); g.moveTo(rx / u - 20, ground / u - 72 - s.y); g.quadraticCurveTo(rx / u - 40, ground / u - 56 - s.y, rx / u - 36, ground / u - 40 - s.y); g.stroke();
+          sleigh(g, rx / u - 100, ground / u - sleighY + 0, s.ph, t, s.state === 'won' || air);
           deer(g, rx / u + 40, ground / u - s.y, s.ph, air, t);
           g.restore();
         }
