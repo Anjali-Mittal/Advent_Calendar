@@ -475,7 +475,7 @@ export function AdminPage({
                       key={i}
                       label={`Photo ${i + 1}${i ? ' (optional)' : ''}`}
                       value={draft.images?.[i] || ''}
-                      accept="image/*"
+                      accept="image/*,.heic,.heif"
                       icon={Camera}
                       onUploadFile={file => handleUpload(file, `polaroid-${i}`, url => setDraft(d => {
                         const next = [...(d.images || []), '', '', '', ''].slice(0, 4);
@@ -492,7 +492,7 @@ export function AdminPage({
                   <MediaDropzone
                     label="Front Image (Sketch / Cover)"
                     value={draft.images?.[0] || ''}
-                    accept="image/*"
+                    accept="image/*,.heic,.heif"
                     icon={Camera}
                     onUploadFile={file => handleUpload(file, 'flip-front', url => setDraft(d => {
                       const next = [...(d.images || [])];
@@ -505,7 +505,7 @@ export function AdminPage({
                   <MediaDropzone
                     label="Back Image (Letter / Reveal)"
                     value={draft.images?.[1] || ''}
-                    accept="image/*"
+                    accept="image/*,.heic,.heif"
                     icon={Camera}
                     onUploadFile={file => handleUpload(file, 'flip-back', url => setDraft(d => {
                       const next = [...(d.images || [])];
@@ -547,7 +547,7 @@ export function AdminPage({
                         key={i}
                         label={`Ticket ${i + 1}`}
                         value={tUrl}
-                        accept="image/*"
+                        accept="image/*,.heic,.heif"
                         icon={Upload}
                         onUploadFile={file => handleUpload(file, `ticket-${i + 1}`, url => setDraft(d => {
                           const next = [...(d.tickets || [])];
@@ -572,7 +572,7 @@ export function AdminPage({
                   <MediaDropzone
                     label="Photo / Artwork (optional)"
                     value={draft.image || ''}
-                    accept="image/*"
+                    accept="image/*,.heic,.heif"
                     icon={Camera}
                     onUploadFile={file => handleUpload(file, 'photo', url => setDraft(d => ({ ...d, image: url })))}
                     onClear={() => setDraft(d => ({ ...d, image: '' }))}

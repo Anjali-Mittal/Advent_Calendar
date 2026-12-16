@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadGiftMedia } from '../lib/supabase';
+import { toWebImage } from '../lib/heic';
 import { VoicePlayer } from './VoicePlayer';
 import { Flower, Garden, PAPERS } from './jar/art';
 
@@ -96,7 +97,11 @@ function Composer({ kind, idea, onClose, onDrop }) {
     };
   }, []);
 
-  const choose = (f) => { setFile(f); setPreview(URL.createObjectURL(f)); };
+  const choose = async (raw) => {
+    let f = raw;
+    try { f = await toWebImage(raw); } catch { setError('Could not read that photo.'); return; }
+    setFile(f); setPreview(URL.createObjectURL(f));
+  };
 
   const record = async () => {
     if (recording) { recorder.current.stop(); return; }
@@ -165,7 +170,7 @@ function Composer({ kind, idea, onClose, onDrop }) {
         {kind === 'photo' && (
           <>
             {preview && <img src={preview} alt="Your pick" />}
-            <label className="jp-file big">{preview ? 'choose another' : 'choose a photo'}<input type="file" accept="image/*" onChange={(e) => e.target.files[0] && choose(e.target.files[0])} /></label>
+            <label className="jp-file big">{preview ? 'choose another' : 'choose a photo'}<input type="file" accept="image/*,.heic,.heif" onChange={(e) => e.target.files[0] && choose(e.target.files[0])} /></label>
           </>
         )}
 

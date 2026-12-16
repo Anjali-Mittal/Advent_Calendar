@@ -1,3 +1,4 @@
+import { toWebImage } from './heic';
 import { createClient } from '@supabase/supabase-js';
 import { buildInitialGiftsMap, normalizeGift } from '../data/defaultGifts';
 
@@ -207,8 +208,9 @@ export async function deleteReply(replyId) {
   writeJson(LOCAL_REPLIES_KEY, local);
 }
 
-export async function uploadGiftMedia(day, file, kind = 'media') {
-  if (!file) throw new Error('No file selected.');
+export async function uploadGiftMedia(day, rawFile, kind = 'media') {
+  if (!rawFile) throw new Error('No file selected.');
+  const file = await toWebImage(rawFile);
   if (!supabase) {
     // Local fallback using object/data URL for same-browser testing
     return await new Promise((resolve, reject) => {
