@@ -11,6 +11,7 @@ import { DoorBox } from './DoorBox';
 import { GiftModal } from './GiftModal';
 import { Day21Takeover } from './Day21Takeover';
 import { JarTab, isJar } from './JarTab';
+import { FOR_ME_HASH, FOR_ME_IN_NAV } from '../lib/forMe';
 import { SceneTakeover } from './SceneTakeover';
 import { GamesTab } from './GamesTab';
 import { GoodnightTab } from './GoodnightTab';
@@ -36,7 +37,7 @@ export function CalendarView({
   const [now, setNow] = useState(() => getNow(previewDay));
   const [activeDay, setActiveDay] = useState(null);
   const [showScrapbook, setShowScrapbook] = useState(false);
-  const [tab, setTab] = useState(() => ({ '#for-me': 'jar', '#games': 'games', '#goodnight': 'night' })[window.location.hash] || 'calendar');
+  const [tab, setTab] = useState(() => ({ [FOR_ME_HASH]: 'jar', ...(FOR_ME_IN_NAV ? { '#for-me': 'jar' } : {}), '#games': 'games', '#goodnight': 'night' })[window.location.hash] || 'calendar');
   // Jar notes live with the replies; keep them out of the door replies.
   const jarNotes = useMemo(
     () => Object.values(allReplies).flat().filter(isJar)
@@ -50,7 +51,7 @@ export function CalendarView({
   const jarDoneToday = jarNotes.some(n => new Date(n.created_at).toDateString() === new Date().toDateString());
   const openTab = next => {
     setTab(next);
-    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}${{ jar: '#for-me', games: '#games', night: '#goodnight' }[next] || ''}`);
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}${{ jar: FOR_ME_IN_NAV ? '#for-me' : FOR_ME_HASH, games: '#games', night: '#goodnight' }[next] || ''}`);
   };
   const dropNote = (text, tag) => onSubmitReply(Math.min(24, Math.max(1, new Date().getDate())), text, tag);
   const [musicOn, setMusicOn] = useState(false);
@@ -209,9 +210,11 @@ export function CalendarView({
           <button type="button" aria-pressed={tab === 'calendar'} onClick={() => openTab('calendar')}>Calendar</button>
           <button type="button" aria-pressed={tab === 'games'} onClick={() => openTab('games')}>Games</button>
           <button type="button" aria-pressed={tab === 'night'} onClick={() => openTab('night')}>Goodnight</button>
-          <button type="button" aria-pressed={tab === 'jar'} onClick={() => openTab('jar')}>
-            For me{!jarDoneToday && <i aria-label="nothing added today" />}
-          </button>
+          {FOR_ME_IN_NAV && (
+            <button type="button" aria-pressed={tab === 'jar'} onClick={() => openTab('jar')}>
+              For me{!jarDoneToday && <i aria-label="nothing added today" />}
+            </button>
+          )}
         </nav>
 
         <main>
