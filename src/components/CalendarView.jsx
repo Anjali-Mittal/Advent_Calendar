@@ -37,7 +37,7 @@ export function CalendarView({
   const [now, setNow] = useState(() => getNow(previewDay));
   const [activeDay, setActiveDay] = useState(null);
   const [showScrapbook, setShowScrapbook] = useState(false);
-  const [tab, setTab] = useState(() => ({ [FOR_ME_HASH]: 'jar', ...(FOR_ME_IN_NAV ? { '#for-me': 'jar' } : {}), '#games': 'games', '#goodnight': 'night' })[window.location.hash] || 'calendar');
+  const [tab, setTab] = useState(() => ({ [FOR_ME_HASH]: 'jar', ...(FOR_ME_IN_NAV ? { '#for-me': 'jar' } : {}), '#games': 'games', '#goodnight': 'night' })[window.location.hash] || (window.location.pathname.replace(/\/+$/, '') === `/${FOR_ME_HASH.slice(1)}` ? 'jar' : 'calendar'));
   // Jar notes live with the replies; keep them out of the door replies.
   const jarNotes = useMemo(
     () => Object.values(allReplies).flat().filter(isJar)
