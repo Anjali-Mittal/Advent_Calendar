@@ -41,6 +41,7 @@ export function GamesTab({ gifts, now, onWish }) {
         <SceneTakeover
           day={playing.day || 1}
           kicker="Play"
+          free
           gift={{ sign: '', ...(playing.day ? gifts[playing.day] : {}), type: playing.type, title: playing.name }}
           onClose={() => setPlaying(null)}
           onWish={onWish}
