@@ -2291,3 +2291,27 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .qz2-next{border:0;border-radius:999px;padding:12px 28px;background:linear-gradient(180deg,#e0485f,#b0233a);color:#fff3e0;font:700 .95rem 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 8px 20px #b0233a66,inset 0 1px 0 #fff4}
 .qz2-end h2{font-size:3rem;margin-bottom:6px}.qz2-end p{font:500 1.7rem 'Caveat',cursive;margin:0 0 18px}
 @media (min-width:900px){.qz2{align-items:center;padding-top:60px}.qz2-card{width:min(46vw,620px);padding:54px 40px 32px}.qz2-card h2{font-size:2rem}.qz2-tag{font-size:1.8rem;padding:16px 44px 16px 52px}.qz2-after p{font-size:1.8rem}}
+/* Cookie baking v2 */
+.ck2-banner{position:fixed;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));z-index:6;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;border-radius:999px;background:linear-gradient(180deg,#7a2234,#561423);color:#fff1de;box-shadow:0 10px 28px #0007,inset 0 0 0 2px #e6c27c;max-width:min(92vw,560px);animation:ck2-drop .5s cubic-bezier(.2,.9,.3,1);pointer-events:none}
+@keyframes ck2-drop{from{opacity:0;transform:translate(-50%,-20px)}}
+.ck2-n{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a6,#e6b845);color:#561423;font:700 1.25rem 'Playfair Display',serif;flex:none}
+.ck2-banner h3{margin:0;font:600 1.05rem/1.1 'Playfair Display',serif}
+.ck2-banner p{margin:2px 0 0;font:500 1.1rem/1.05 'Caveat',cursive;color:#ffd9a6}
+.ck2-dots{display:none;gap:5px;margin-left:6px}
+.ck2-dots i{width:9px;height:9px;border-radius:50%;background:#ffffff33}.ck2-dots i.done{background:#ffd36b}.ck2-dots i.now{background:#fff;box-shadow:0 0 8px #fff}
+@media (min-width:700px){.ck2-dots{display:flex}.ck2-banner h3{font-size:1.2rem}}
+.ck2-splash,.ck2-final{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:9;text-align:center;pointer-events:none;color:#fff7e8;text-shadow:0 4px 20px #000b}
+.ck2-splash{animation:ck2-pop .5s cubic-bezier(.2,1.4,.3,1)}
+@keyframes ck2-pop{from{opacity:0;transform:translate(-50%,-50%) scale(.5)}}
+.ck2-splash strong,.ck2-final strong{display:block;font:700 2.6rem/1 'Caveat',cursive}
+.ck2-stars{display:flex;gap:8px;justify-content:center;margin-bottom:4px}
+.ck2-stars span{font-size:3.2rem;color:#ffffff44;filter:drop-shadow(0 3px 6px #0008)}
+.ck2-stars span.on{color:#ffd34e;animation:ck2-star .5s cubic-bezier(.2,1.6,.3,1) both;animation-delay:var(--d)}
+@keyframes ck2-star{from{transform:scale(0) rotate(-90deg)}}
+.ck2-stars.big span{font-size:3.6rem}
+.ck2-final{top:28%;animation:ck2-pop .6s cubic-bezier(.2,1.4,.3,1)}
+.ck2-final small{display:block;margin-top:6px;font:500 1.3rem 'Caveat',cursive;color:#ffe9c8}
+.ck2-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px);z-index:6;border:0;border-radius:999px;padding:13px 30px;background:linear-gradient(180deg,#ffe9a6,#f2b53c);color:#4a1f2a;font:700 1rem 'DM Sans',sans-serif;box-shadow:0 8px 24px #f2b53c66;cursor:pointer;animation:dh-pulse 2s ease-in-out infinite}
+.ck2-row{position:fixed;left:50%;transform:translateX(-50%);bottom:max(26px,env(safe-area-inset-bottom));display:flex;gap:10px;z-index:6}
+.ck2-row button{border:0;border-radius:999px;padding:13px 24px;background:#fff1de;color:#5a2630;font:700 .95rem 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 8px 22px #0006}
+.ck2-row .go{background:linear-gradient(180deg,#e0485f,#b0233a);color:#fff}
