@@ -44,6 +44,13 @@ const GIFT_TYPES = [
   { value: 'birthday', label: 'Birthday Takeover (Day 21)' },
 ];
 
+const SCENE_HINTS = {
+  skate: 'Each note hides in a letter on the ice. 3 or more notes = 3 or more letters. The last one shows at the end.',
+  cookies: 'Each note is inside a cookie. Tap a cookie on the plate to read it.',
+  wrap: 'Notes 1, 2, 3 are the tags on the three gifts.',
+  quiz: 'Each note is one question. Line 1: question. Line 2: the RIGHT answer (shuffled for him). More lines: wrong answers. Optional last line: "note: what you say after he answers". A note starting with "end:" is the closing message. Separate notes with ---',
+};
+
 function MediaDropzone({ label, value, accept, icon: Icon, onUploadFile, onClear, onChangeUrl }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -390,6 +397,7 @@ export function AdminPage({
                     onChange={e => setDraft(d => ({ ...d, text: e.target.value }))}
                   />
                 )}
+                {SCENE_HINTS[draft.type] && <small className="admin-hint" style={{ display: 'block', marginTop: 6, color: '#8a5a44' }}>{SCENE_HINTS[draft.type]}</small>}
               </div>
 
               {(draft.type === 'birthday' ? BDAY_LINES : draft.type === 'tree' ? TREE_LINES : []).map(([key, label, def]) => (
