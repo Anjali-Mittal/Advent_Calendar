@@ -7,15 +7,13 @@ import { standing } from './figures';
 
 // Cozy kitchen storybook. SVG art, big simple gestures: tap, swipe, circle.
 const STEPS = [
-  ['Mix the dough', 'Tap each ingredient. Then stir in circles.'],
-  ['Roll it out', 'Swipe the rolling pin up and down.'],
+  ['Pour the flour', 'Drag the bag over the bowl. Stop at the gold line.'],
+  ['Crack the eggs', 'Drag an egg into the bowl.'],
+  ['Stir it up', 'Circle the spoon. Faster!'],
+  ['Roll it out', 'Roll the pin up and down.'],
   ['Cut the shapes', 'Pick a cutter. Tap the dough. Six or more.'],
   ['Bake them', 'Tap Out! when they glow golden.'],
-  ['Ice and sprinkle', 'Pick a topping. Tap or drag on cookies.'],
-];
-const ING = [
-  { id: 'flour', x: 62, label: 'flour' }, { id: 'egg', x: 138, label: 'egg' },
-  { id: 'sugar', x: 262, label: 'sugar' }, { id: 'butter', x: 338, label: 'butter' },
+  ['Ice and sprinkle', 'Draw icing. Shake sprinkles. Decorate!'],
 ];
 const SHAPES = ['star', 'heart', 'tree', 'round', 'ginger'];
 const ICING = ['#ffffff', '#ff9db8', '#d9344c', '#3f9b62', '#4a9fd8'];
@@ -45,10 +43,12 @@ function Cookie({ c, level, r, spin = 0 }) {
       <path d={shapeD(c.shape, r)} fill={body} stroke="rgba(70,34,10,.55)" strokeWidth="1.6" strokeLinejoin="round" />
       <path d={shapeD(c.shape, r * 0.84)} fill="none" stroke="rgba(255,255,255,.28)" strokeWidth="1.4" strokeLinejoin="round" />
       {c.dots.map(([dx, dy], i) => <circle key={i} cx={dx * r} cy={dy * r} r={r * 0.07} fill="rgba(90,45,15,.35)" />)}
-      {c.icing != null && (
+      {c.strokes?.length > 0 && (
         <g>
-          <path d={shapeD(c.shape, r * 0.74)} fill={ICING[c.icing]} stroke="rgba(0,0,0,.14)" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={shapeD(c.shape, r * 0.6)} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.6" strokeDasharray="1 5" strokeLinecap="round" />
+          <clipPath id={`ckc${c.id}`}><path d={shapeD(c.shape, r * 0.96)} /></clipPath>
+          <g clipPath={`url(#ckc${c.id})`} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            {c.strokes.map((st, i) => <g key={i}><polyline points={st.pts.map(([x, y]) => `${P(x * r)},${P(y * r)}`).join(' ')} stroke="rgba(0,0,0,.18)" strokeWidth={r * 0.2} transform="translate(0.8 1.4)" /><polyline points={st.pts.map(([x, y]) => `${P(x * r)},${P(y * r)}`).join(' ')} stroke={st.color} strokeWidth={r * 0.16} /><polyline points={st.pts.map(([x, y]) => `${P(x * r - 0.8)},${P(y * r - 1)}`).join(' ')} stroke="rgba(255,255,255,.55)" strokeWidth={r * 0.04} /></g>)}
+          </g>
         </g>
       )}
       {c.spr.map(([dx, dy, col, a], i) => <rect key={i} x={dx * r - 3} y={dy * r - 1} width="6.5" height="2.6" rx="1.3" fill={col} transform={`rotate(${a} ${dx * r} ${dy * r})`} />)}
@@ -96,126 +96,174 @@ function Kitchen() {
   );
 }
 
-const fresh = () => ({ step: 0, added: [], stir: 0, roll: 0, cookies: [], shape: 0, bake: 0, baking: false, res: '', tool: 0, ci: -1, grade: [] });
+const mk = () => ({
+  step: 0, t: 0, p: [200, 150], down: false, parts: [], grade: [], lock: false,
+  bag: { x: 330, y: 100, rot: 0 }, flour: 0, pouring: false, pt: 0,
+  eggs: [{ x: 56, y: 250, hx: 56, hy: 250, used: false }, { x: 100, y: 254, hx: 100, hy: 254, used: false }], grab: -1, eggsDone: 0, miss: 0, shells: [], yolks: [],
+  spoon: [250, 178], ang: null, sp: 0, stir: 0, swirl: 0, stirT: 0, stirStart: 0,
+  pinY: 120, roll: 0, rollT: 0,
+  shape: 0, cookies: [], press: 0,
+  baking: false, bakeT: 0, res: '', bake: 0,
+  tool: 0, ci: -1, cur: null, marks: 0,
+});
 const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lay = (i, n, rx = 108, ry = 62, cy = 150) => { const a = (i / n) * Math.PI * 2 - 1.2; return [200 + Math.cos(a) * rx, cy + Math.sin(a) * ry]; };
+const MSG = ['', 'Good try!', 'Great!', 'Perfect!'];
+
+function Gauge({ v, band, label }) {
+  const y = (q) => 270 - q * 170;
+  return (
+    <g>
+      <rect x="346" y="96" width="16" height="178" rx="8" fill="#00000055" stroke="#ffe08a" strokeOpacity=".5" strokeWidth="2" />
+      {band && <rect x="348" y={y(band[1])} width="12" height={y(band[0]) - y(band[1])} rx="4" fill="#ffd34e" opacity=".85" />}
+      <circle cx="354" cy={y(clamp(v, 0, 1.05))} r="9" fill="#fff" stroke="#c9354c" strokeWidth="3" />
+      <text x="354" y="88" textAnchor="middle" className="ck3-lbl">{label}</text>
+    </g>
+  );
+}
 
 export function CookieBake({ text, sign, onWish }) {
-  const [s, setS] = useState(fresh);
-  const [bakeT, setBakeT] = useState(0);
+  const G = useRef(null);
+  if (!G.current) G.current = mk();
+  const [, tick] = useState(0);
   const [toast, setToast] = useState(null);
-  const [fx, setFx] = useState([]);
-  const svg = useRef(null), D = useRef({ down: false, last: null, ang: null }), SR = useRef(s);
-  SR.current = s;
-  const up = (p) => setS((o) => ({ ...o, ...(typeof p === 'function' ? p(o) : p) }));
-  const say = (t, ms = 1300) => { setToast({ t, k: Math.random() }); setTimeout(() => setToast((x) => (x && x.t === t ? null : x)), ms); };
-  const burst = (x, y, kind = 'puff') => { const k = Math.random(); setFx((f) => [...f.slice(-14), { x, y, kind, k }]); setTimeout(() => setFx((f) => f.filter((q) => q.k !== k)), 900); };
-  const pt = (e) => { const el = svg.current; const m = el.getScreenCTM(); const p = el.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(m.inverse()); return [q.x, q.y]; };
+  const svg = useRef(null);
+  const fig = useRef({ at: -9 });
+  const g = G.current;
 
-  // bake clock
+  const cheer = () => { fig.current.at = performance.now() / 1000; };
+  const say = (t, ms = 1500) => { const k = Math.random(); setToast({ t, k }); setTimeout(() => setToast((x) => (x && x.k === k ? null : x)), ms); };
+  const burst = (x, y, c = '#fff', n = 10, sp = 80) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(0.3, 1) * sp; G.current.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: rnd(0.5, 0.9), t: 0, c: Array.isArray(c) ? c[i % c.length] : c, r: rnd(1.8, 3.6) }); } };
+  const finish = (grade, msg) => {
+    const s = G.current; if (s.lock) return; s.lock = true; s.grade.push(grade);
+    sfx.chime?.(); cheer(); say(`${'★'.repeat(grade)}  ${msg || MSG[grade]}`, 1700);
+    setTimeout(() => { s.step += 1; s.lock = false; s.p = [200, 150]; if (s.step === 6) s.cookies.forEach((c, i) => { [c.px, c.py] = lay(i, s.cookies.length); }); }, 1700);
+  };
+  const crack = (s, e, x) => {
+    e.used = true; s.eggsDone += 1; s.grab = -1; sfx.pop?.(); sfx.thud?.();
+    for (let i = 0; i < 2; i++) s.shells.push({ x, y: 168, vx: (i ? 1 : -1) * rnd(40, 90), vy: rnd(-120, -60), rot: 0, vr: (i ? 1 : -1) * rnd(120, 300), t: 0 });
+    s.yolks.push({ x: 170 + s.yolks.length * 52, t: s.t }); burst(x, 176, ['#ffd34e', '#fff6d6', '#ffffff'], 14, 90);
+    if (s.eggsDone >= 2) finish(s.miss === 0 ? 3 : s.miss < 3 ? 2 : 1);
+  };
+
+  const update = (s, dt) => {
+    s.t += dt;
+    s.parts = s.parts.filter((q) => { q.t += dt; q.vy += 220 * dt; q.x += q.vx * dt; q.y += q.vy * dt; return q.t < q.life; });
+    s.shells = s.shells.filter((q) => { q.t += dt; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; return q.t < 0.9; });
+    const [px, py] = s.p, k = 1 - Math.exp(-16 * dt);
+    if (s.step === 0 && !s.lock) {
+      const b = s.bag;
+      if (s.down) { b.x += (px - b.x) * k; b.y += (py - b.y) * k; }
+      const cr = Math.cos((-100 * Math.PI) / 180), sr = Math.sin((-100 * Math.PI) / 180);
+      const spx = b.x + (-20 * cr + 58 * sr), spy = b.y + (-20 * sr - 58 * cr);
+      const over = s.down && Math.abs(spx - 200) < 78 && spy < 168 && spy > 40;
+      b.rot += ((over ? -100 : 0) - b.rot) * (1 - Math.exp(-9 * dt));
+      s.pouring = over && b.rot < -70;
+      if (s.pouring) { s.flour = Math.min(1.12, s.flour + 0.26 * dt); s.pt += dt; for (let i = 0; i < 2; i++) s.parts.push({ x: spx + rnd(-3, 3), y: spy, vx: rnd(-8, 8), vy: rnd(20, 60), life: 0.45, t: 0, c: '#fffdf4', r: rnd(1.6, 3) }); if (Math.random() < 0.18) sfx.pour?.(); }
+    }
+    if (s.step === 1) s.eggs.forEach((e, i) => {
+      if (e.used) return;
+      if (s.grab === i) { e.x += (px - e.x) * k * 1.3; e.y += (py - e.y) * k * 1.3; if (e.y > 166 && Math.abs(e.x - 200) < 88) crack(s, e, e.x); } else { e.x += (e.hx - e.x) * k * 0.6; e.y += (e.hy - e.y) * k * 0.6; }
+    });
+    if (s.step === 2 && !s.lock) {
+      if (s.down) {
+        const tx = clamp(px, 130, 270), ty = clamp(py, 160, 196);
+        s.spoon[0] += (tx - s.spoon[0]) * k; s.spoon[1] += (ty - s.spoon[1]) * k;
+        const a = Math.atan2((s.spoon[1] - 176) * 2.6, s.spoon[0] - 200);
+        if (s.ang != null) { let da = a - s.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; const v = Math.abs(da) / dt; s.sp += (v - s.sp) * 0.12; s.swirl += da; if (s.sp > 2.2 && s.sp < 9) { if (!s.stirStart) s.stirStart = s.t; s.stir = Math.min(1, s.stir + Math.abs(da) / (Math.PI * 2 * 4.5)); if (Math.random() < 0.08) sfx.pipe?.(); } if (s.stir >= 1) finish(s.t - s.stirStart < 9 ? 3 : 2, 'Silky dough!'); }
+        s.ang = a;
+      } else { s.sp *= 0.9; s.ang = null; }
+    }
+    if (s.step === 3 && !s.lock) {
+      const ny = s.down ? s.pinY + (clamp(py, 96, 236) - s.pinY) * k : s.pinY;
+      if (s.down) { s.roll = Math.min(1, s.roll + Math.abs(ny - s.pinY) / 560); s.rollT += dt; if (Math.random() < Math.abs(ny - s.pinY) * 0.02) { sfx.thud?.(); burst(rnd(120, 280), ny, '#fff', 3, 40); } }
+      s.pinY = ny; if (s.roll >= 1) finish(s.rollT < 10 ? 3 : 2, 'Smooth!');
+    }
+    s.press += ((s.step === 4 && s.down ? 1 : 0) - s.press) * (1 - Math.exp(-20 * dt));
+    if (s.step === 5 && s.baking) { s.bakeT += dt; if (s.bakeT >= BAKE) { s.baking = false; s.res = 'dark'; sfx.no?.(); } }
+  };
+
   useEffect(() => {
-    if (!(s.step === 3 && s.baking)) return undefined;
-    const t0 = performance.now(); let raf;
-    const loop = () => { const v = Math.min(BAKE, (performance.now() - t0) / 1000); setBakeT(v); if (v < BAKE) raf = requestAnimationFrame(loop); else { sfx.no?.(); up({ baking: false, res: 'dark' }); } };
+    let raf, last = performance.now();
+    const loop = (ms) => { update(G.current, Math.min(0.05, (ms - last) / 1000)); last = ms; tick((n) => (n + 1) % 1e6); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [s.step, s.baking]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // the two of us, cooking in the corners
-  const fig = useRef({ at: -9 });
-  const ref = useCanvasScene(({ ctx: g, w, h }) => ({
+  const pt = (e) => { const el = svg.current; const m = el.getScreenCTM(); const p = el.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(m.inverse()); return [q.x, q.y]; };
+  const hit = (s, [x, y]) => { const n = s.cookies.length; const r = (n > 6 ? 32 : 36) * 1.1; let b = -1, bd = 1e9; s.cookies.forEach((c, i) => { const d = Math.hypot(c.px - x, c.py - y); if (d < r && d < bd) { b = i; bd = d; } }); return b; };
+  const mark = (s, i, [x, y], first) => {
+    const c = s.cookies[i], r = s.cookies.length > 6 ? 32 : 36; const nx = clamp((x - c.px) / r, -0.95, 0.95), ny = clamp((y - c.py) / r, -0.95, 0.95);
+    if (s.tool < 5) {
+      if (first || !s.cur || s.cur.i !== i) { const st = { color: ICING[s.tool], pts: [] }; c.strokes.push(st); s.cur = { i, st }; }
+      const pts = s.cur.st.pts; const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - nx, l[1] - ny) > 0.05) { pts.push([nx, ny]); s.marks += 1; if (s.marks % 4 === 0) { sfx.pipe?.(); burst(x, y, ICING[s.tool], 1, 25); } }
+    } else if (!c.lastS || Math.hypot(c.lastS[0] - x, c.lastS[1] - y) > 5) {
+      c.lastS = [x, y]; for (let j = 0; j < 3; j++) c.spr.push([clamp(nx + rnd(-0.2, 0.2), -0.85, 0.85), clamp(ny + rnd(-0.2, 0.2), -0.85, 0.85), SPR[(Math.random() * 5) | 0], rnd(0, 180)]);
+      if (c.spr.length > 90) c.spr.splice(0, 12); s.marks += 1; burst(x, y - 16, SPR, 3, 30); if (s.marks % 3 === 0) sfx.pop?.();
+    }
+  };
+  const onDown = (e) => {
+    const s = G.current; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ }
+    s.p = pt(e); s.down = true;
+    if (s.step === 1) { let b = -1, bd = 1e9; s.eggs.forEach((q, i) => { if (q.used) return; const d = Math.hypot(q.x - s.p[0], q.y - s.p[1]); if (d < bd) { b = i; bd = d; } }); s.grab = b; if (b >= 0) sfx.pick?.(); }
+    if (s.step === 4) s.press = 0.2;
+    if (s.step === 6) { const i = hit(s, s.p); if (i >= 0) mark(s, i, s.p, true); else s.cur = null; }
+  };
+  const onMove = (e) => {
+    const s = G.current; s.p = pt(e);
+    if (s.step === 6 && s.down) { const i = hit(s, s.p); if (i >= 0) mark(s, i, s.p, false); else s.cur = null; }
+  };
+  const onUp = () => {
+    const s = G.current; s.down = false; s.cur = null; s.ang = null;
+    if (s.step === 0 && !s.lock && s.flour >= 0.2) { const d = Math.abs(s.flour - 0.7); finish(s.flour > 1 ? 1 : d < 0.09 ? 3 : d < 0.2 ? 2 : 1, s.flour > 1 ? 'Whoa, too much!' : undefined); }
+    if (s.step === 1 && s.grab >= 0) { s.miss += 1; s.grab = -1; sfx.no?.(); }
+    if (s.step === 4 && s.cookies.length < 8) {
+      const [x, y] = s.p; const ok = ((x - 200) / 150) ** 2 + ((y - 160) / 100) ** 2 < 0.92; const near = s.cookies.some((c) => Math.hypot(c.x - x, c.y - y) < 38);
+      if (!ok) return; if (near) { sfx.no?.(); return; }
+      sfx.thud?.(); sfx.pop?.(); burst(x, y, '#fff', 8, 60);
+      s.cookies.push({ x, y, id: s.cookies.length, shape: SHAPES[s.shape], rot: rnd(-14, 14), dots: [...Array(5)].map(() => [rnd(-0.6, 0.6), rnd(-0.6, 0.6)]), strokes: [], spr: [], born: s.t });
+      if (s.cookies.length === 6) say('Six! Add more or bake.');
+    }
+  };
+  const oven = () => { const s = G.current; if (s.res || s.baking) return; sfx.whoosh?.(); s.baking = true; s.bakeT = 0; };
+  const out = () => { const s = G.current; if (!s.baking) return; sfx.bell?.(); const v = s.bakeT; s.baking = false; s.bake = v / BAKE; s.res = v < GOLD[0] ? 'raw' : v <= GOLD[1] ? 'golden' : 'dark'; if (s.res === 'golden') { s.res = 'golden'; finish(3, 'Golden. Perfect.'); } else say(s.res === 'raw' ? 'Still doughy…' : 'A bit dark…'); };
+  const retry = () => { const s = G.current; s.res = ''; s.bakeT = 0; s.baking = false; };
+  const keep = () => { const s = G.current; s.grade.push(1); s.step = 6; s.cookies.forEach((c, i) => { [c.px, c.py] = lay(i, s.cookies.length); }); };
+  const serve = () => { const s = G.current; sfx.jingle?.(); cheer(); s.grade.push(Math.min(3, 1 + (s.marks > 60) + (s.marks > 140))); s.step = 7; s.p = [200, 150]; s.cookies.forEach((c, i) => { [c.px, c.py] = lay(i, s.cookies.length, 112, 66, 172); }); };
+  const again = () => { G.current = mk(); };
+
+  const ref = useCanvasScene(({ ctx: c, w, h }) => ({
     frame(t) {
-      g.clearRect(0, 0, w, h);
-      if (w < 720) return;
+      c.clearRect(0, 0, w, h); if (w < 720) return;
       const rk = Math.max(0, 1 - (t - fig.current.at) / 1.4), bob = -Math.abs(Math.sin((t - fig.current.at) * 9)) * 22 * rk;
-      standing(g, 'her', w * 0.1, h + 6 + bob, 0.3 * (h / 700), t, { happy: rk > 0 });
-      standing(g, 'him', w * 0.9, h + 6 + bob * 0.8, 0.3 * (h / 700), t, { happy: rk > 0 });
+      standing(c, 'her', w * 0.1, h + 6 + bob, 0.3 * (h / 700), t, { happy: rk > 0 });
+      standing(c, 'him', w * 0.9, h + 6 + bob * 0.8, 0.3 * (h / 700), t, { happy: rk > 0 });
     },
   }), []);
-  const cheer = () => { fig.current.at = performance.now() / 1000; };
 
-  const done = (n, msg) => { sfx.chime?.(); cheer(); say(msg || ['', 'Good try!', 'Great!', 'Perfect!'][n], 1500); };
-  const nextStep = (n) => setTimeout(() => up((o) => ({ step: o.step + 1 })), n || 1200);
-
-  // ---- step 0
-  const addIng = (id, x) => {
-    if (s.step !== 0 || s.added.includes(id)) return;
-    sfx.pour?.(); sfx.pop?.(); burst(200, 180, 'flour');
-    up((o) => ({ added: [...o.added, id] }));
-    setTimeout(() => sfx.pop?.(), 280); void x;
-  };
-  const stirMove = (e) => {
-    const o = SR.current; if (o.step !== 0 || o.added.length < 4 || o.stir >= 1) return;
-    const [x, y] = pt(e); const a = Math.atan2(y - 196, x - 200); const d = D.current;
-    if (d.ang != null) { let da = a - d.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; const n = Math.min(1, o.stir + Math.abs(da) / (Math.PI * 2 * 3.2)); if (Math.abs(da) > 0.05 && Math.random() < 0.15) sfx.pipe?.(); up({ stir: n }); if (n >= 1) { done(3, 'Silky dough!'); nextStep(); } }
-    d.ang = a; d.sp = [x, y];
-  };
-  // ---- step 1
-  const rollMove = (e) => {
-    const o = SR.current; if (o.step !== 1 || o.roll >= 1) return;
-    const [, y] = pt(e); const d = D.current;
-    if (d.ly != null) { const n = Math.min(1, o.roll + Math.abs(y - d.ly) / 520); if (Math.random() < 0.1) { sfx.thud?.(); burst(rnd(110, 290), rnd(120, 220), 'flour'); } up({ roll: n }); if (n >= 1) { done(3, 'Smooth and even!'); nextStep(); } }
-    d.ly = y; d.py = y;
-  };
-  // ---- step 2
-  const cut = (e) => {
-    const o = SR.current; if (o.step !== 2 || o.cookies.length >= 8) return;
-    const [x, y] = pt(e);
-    if (((x - 200) / 150) ** 2 + ((y - 160) / 100) ** 2 > 1) return;
-    if (o.cookies.some((c) => Math.hypot(c.x - x, c.y - y) < 36)) { sfx.no?.(); return; }
-    sfx.pop?.(); burst(x, y, 'flour');
-    const shape = SHAPES[o.shape];
-    const c = { x, y, shape, rot: rnd(-14, 14), dots: [...Array(5)].map(() => [rnd(-0.6, 0.6), rnd(-0.6, 0.6)]), icing: null, spr: [], born: Date.now() };
-    up({ cookies: [...o.cookies, c] });
-    if (o.cookies.length + 1 === 6) say('Six! Add more or bake.', 1400);
-  };
-  // ---- step 3
-  const oven = () => { if (s.res) return; sfx.whoosh?.(); up({ baking: true }); setBakeT(0); };
-  const out = () => {
-    if (!s.baking) return; sfx.bell?.();
-    const v = bakeT; const res = v < GOLD[0] ? 'raw' : v <= GOLD[1] ? 'golden' : 'dark';
-    up((o) => ({ baking: false, res, bake: v / BAKE, grade: [...o.grade, res === 'golden' ? 3 : 1] }));
-    if (res === 'golden') { done(3, 'Golden. Perfect.'); } else say(res === 'raw' ? 'Still doughy…' : 'A bit dark…', 1500);
-  };
-  const retry = () => { setBakeT(0); up({ res: '', baking: false }); };
-  const keep = () => { up((o) => ({ step: 4, bake: o.bake || bakeT / BAKE, res: '' })); };
-  // ---- step 4
-  const decorate = (i, e) => {
-    const o = SR.current; if (o.step !== 4) return;
-    const c = o.cookies[i]; const next = o.cookies.map((q, j) => {
-      if (j !== i) return q;
-      if (o.tool < 5) return { ...q, icing: o.tool };
-      if (q.spr.length > 40) return q;
-      const [x, y] = pt(e); const r = 38; const bx = (x - q.x) / r, by = (y - q.y) / r;
-      return { ...q, spr: [...q.spr, [Math.max(-0.8, Math.min(0.8, bx + rnd(-0.1, 0.1))), Math.max(-0.8, Math.min(0.8, by + rnd(-0.1, 0.1))), SPR[(Math.random() * 5) | 0], rnd(0, 180)]] };
-    });
-    if (o.tool < 5 && c.icing === o.tool) return;
-    sfx[o.tool < 5 ? 'pipe' : 'pop']?.(); burst(c.x, c.y, o.tool < 5 ? 'heart' : 'spark'); cheer();
-    up({ cookies: next });
-  };
-  const decorated = s.cookies.filter((c) => c.icing != null || c.spr.length).length;
-  const serve = () => { sfx.jingle?.(); cheer(); up({ step: 5 }); };
-  const again = () => { setBakeT(0); setS(fresh()); };
-
-  const sd = s.step, lvl = sd >= 3 ? (sd === 3 ? (s.res || s.baking ? bakeT / BAKE : 0) : s.bake) : 0;
-  const stars = s.grade.reduce((a, b) => a + b, 0);
-  const rating = stars >= 3 ? 3 : stars >= 1 ? 2 : 1;
-  const stirDone = s.stir >= 1;
+  const sd = g.step;
+  const lvl = sd === 5 ? (g.res || g.baking ? g.bakeT / BAKE : 0) : sd > 5 ? g.bake : 0;
+  const avg = g.grade.length ? g.grade.reduce((a, b) => a + b, 0) / g.grade.length : 2;
+  const rating = avg > 2.5 ? 3 : avg > 1.6 ? 2 : 1;
+  const n = g.cookies.length, rr = n > 6 ? 32 : 36;
+  const [px, py] = g.p;
+  const flourCol = mix('#fffaf0', '#f2d9a0', clamp(g.eggsDone / 2, 0, 1));
+  const marked = g.cookies.filter((c) => c.strokes.length || c.spr.length).length;
 
   return (
     <div className="sc-wrap">
       <div className="sc-frame rl-frame ck3">
         <Kitchen />
         <canvas ref={ref} className="ck3-fig" aria-hidden="true" />
-        {sd < 5 && (
+        {sd < 7 && (
           <div className="ck2-banner">
             <b className="ck2-n">{sd + 1}</b>
             <div><h3>{STEPS[sd][0]}</h3><p>{STEPS[sd][1]}</p></div>
           </div>
         )}
-        <svg ref={svg} className="ck3-stage" viewBox="0 0 400 300" style={{ touchAction: 'none' }}
-          onPointerDown={(e) => { D.current = { down: true, ang: null, ly: null }; if (e.target.setPointerCapture) try { e.target.setPointerCapture(e.pointerId); } catch { /* */ } if (sd === 2) cut(e); }}
-          onPointerMove={(e) => { if (!D.current.down) return; if (sd === 0) stirMove(e); if (sd === 1) rollMove(e); }}
-          onPointerUp={() => { D.current = { down: false, ang: null, ly: null }; }} onPointerCancel={() => { D.current = { down: false }; }}>
+        <svg ref={svg} className="ck3-stage" viewBox="0 0 400 300" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <defs>
             <radialGradient id="ckdough" cx=".4" cy=".35" r=".8"><stop offset="0" stopColor="#f6e2b6" /><stop offset="1" stopColor="#dcb678" /></radialGradient>
             <linearGradient id="ckbowl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7fb7c9" /><stop offset="1" stopColor="#3b7a92" /></linearGradient>
@@ -224,118 +272,119 @@ export function CookieBake({ text, sign, onWish }) {
             <filter id="ckshadow"><feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#1a0a05" floodOpacity=".45" /></filter>
           </defs>
 
-          {sd === 0 && (
+          {sd <= 2 && (
             <g>
-              {ING.map(({ id, x, label }) => {
-                const gone = s.added.includes(id);
-                return (
-                  <g key={id} className={`ck3-ing${gone ? ' gone' : ''}`} style={{ transform: gone ? `translate(${200 - x}px,110px) scale(.5)` : 'none' }} onPointerDown={(e) => { e.stopPropagation(); addIng(id, x); }}>
-                    <g transform={`translate(${x} 70)`} filter="url(#ckshadow)"><Icon id={id} /></g>
-                    {!gone && <text x={x} y="108" textAnchor="middle" className="ck3-lbl">{label}</text>}
-                  </g>
-                );
-              })}
               <g filter="url(#ckshadow)">
-                <ellipse cx="200" cy="230" rx="98" ry="22" fill="#1a0a05" opacity=".3" />
-                <path d="M92 168 Q96 258 200 262 Q304 258 308 168Z" fill="url(#ckbowl)" />
-                <path d="M110 190 Q118 250 160 258" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="6" strokeLinecap="round" />
-                <ellipse cx="200" cy="168" rx="108" ry="28" fill="#2f6479" />
-                <ellipse cx="200" cy="172" rx="98" ry="22" fill={s.added.length ? mix('#f7efd9', '#d9b377', s.added.length / 4) : '#1f4a5c'} />
-                {stirDone && <ellipse cx="200" cy="168" rx="70" ry="14" fill="#f2deb0" />}
-                {s.added.includes('egg') && <circle cx="214" cy="170" r="10" fill="#ffc83c" opacity={stirDone ? 0 : 1} />}
+                <ellipse cx="200" cy="262" rx="100" ry="14" fill="#1a0a05" opacity=".3" />
+                <path d="M100 170 Q104 270 200 274 Q296 270 300 170Z" fill="url(#ckbowl)" />
+                <path d="M118 194 Q126 252 168 264" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="6" strokeLinecap="round" />
+                <ellipse cx="200" cy="170" rx="102" ry="27" fill="#2f6479" />
+                <ellipse cx="200" cy="173" rx="92" ry="21" fill="#1f4a5c" />
               </g>
-              {s.added.length === 4 && (
+              {(g.flour > 0.01 || sd > 0) && <ellipse cx="200" cy={188 - Math.min(g.flour, 1) * 12} rx={40 + Math.min(g.flour, 1) * 48} ry={4 + Math.min(g.flour, 1) * 15} fill={flourCol} stroke="#00000018" />}
+              {g.yolks.map((y, i) => { const a = clamp((g.t - y.t) / 0.5, 0, 1); return <g key={i} opacity={sd === 2 ? 0 : 1}><ellipse cx={y.x} cy={182 + (1 - a) * -30} rx="18" ry="8" fill="#fff8e6" opacity=".9" /><ellipse cx={y.x} cy={180 + (1 - a) * -30} rx="11" ry="6" fill="#ffc83c" /><ellipse cx={y.x - 3} cy={178 + (1 - a) * -30} rx="3.5" ry="2" fill="#fff" opacity=".8" /></g>; })}
+              {sd === 2 && (
                 <g>
-                  <path d={`M${200 + Math.cos(s.stir * 18) * 48} ${172 + Math.sin(s.stir * 18) * 10} L${200 + Math.cos(s.stir * 18) * 62 + 30} 60`} stroke="#c9985a" strokeWidth="9" strokeLinecap="round" />
-                  <ellipse cx={200 + Math.cos(s.stir * 18) * 48} cy={172 + Math.sin(s.stir * 18) * 10} rx="13" ry="7" fill="#b07c42" />
-                  <path d="M120 176A82 22 0 1 1 280 176" fill="none" stroke="#ffe08a" strokeOpacity=".55" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" />
-                  <rect x="130" y="284" width="140" height="8" rx="4" fill="#00000040" /><rect x="130" y="284" width={140 * s.stir} height="8" rx="4" fill="#ffd34e" />
+                  <ellipse cx="200" cy="176" rx="82" ry="17" fill={mix('#f2deb0', '#e6c689', g.stir)} />
+                  {[0, 1, 2].map((i) => <path key={i} d={`M200 176 q${P(Math.cos(g.swirl + i * 2.1) * 30)} ${P(Math.sin(g.swirl + i * 2.1) * 7)} ${P(Math.cos(g.swirl + i * 2.1 + 1) * 70)} ${P(Math.sin(g.swirl + i * 2.1 + 1) * 15)}`} stroke="#fff6dc" strokeOpacity=".7" strokeWidth="5" fill="none" strokeLinecap="round" />)}
+                  <path d={`M${P(g.spoon[0])} ${P(g.spoon[1])} L${P(g.spoon[0] + 36 + (g.spoon[0] - 200) * 0.2)} 40`} stroke="#c9985a" strokeWidth="10" strokeLinecap="round" filter="url(#ckshadow)" />
+                  <ellipse cx={g.spoon[0]} cy={g.spoon[1]} rx="14" ry="8" fill="#b07c42" />
                 </g>
               )}
-            </g>
-          )}
-
-          {sd === 1 && (
-            <g filter="url(#ckshadow)">
-              <rect x="30" y="70" width="340" height="180" rx="14" fill="#dca66a" /><rect x="30" y="70" width="340" height="14" rx="7" fill="#f0c58c" />
-              <ellipse cx="200" cy="165" rx={lerp(40, 150, s.roll)} ry={lerp(30, 88, s.roll)} fill="url(#ckdough)" stroke="#c49a5c" strokeWidth="2" />
-              <ellipse cx="190" cy="150" rx={lerp(20, 90, s.roll)} ry={lerp(12, 40, s.roll)} fill="#fff" opacity=".18" />
-              {(() => { const y = Math.max(100, Math.min(230, D.current.py != null ? D.current.py : 140)); return (
-                <g transform={`translate(0 ${y - 165})`} className="ck3-pin"><rect x="62" y="158" width="276" height="22" rx="11" fill="#b9854a" stroke="#8a5c2c" strokeWidth="2" /><rect x="68" y="161" width="264" height="6" rx="3" fill="#e6bb7c" /><rect x="40" y="164" width="30" height="10" rx="5" fill="#8a5c2c" /><rect x="330" y="164" width="30" height="10" rx="5" fill="#8a5c2c" /></g>); })()}
-              <rect x="130" y="284" width="140" height="8" rx="4" fill="#00000040" /><rect x="130" y="284" width={140 * s.roll} height="8" rx="4" fill="#ffd34e" />
-            </g>
-          )}
-
-          {sd === 2 && (
-            <g>
-              <g filter="url(#ckshadow)"><rect x="30" y="50" width="340" height="230" rx="14" fill="#dca66a" />
-                <ellipse cx="200" cy="160" rx="150" ry="100" fill="url(#ckdough)" stroke="#c49a5c" strokeWidth="2" /></g>
-              {s.cookies.map((c, i) => <g key={i} className="ck3-pop"><Cookie c={c} level={0} r={26} /></g>)}
-              {s.cookies.length === 0 && <text x="200" y="165" textAnchor="middle" className="ck3-hint">tap the dough</text>}
+              {sd === 0 && <Gauge v={g.flour} band={[0.62, 0.78]} label="flour" />}
+              {sd === 2 && <Gauge v={g.sp / 8} band={[0.28, 0.9]} label="speed" />}
+              {sd === 0 && (
+                <g transform={`translate(${P(g.bag.x)} ${P(g.bag.y)}) rotate(${P(g.bag.rot)}) scale(1.7)`} filter="url(#ckshadow)" style={{ pointerEvents: 'none' }}><Icon id="flour" /></g>
+              )}
+              {sd === 1 && g.eggs.map((e, i) => !e.used && (
+                <g key={i} transform={`translate(${P(e.x)} ${P(e.y)}) scale(${g.grab === i ? 1.35 : 1.15}) rotate(${P(Math.sin(g.t * 6 + i) * (g.grab === i ? 12 : 0))})`} filter="url(#ckshadow)">
+                  <ellipse rx="12" ry="16" fill="#f6e9d2" stroke="#c9a874" strokeWidth="2" /><ellipse cx="-4" cy="-6" rx="3" ry="5.5" fill="#fff" opacity=".75" />
+                </g>
+              ))}
+              {sd === 1 && <g><rect x="30" y="262" width="100" height="22" rx="8" fill="#d9c7a4" stroke="#a8946c" strokeWidth="2" /><text x="80" y="296" textAnchor="middle" className="ck3-lbl">eggs</text></g>}
+              {g.shells.map((q, i) => <path key={i} d="M-9 0 Q0 -11 9 0 Q0 5 -9 0Z" fill="#f6e9d2" stroke="#c9a874" strokeWidth="1.5" transform={`translate(${P(q.x)} ${P(q.y)}) rotate(${P(q.rot)})`} opacity={1 - q.t} />)}
             </g>
           )}
 
           {sd === 3 && (
             <g filter="url(#ckshadow)">
-              <rect x="40" y="20" width="320" height="262" rx="22" fill="url(#ckoven)" stroke="#6b7480" strokeWidth="3" />
-              {[0, 1, 2].map((i) => <circle key={i} cx={100 + i * 100} cy="46" r="11" fill="#4b525c" stroke="#2c3138" strokeWidth="2" />)}
-              <rect x="70" y="72" width="260" height="170" rx="14" fill="#21140e" stroke="#4b525c" strokeWidth="5" />
-              <rect x="78" y="80" width="244" height="154" rx="9" fill="url(#ckglow)" opacity={s.baking || (s.res && true) ? 1 : 0.35} />
-              <rect x="86" y="178" width="228" height="5" fill="#2c3138" /><rect x="86" y="130" width="228" height="5" fill="#2c3138" />
-              {s.cookies.slice(0, 8).map((c, i) => <Cookie key={i} c={{ ...c, x: 118 + (i % 4) * 54, y: i < 4 ? 118 : 166, rot: 0 }} level={lvl} r={16} />)}
-              <rect x="70" y="258" width="260" height="8" rx="4" fill="#00000050" /><rect x="70" y="258" width={260 * (bakeT / BAKE)} height="8" rx="4" fill={bakeT < GOLD[0] ? '#7fd0ff' : bakeT <= GOLD[1] ? '#ffd34e' : '#d9344c'} />
-              <rect x={70 + 260 * (GOLD[0] / BAKE)} y="254" width={260 * ((GOLD[1] - GOLD[0]) / BAKE)} height="16" rx="3" fill="none" stroke="#ffe08a" strokeWidth="2.5" />
+              <rect x="30" y="70" width="340" height="190" rx="14" fill="#dca66a" /><rect x="30" y="70" width="340" height="14" rx="7" fill="#f0c58c" />
+              <ellipse cx="200" cy="165" rx={lerp(40, 150, g.roll)} ry={lerp(30, 88, g.roll)} fill="url(#ckdough)" stroke="#c49a5c" strokeWidth="2" />
+              <ellipse cx="190" cy="150" rx={lerp(20, 90, g.roll)} ry={lerp(12, 40, g.roll)} fill="#fff" opacity=".18" />
+              <g transform={`translate(0 ${P(g.pinY - 165)})`}><rect x="62" y="158" width="276" height="22" rx="11" fill="#b9854a" stroke="#8a5c2c" strokeWidth="2" /><rect x="68" y="161" width="264" height="6" rx="3" fill="#e6bb7c" /><rect x="40" y="164" width="30" height="10" rx="5" fill="#8a5c2c" /><rect x="330" y="164" width="30" height="10" rx="5" fill="#8a5c2c" /></g>
+              <rect x="130" y="270" width="140" height="8" rx="4" fill="#00000040" /><rect x="130" y="270" width={140 * g.roll} height="8" rx="4" fill="#ffd34e" />
             </g>
           )}
 
           {sd === 4 && (
             <g>
-              <g filter="url(#ckshadow)"><ellipse cx="200" cy="150" rx="185" ry="128" fill="#f4efe6" stroke="#cfc4ae" strokeWidth="3" /><ellipse cx="200" cy="150" rx="160" ry="104" fill="none" stroke="#c9354c" strokeWidth="3" strokeDasharray="1 8" strokeLinecap="round" /></g>
-              {s.cookies.map((c, i) => { const n = s.cookies.length, a = (i / n) * Math.PI * 2 - 1.2, rr = n > 5 ? 82 : 60; const pos = { ...c, x: 200 + Math.cos(a) * rr * 1.45 * (n > 3 ? 1 : 0.6), y: 150 + Math.sin(a) * rr * 0.9, rot: c.rot }; return (
-                <g key={i} onPointerDown={(e) => { e.stopPropagation(); decorate(i, e); }} onPointerMove={(e) => { if (e.buttons && s.tool === 5) decorate(i, e); }} style={{ cursor: 'pointer' }}><Cookie c={pos} level={s.bake} r={38} /></g>); })}
+              <g filter="url(#ckshadow)"><rect x="30" y="50" width="340" height="230" rx="14" fill="#dca66a" /><ellipse cx="200" cy="160" rx="150" ry="100" fill="url(#ckdough)" stroke="#c49a5c" strokeWidth="2" /></g>
+              {g.cookies.map((c, i) => <path key={`h${i}`} d={shapeD(c.shape, 27)} transform={`translate(${c.x} ${c.y}) rotate(${c.rot})`} fill="rgba(120,80,30,.28)" stroke="rgba(120,80,30,.4)" strokeWidth="1.5" />)}
+              {g.cookies.map((c, i) => { const a = clamp((g.t - c.born) / 0.35, 0, 1); return <g key={i} transform={`translate(${-3 * a} ${-7 * a})`}><Cookie c={c} level={0} r={26} /></g>; })}
+              {g.cookies.length === 0 && <text x="200" y="165" textAnchor="middle" className="ck3-hint">tap the dough</text>}
+              {py > 40 && py < 290 && (
+                <g transform={`translate(${P(px)} ${P(py - 8 * g.press)}) scale(${1 - 0.1 * g.press})`} style={{ pointerEvents: 'none' }} opacity=".92">
+                  <path d={shapeD(SHAPES[g.shape], 30)} fill="rgba(255,255,255,.12)" stroke="#b9c4cf" strokeWidth="6" strokeLinejoin="round" /><path d={shapeD(SHAPES[g.shape], 30)} fill="none" stroke="#eef3f8" strokeWidth="2.5" strokeLinejoin="round" />
+                </g>
+              )}
             </g>
           )}
 
           {sd === 5 && (
-            <g>
-              <g filter="url(#ckshadow)"><ellipse cx="200" cy="170" rx="185" ry="118" fill="#f4efe6" stroke="#cfc4ae" strokeWidth="3" /></g>
-              {s.cookies.map((c, i) => { const n = s.cookies.length, a = (i / n) * Math.PI * 2 - 1.2, pos = { ...c, x: 200 + Math.cos(a) * 112, y: 172 + Math.sin(a) * 66 }; return (
-                <g key={i} onPointerDown={(e) => { e.stopPropagation(); sfx.pop?.(); cheer(); burst(pos.x, pos.y, 'heart'); up({ ci: i }); }} style={{ cursor: 'pointer' }}><Cookie c={pos} level={s.bake} r={34} /></g>); })}
-              {[0, 1, 2].map((i) => <path key={i} className="ck3-steam" style={{ animationDelay: `${i * 0.7}s` }} d={`M${150 + i * 50} 120 q-8 -16 0 -30 q8 -14 0 -28`} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="4" strokeLinecap="round" />)}
+            <g filter="url(#ckshadow)">
+              <rect x="40" y="20" width="320" height="262" rx="22" fill="url(#ckoven)" stroke="#6b7480" strokeWidth="3" />
+              {[0, 1, 2].map((i) => <circle key={i} cx={100 + i * 100} cy="46" r="11" fill="#4b525c" stroke="#2c3138" strokeWidth="2" />)}
+              <rect x="70" y="72" width="260" height="170" rx="14" fill="#21140e" stroke="#4b525c" strokeWidth="5" />
+              <rect x="78" y="80" width="244" height="154" rx="9" fill="url(#ckglow)" opacity={g.baking || g.res ? 1 : 0.35} />
+              <rect x="86" y="178" width="228" height="5" fill="#2c3138" /><rect x="86" y="130" width="228" height="5" fill="#2c3138" />
+              {g.cookies.slice(0, 8).map((c, i) => <Cookie key={i} c={{ ...c, x: 118 + (i % 4) * 54, y: i < 4 ? 118 : 166, rot: 0, strokes: [], spr: [] }} level={lvl} r={16} />)}
+              <rect x="70" y="258" width="260" height="8" rx="4" fill="#00000050" /><rect x="70" y="258" width={260 * (g.bakeT / BAKE)} height="8" rx="4" fill={g.bakeT < GOLD[0] ? '#7fd0ff' : g.bakeT <= GOLD[1] ? '#ffd34e' : '#d9344c'} />
+              <rect x={70 + 260 * (GOLD[0] / BAKE)} y="254" width={260 * ((GOLD[1] - GOLD[0]) / BAKE)} height="16" rx="3" fill="none" stroke="#ffe08a" strokeWidth="2.5" />
             </g>
           )}
 
-          {fx.map((f) => (
-            <g key={f.k} transform={`translate(${f.x} ${f.y})`}>
-              {[...Array(8)].map((_, i) => { const a = (i / 8) * Math.PI * 2; return <circle key={i} r={f.kind === 'heart' ? 4 : 3} fill={f.kind === 'flour' ? '#fff' : f.kind === 'heart' ? '#ff7f9c' : SPR[i % 5]} className="ck3-bit" style={{ '--dx': `${Math.cos(a) * 34}px`, '--dy': `${Math.sin(a) * 28 - 10}px` }} />; })}
+          {(sd === 6 || sd === 7) && (
+            <g>
+              <g filter="url(#ckshadow)"><ellipse cx="200" cy={sd === 6 ? 150 : 170} rx="185" ry={sd === 6 ? 128 : 118} fill="#f4efe6" stroke="#cfc4ae" strokeWidth="3" />{sd === 6 && <ellipse cx="200" cy="150" rx="160" ry="104" fill="none" stroke="#c9354c" strokeWidth="3" strokeDasharray="1 8" strokeLinecap="round" />}</g>
+              {g.cookies.map((c, i) => <g key={i} style={{ cursor: 'pointer' }} onPointerDown={sd === 7 ? (e) => { e.stopPropagation(); sfx.pop?.(); cheer(); burst(c.px, c.py, ['#ff7f9c', '#ffd34e'], 10, 60); G.current.ci = i; } : undefined}><Cookie c={{ ...c, x: c.px, y: c.py }} level={g.bake} r={sd === 6 ? rr : 34} /></g>)}
+              {sd === 7 && [0, 1, 2].map((i) => <path key={i} className="ck3-steam" style={{ animationDelay: `${i * 0.7}s` }} d={`M${150 + i * 50} 120 q-8 -16 0 -30 q8 -14 0 -28`} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="4" strokeLinecap="round" />)}
+              {sd === 6 && py > 20 && (g.tool < 5 ? (
+                <g transform={`translate(${P(px)} ${P(py)}) rotate(14)`} style={{ pointerEvents: 'none' }}><path d="M0 0 L-6 -14 L-26 -60 Q-6 -76 16 -62 L10 -16Z" fill={ICING[g.tool]} stroke="#00000030" strokeWidth="2" /><path d="M-14 -34 Q-2 -28 10 -36 M-18 -48 Q-4 -42 12 -50" stroke="#00000020" strokeWidth="2" fill="none" /><path d="M0 0 L-3 -8 L3 -8Z" fill="#fff" /></g>
+              ) : (
+                <g transform={`translate(${P(px)} ${P(py - 34 + Math.sin(g.t * 30) * (g.down ? 4 : 0))}) rotate(${g.down ? 150 + Math.sin(g.t * 30) * 12 : 160})`} style={{ pointerEvents: 'none' }}><rect x="-14" y="-26" width="28" height="44" rx="8" fill="#cfe8ff" opacity=".85" stroke="#9cc3e6" strokeWidth="2" /><rect x="-16" y="-34" width="32" height="10" rx="4" fill="#c9354c" />{SPR.map((c, i) => <rect key={i} x={-8 + (i % 3) * 7} y={-8 + (i % 2) * 12} width="5" height="2.4" rx="1" fill={c} />)}</g>
+              ))}
             </g>
-          ))}
+          )}
+
+          {g.parts.map((q, i) => <circle key={i} cx={P(q.x)} cy={P(q.y)} r={q.r} fill={q.c} opacity={1 - q.t / q.life} />)}
         </svg>
 
         {toast && <div className="ck3-toast" key={toast.k}>{toast.t}</div>}
 
-        {sd === 0 && <p className="ck3-tip">{s.added.length < 4 ? `${s.added.length} / 4 added` : stirDone ? '' : 'Drag around the bowl'}</p>}
-        {sd === 2 && (
-          <div className="ck3-bar">{SHAPES.map((sh, i) => (
-            <button type="button" key={sh} className={s.shape === i ? 'on' : ''} onClick={() => { sfx.pick?.(); up({ shape: i }); }} aria-label={`${sh} cutter`}><svg viewBox="-34 -34 68 68"><path d={shapeD(sh, 22)} fill="none" stroke={s.shape === i ? '#ffe08a' : '#cfd8e2'} strokeWidth="6" strokeLinejoin="round" /></svg></button>
-          ))}{s.cookies.length >= 6 && <button type="button" className="go" onClick={() => { cheer(); up({ step: 3 }); setBakeT(0); }}>to the oven →</button>}</div>
-        )}
-        {sd === 3 && !s.res && <div className="ck3-bar">{!s.baking ? <button type="button" className="go" onClick={oven}>slide them in</button> : <button type="button" className="go big" onClick={out}>Out!</button>}</div>}
-        {sd === 3 && s.res && !toast && (
-          <div className="ck3-bar">{s.res !== 'golden' && <button type="button" onClick={retry}>bake again</button>}<button type="button" className="go" onClick={keep}>{s.res === 'golden' ? 'let’s decorate →' : 'keep them →'}</button></div>
-        )}
+        {sd === 0 && <p className="ck3-tip">{g.flour < 0.2 ? 'Hold and drag the bag over the bowl' : g.flour > 1 ? 'Too much! Let go' : 'Let go at the gold line'}</p>}
+        {sd === 1 && <p className="ck3-tip">{g.eggsDone} / 2 eggs</p>}
+        {sd === 2 && <p className="ck3-tip">{!g.down ? 'Hold and circle the spoon' : g.sp < 2.2 ? 'Faster!' : g.sp > 9 ? 'Slow down a little' : 'Yes! Keep going'}</p>}
         {sd === 4 && (
+          <div className="ck3-bar">{SHAPES.map((sh, i) => (
+            <button type="button" key={sh} className={g.shape === i ? 'on' : ''} onClick={() => { sfx.pick?.(); g.shape = i; }} aria-label={`${sh} cutter`}><svg viewBox="-34 -34 68 68"><path d={shapeD(sh, 22)} fill="none" stroke={g.shape === i ? '#ffe08a' : '#cfd8e2'} strokeWidth="6" strokeLinejoin="round" /></svg></button>
+          ))}{n >= 6 && <button type="button" className="go" onClick={() => { cheer(); g.grade.push(n >= 8 ? 3 : n >= 7 ? 2 : 2); g.step = 5; g.bakeT = 0; }}>to the oven →</button>}</div>
+        )}
+        {sd === 5 && !g.res && <div className="ck3-bar">{!g.baking ? <button type="button" className="go" onClick={oven}>slide them in</button> : <button type="button" className="go big" onClick={out}>Out!</button>}</div>}
+        {sd === 5 && g.res && !toast && (
+          <div className="ck3-bar">{g.res !== 'golden' && <button type="button" onClick={retry}>bake again</button>}<button type="button" className="go" onClick={keep}>{g.res === 'golden' ? 'let’s decorate →' : 'keep them →'}</button></div>
+        )}
+        {sd === 6 && (
           <div className="ck3-bar">
-            {ICING.map((c, i) => <button type="button" key={c} className={`sw${s.tool === i ? ' on' : ''}`} style={{ '--c': c }} onClick={() => { sfx.pick?.(); up({ tool: i }); }} aria-label="icing" />)}
-            <button type="button" className={`sp${s.tool === 5 ? ' on' : ''}`} onClick={() => { sfx.pick?.(); up({ tool: 5 }); }} aria-label="sprinkles">✦</button>
-            {decorated >= Math.ceil(s.cookies.length / 2) && <button type="button" className="go" onClick={serve}>ta-da! →</button>}
+            {ICING.map((c, i) => <button type="button" key={c} className={`sw${g.tool === i ? ' on' : ''}`} style={{ '--c': c }} onClick={() => { sfx.pick?.(); g.tool = i; }} aria-label="icing" />)}
+            <button type="button" className={`sp${g.tool === 5 ? ' on' : ''}`} onClick={() => { sfx.pick?.(); g.tool = 5; }} aria-label="sprinkles">✦</button>
+            {marked >= Math.ceil(n / 2) && <button type="button" className="go" onClick={serve}>ta-da! →</button>}
           </div>
         )}
-        {sd === 5 && (
+        {sd === 7 && (
           <>
             <div className="ck2-final" role="status"><div className="ck2-stars big">{[1, 2, 3].map((i) => <span key={i} className={i <= rating ? 'on' : ''} style={{ '--d': `${i * 0.2}s` }}>★</span>)}</div><strong>{rating === 3 ? 'Master baker!' : rating === 2 ? 'Lovely batch!' : 'Delicious anyway!'}</strong><small>Tap a cookie. Then eat it.</small></div>
-            <MilestoneNote text={text} at={s.ci} label="inside the cookie" />
-            <button type="button" className="fx-btn top-btn" style={{ top: 'auto', bottom: 'calc(max(18px,env(safe-area-inset-bottom)) + 12px)', top: 'auto' }} onClick={again}>bake again</button>
+            <MilestoneNote text={text} at={g.ci ?? -1} label="inside the cookie" />
+            <button type="button" className="fx-btn top-btn" style={{ top: 'auto', bottom: 'calc(max(18px,env(safe-area-inset-bottom)) + 12px)' }} onClick={again}>bake again</button>
             <LeaveNote onWish={onWish} game="baking cookies" /><EndNotes text={text} fallback="Warm cookies. Cold nose. You." sign={sign || 'me'} />
           </>
         )}
