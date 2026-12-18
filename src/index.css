@@ -2348,3 +2348,6 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .ck3-bar .sw{background:var(--c);border-radius:50%;width:52px;padding:0;box-shadow:inset 0 0 0 3px #fff8}
 .ck3-bar .sp{font-size:26px;color:#ff5d7a;font-style:normal}
 @media(max-width:480px){.ck3-bar{gap:7px;padding:8px 10px}.ck3-bar button{min-width:46px;min-height:46px;padding:0 10px}.ck3-bar .sw{width:46px}}
+.ck3-dash{animation:ck3-dash 1s linear infinite}
+@keyframes ck3-dash{to{stroke-dashoffset:-28}}
+.ck3-pulse{animation:ck3-pulse 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}

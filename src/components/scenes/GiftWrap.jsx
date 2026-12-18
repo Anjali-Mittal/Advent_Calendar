@@ -1,183 +1,262 @@
-import { useRef, useState } from 'react';
-import { ease, glow, oval } from '../birthday/draw';
-import { heart } from '../birthday/extras';
+import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../../lib/sfx';
 import { useCanvasScene } from './useCanvasScene';
 import { EndNotes } from './EndNotes';
 import { MilestoneNote, LeaveNote } from './NoteBits';
-import { box } from './people';
+import { standing } from './figures';
+import { Kitchen } from './CookieBake';
 
-const GIFTS = [[150, 118], [214, 88], [108, 168]];
-const PAPERS = [
-  { name: 'Candy stripe', a: '#c9354c', b: '#fff1de', rib: '#e8b84a' },
-  { name: 'Pine & stars', a: '#2f6b55', b: '#f2cf6b', rib: '#c9354c' },
-  { name: 'Snowfall', a: '#3f6fb0', b: '#ffffff', rib: '#f2cf6b' },
-  { name: 'Hearts', a: '#f6e6cf', b: '#d93b5a', rib: '#c9354c' },
-];
-const GX = 12, GY = 10;
-const HINT = ['Rub the paper over the box.', 'Tap the sticky tape.', 'Ribbon: drag down, then across.', 'Read the tag. Tree next.'];
+// Hands-on gift wrapping: snip, fold, tape, ribbon, bow, tag. Three gifts.
+const RIB = ['#ffd34e', '#d9344c', '#ffffff'];
+const PH = {
+  cut: ['Cut the paper', 'Hold and drag the scissors down the dotted line.'],
+  fold: ['Fold the paper', 'Drag each side over the box.'],
+  tape: ['Tape it shut', 'Tap the middle.'],
+  ribbon: ['Tie the ribbon', 'Drag down. Then drag across.'],
+  bow: ['Add the bow', 'Drag the bow onto the ribbon.'],
+  tag: ['Stick the tag', 'Tap the tag.'],
+  send: ['Wrapped!', ''],
+};
+const TIP = { cut: 'Follow the dotted line', fold: 'Drag from the left. Then from the right', tape: 'Tap the middle', ribbon: 'Drag down, then across', bow: 'Drag the bow onto the crossing', tag: 'Tap the tag', send: '' };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const P = (n) => +n.toFixed(1);
+const MSG = ['', 'Good try!', 'Great!', 'Perfect!'];
 
-function paper(g, kind, x, y, w, h, u) {
-  const p = PAPERS[kind];
-  g.fillStyle = p.a; g.fillRect(x, y, w, h);
-  g.fillStyle = p.b; g.strokeStyle = p.b;
-  const step = 22 * u;
-  if (kind === 0) { g.globalAlpha = 0.9; for (let i = -h; i < w + h; i += step * 1.2) { g.beginPath(); g.moveTo(x + i, y + h); g.lineTo(x + i + h, y); g.lineTo(x + i + h + 8 * u, y); g.lineTo(x + i + 8 * u, y + h); g.fill(); } g.globalAlpha = 1; }
-  if (kind === 1) for (let r = 0, yy = y; yy < y + h + step; yy += step, r++) for (let xx = x + (r % 2) * step * 0.7; xx < x + w + step; xx += step * 1.4) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, d = (k % 2 ? 2.6 : 6) * u; g.lineTo(xx + Math.cos(a) * d, yy + Math.sin(a) * d); } g.closePath(); g.fill(); }
-  if (kind === 2) for (let r = 0, yy = y; yy < y + h + step; yy += step * 0.9, r++) for (let xx = x + (r % 2) * step * 0.6; xx < x + w + step; xx += step * 1.2) { g.lineWidth = 1.3 * u; for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3; g.beginPath(); g.moveTo(xx - Math.cos(a) * 5 * u, yy - Math.sin(a) * 5 * u); g.lineTo(xx + Math.cos(a) * 5 * u, yy + Math.sin(a) * 5 * u); g.stroke(); } }
-  if (kind === 3) for (let r = 0, yy = y; yy < y + h + step; yy += step, r++) for (let xx = x + (r % 2) * step * 0.6; xx < x + w + step; xx += step * 1.2) heart(g, xx, yy, 4.4 * u, p.b);
+const mk = () => ({
+  gi: 0, ph: 'cut', t: 0, p: [200, 150], down: false, parts: [], gg: [], grades: [], lock: false, fin: false,
+  cutY: 40, stray: 0, strip: -1, a: 0, b: 0, ad: 0, bd: 0, side: 0, tape: -1, rv: 0, rh: 0, rvd: 0, rhd: 0,
+  bow: { x: 70, y: 262, hx: 70, hy: 262, placed: false, t0: 0, d: 99 }, tag: { placed: false, t0: 0 }, send: -1, ci: -1,
+});
+const fresh = (s) => ({ ...mk(), gi: s.gi, grades: s.grades, parts: s.parts });
+
+function Bow({ c, s = 1 }) {
+  const dark = c === '#ffffff' ? '#cfd8e2' : 'rgba(0,0,0,.25)';
+  return (
+    <g transform={`scale(${s})`}>
+      <path d="M0 0 L-16 30 L-6 26 L0 34Z" fill={c} stroke={dark} strokeWidth="1.5" /><path d="M0 0 L16 30 L6 26 L0 34Z" fill={c} stroke={dark} strokeWidth="1.5" />
+      <ellipse cx="-20" cy="-6" rx="22" ry="13" transform="rotate(-24 -20 -6)" fill={c} stroke={dark} strokeWidth="2" /><ellipse cx="20" cy="-6" rx="22" ry="13" transform="rotate(24 20 -6)" fill={c} stroke={dark} strokeWidth="2" />
+      <ellipse cx="-20" cy="-7" rx="12" ry="5" transform="rotate(-24 -20 -7)" fill="#fff" opacity=".35" /><ellipse cx="20" cy="-7" rx="12" ry="5" transform="rotate(24 20 -7)" fill="#fff" opacity=".35" />
+      <circle r="8" fill={c} stroke={dark} strokeWidth="2" /><circle cx="-2" cy="-2" r="3" fill="#fff" opacity=".5" />
+    </g>
+  );
+}
+function Tag({ big }) {
+  return (<g transform={big ? 'scale(1.3)' : ''}><path d="M0 -14 L-13 -6 L-13 16 Q-13 20 -9 20 L9 20 Q13 20 13 16 L13 -6Z" fill="#fff6e0" stroke="#c9a874" strokeWidth="2" /><circle cy="-6" r="3" fill="#5a2230" opacity=".5" /><path d="M0 12 q-7 -5 -7 -9 q0 -5 7 -1 q7 -4 7 1 q0 4 -7 9Z" fill="#d9344c" /></g>);
 }
 
-// A whole box: bare or papered, with ribbon progress and bow.
-function drawBox(g, S, o, u, t) {
-  const { cx, base, W, H, dx, dy } = o, x0 = cx - W / 2, y0 = base - H;
-  const front = () => { g.beginPath(); g.rect(x0, y0, W, H); };
-  const top = () => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + W, y0); g.lineTo(x0 + W + dx, y0 + dy); g.lineTo(x0 + dx, y0 + dy); g.closePath(); };
-  const side = () => { g.beginPath(); g.moveTo(x0 + W, y0); g.lineTo(x0 + W + dx, y0 + dy); g.lineTo(x0 + W + dx, base + dy); g.lineTo(x0 + W, base); g.closePath(); };
-  oval(g, cx + dx / 2, base + 4 * u * o.k, (W / 2 + dx) * 1.05, 9 * u * o.k, 'rgba(20,8,2,.35)');
-  const faces = [[front, 0], [top, 1], [side, -1]];
-  faces.forEach(([path, sh]) => {
-    g.save(); path(); g.clip();
-    g.fillStyle = '#c9a06a'; g.fillRect(x0, y0 + dy, W + dx, H + Math.abs(dy));
-    if (o.kind >= 0 && o.cells) {
-      g.beginPath(); const cw = (W + dx) / GX, ch = (H - dy) / GY;
-      o.cells.forEach((id) => { const cxn = id % GX, cyn = (id / GX) | 0; g.rect(x0 + cxn * cw - 0.5, y0 + dy + cyn * ch - 0.5, cw + 1, ch + 1); });
-      g.clip(); paper(g, o.kind, x0, y0 + dy, W + dx, H - dy + 2, u * o.k);
-    }
-    if (sh) { g.fillStyle = sh > 0 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,30,.22)'; g.fillRect(x0, y0 + dy, W + dx, H - dy); }
-    g.restore();
-  });
-  g.strokeStyle = 'rgba(40,20,8,.25)'; g.lineWidth = 1.2; [front, top, side].forEach((p) => { p(); g.stroke(); });
-  // tape
-  (o.tape || []).forEach((tp) => { g.save(); g.translate(tp[0], tp[1]); g.rotate(-0.1); g.fillStyle = 'rgba(255,255,240,.55)'; g.fillRect(-16 * u * o.k, -7 * u * o.k, 32 * u * o.k, 14 * u * o.k); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-16 * u * o.k, -7 * u * o.k, 32 * u * o.k, 3 * u * o.k); g.restore(); });
-  // ribbon
-  const rc = o.rib, bw = Math.max(12, W * 0.11);
-  if (o.p1 > 0) {
-    const full = base - (y0 + dy), reach = Math.min(1, o.p1) * full;
-    g.save(); g.beginPath(); g.rect(0, y0 + dy, 4000, reach); g.clip();
-    g.fillStyle = rc; g.beginPath(); g.moveTo(cx - bw / 2 + dx / 2, y0 + dy); g.lineTo(cx + bw / 2 + dx / 2, y0 + dy); g.lineTo(cx + bw / 2, y0); g.lineTo(cx + bw / 2, base); g.lineTo(cx - bw / 2, base); g.lineTo(cx - bw / 2, y0); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(cx - bw / 2, y0, bw * 0.3, H); g.restore();
-  }
-  if (o.p2 > 0) {
-    const my = y0 + H * 0.5, r = Math.min(1, o.p2) * (W + dx);
-    g.save(); g.beginPath(); g.rect(x0, 0, r, 4000); g.clip(); g.fillStyle = rc;
-    g.fillRect(x0, my - bw / 2, W, bw); g.beginPath(); g.moveTo(x0 + W, my - bw / 2); g.lineTo(x0 + W + dx, my - bw / 2 + dy); g.lineTo(x0 + W + dx, my + bw / 2 + dy); g.lineTo(x0 + W, my + bw / 2); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x0, my - bw / 2, W, bw * 0.3); g.restore();
-  }
-  if (o.bow > 0) {
-    const k = ease(o.bow) * (1 + Math.sin(o.bow * Math.PI) * 0.18), bx = cx + dx / 2, by = y0 + dy / 2, bs = Math.max(0.75, Math.min(1.25, W / 140)) * u * o.k;
-    g.save(); g.translate(bx, by); g.scale(k * bs, k * bs);
-    [-1, 1].forEach((d) => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(d * 12, -34, d * 46, -30, d * 36, -2); g.bezierCurveTo(d * 36, 12, d * 14, 6, 0, 0); g.fillStyle = rc; g.fill(); g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.4; g.stroke(); g.beginPath(); g.moveTo(0, 0); g.lineTo(d * 20, 26); g.lineTo(d * 8, 28); g.closePath(); g.fillStyle = rc; g.fill(); });
-    oval(g, 0, -2, 7, 7, rc); oval(g, -1.5, -4, 2.6, 2.6, 'rgba(255,255,255,.55)'); g.restore();
-    if (o.tag) { const wob = Math.sin(t * 2) * 0.05; g.save(); g.translate(bx + 14 * u * o.k, by + 14 * u * o.k); g.rotate(0.25 + wob); g.strokeStyle = '#a88a52'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(6 * u, 22 * u); g.stroke(); box(g, 0, 22 * u, 30 * u * o.k, 38 * u * o.k, 4, '#fff3d6'); oval(g, 15 * u * o.k, 28 * u * o.k, 2, 2, '#a88a52'); heart(g, 15 * u * o.k, 46 * u * o.k, 6 * u * o.k, '#d93b5a'); g.restore(); }
-  }
+function Pkg({ k, a = 1, b = 1, tape, rv = 1, rh = 1, bow, tag }) {
+  const f = `url(#gwp${k})`, c = RIB[k];
+  return (
+    <g>
+      <path d="M150 62 L250 62 L270 84 L130 84Z" fill={f} /><path d="M150 62 L250 62 L270 84 L130 84Z" fill="#000" opacity=".16" />
+      <path d="M150 238 L250 238 L270 216 L130 216Z" fill={f} /><path d="M150 238 L250 238 L270 216 L130 216Z" fill="#000" opacity=".16" />
+      <rect x="130" y="80" width="140" height="140" rx="6" fill={f} stroke="rgba(0,0,0,.25)" strokeWidth="2" />
+      <rect x="130" y="80" width="140" height="140" rx="6" fill="url(#gwsh)" />
+      {a >= 1 && b >= 1 && <path d="M200 80 V220" stroke="rgba(0,0,0,.22)" strokeWidth="2" />}
+      {tape > 0 && <g><rect x="187" y="72" width="26" height="156" rx="2" fill="#fff" opacity=".5" stroke="#fff" strokeOpacity=".7" /><path d="M193 76 V224" stroke="#fff" strokeOpacity=".5" strokeWidth="2" /></g>}
+      {rv > 0 && <g><rect x="192" y="50" width="16" height={200 * rv} fill={c} stroke="rgba(0,0,0,.2)" /><rect x="195" y="50" width="4" height={200 * rv} fill="#fff" opacity=".4" /></g>}
+      {rh > 0 && <g><rect x="70" y="142" width={260 * rh} height="16" fill={c} stroke="rgba(0,0,0,.2)" /><rect x="70" y="145" width={260 * rh} height="4" fill="#fff" opacity=".4" /></g>}
+      {bow && <g transform="translate(200 150)"><Bow c={c} /></g>}
+      {tag && <g transform="translate(256 100) rotate(14)"><path d="M0 -14 Q-20 -30 -36 -20" stroke="#fff6e0" strokeWidth="2" fill="none" /><Tag /></g>}
+    </g>
+  );
 }
-
-const fresh = () => ({ gi: 0, stage: 0, kind: 0, marks: new Set(), tape: [], p1: 0, p2: 0, bow: 0, bowAt: 0, pile: [], slide: null, fin: null, sparks: [], t: 0, held: false, last: null, tapeSpots: [], started: false });
 
 export function GiftWrap({ text, sign, onWish }) {
-  const [hud, setHud] = useState({ gi: 0, stage: 0, kind: 0, fin: false, started: false });
-  const S = useRef(fresh());
-  const sync = () => { const s = S.current; setHud({ gi: s.gi, stage: s.stage, kind: s.kind, fin: s.fin !== null, started: s.started }); };
-  const again = () => { const { t } = S.current; S.current = { ...fresh(), t }; sync(); };
-  const setKind = (k) => { S.current.kind = k; sfx.pick(); sync(); };
-  const toTree = () => { const s = S.current; if (s.stage !== 3 || s.slide) return; s.slide = { at: s.t }; sfx.whoosh?.(); sync(); };
+  const G = useRef(null);
+  if (!G.current) G.current = mk();
+  const [, tick] = useState(0);
+  const [toast, setToast] = useState(null);
+  const svg = useRef(null);
+  const fig = useRef({ at: -9 });
+  const g = G.current;
+  const cheer = () => { fig.current.at = performance.now() / 1000; };
+  const say = (t, ms = 1300) => { const k = Math.random(); setToast({ t, k }); setTimeout(() => setToast((x) => (x && x.k === k ? null : x)), ms); };
+  const burst = (x, y, c = '#fff', n = 10, sp = 80) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(0.3, 1) * sp; G.current.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: rnd(0.5, 0.9), t: 0, c: Array.isArray(c) ? c[i % c.length] : c, r: rnd(1.8, 3.6) }); } };
+  const go = (s, ph, msg) => { s.ph = ph; s.down = false; s.side = 0; if (msg) say(msg, 900); sfx.pick?.(); };
 
-  const ref = useCanvasScene(({ ctx: g, w, h }) => {
-    const u = Math.min(1.5, Math.min(w / 390, h / 720));
-    const cx = w * (w > h ? 0.56 : 0.5), tableY = h * 0.7;
-    const treeX = w > h ? w * 0.2 : w * 0.2, treeBase = h * 0.5;
-    const geom = (i, sc = 1) => { const [W, H] = GIFTS[i]; return { W: W * u * sc, H: H * u * sc, dx: 26 * u * sc, dy: -20 * u * sc }; };
-    const cellsOf = (o) => {
-      const { W, H, dx, dy } = o, x0 = cx - W / 2, y0 = tableY - H, cw = (W + dx) / GX, ch = (H - dy) / GY, out = [];
-      for (let i = 0; i < GX * GY; i++) { const px = x0 + (i % GX + 0.5) * cw, py = y0 + dy + (((i / GX) | 0) + 0.5) * ch; const inFront = px >= x0 && px <= x0 + W && py >= y0 && py <= tableY, inSide = px > x0 + W && px <= x0 + W + dx && py >= y0 + dy + (px - x0 - W) * 0 && py <= tableY + dy, inTop = py >= y0 + dy && py <= y0 && px >= x0 + (y0 - py) * (dx / -dy) && px <= x0 + W + (y0 - py) * (dx / -dy); if (inFront || inSide || inTop) out.push(i); }
-      return out;
-    };
-    const cur = () => { const s = S.current, o = geom(s.gi); o.cells = cellsOf(o); o.s = s; return o; };
-    const markAt = (x, y) => {
-      const s = S.current, o = cur(), { W, H, dx, dy } = o, x0 = cx - W / 2, y0 = tableY - H, cw = (W + dx) / GX, ch = (H - dy) / GY;
-      o.cells.forEach((id) => { const px = x0 + (id % GX + 0.5) * cw, py = y0 + dy + (((id / GX) | 0) + 0.5) * ch; if (Math.hypot(px - x, py - y) < 36 * u && !s.marks.has(id)) s.marks.add(id); });
-      if (s.marks.size >= o.cells.length * 0.82) { o.cells.forEach((id) => s.marks.add(id)); s.stage = 1; s.held = false; s.last = null; sfx.pop(); sync(); }
-    };
-    const tapeSpots = () => { const o = cur(), x0 = cx - o.W / 2, y0 = tableY - o.H; return [[x0 + o.W * 0.2 + o.dx / 2, y0 + o.dy / 2], [x0 + o.W * 0.8 + o.dx / 2, y0 + o.dy / 2]]; };
-    const burst = (x, y) => { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28; S.current.sparks.push({ x, y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90 - 40, at: S.current.t }); } };
-    const ribbonMove = (x, y) => {
-      const s = S.current, o = cur(), y0 = tableY - o.H, top = y0 + o.dy, x0 = cx - o.W / 2;
-      if (s.p1 < 1) { if (Math.abs(x - cx) < 46 * u) { const v = (y - top) / (tableY - top); if (v > s.p1 - 0.05 && v > s.p1) s.p1 = Math.min(1, v); if (s.p1 >= 0.94) { s.p1 = 1; sfx.pipe(); } } }
-      else if (s.p2 < 1) { if (Math.abs(y - (y0 + o.H * 0.5)) < 46 * u) { const v = (x - x0) / (o.W + o.dx); if (v > s.p2 - 0.05 && v > s.p2) s.p2 = Math.min(1, v); if (s.p2 >= 0.94) { s.p2 = 1; s.bowAt = s.t; s.stage = 3; sfx.chime(); burst(cx + o.dx / 2, y0 + o.dy / 2); sync(); } } }
-    };
-    return {
-      down(x, y) {
-        const s = S.current; if (s.fin !== null || s.slide) return; s.held = true; if (import.meta.env.DEV) window.__gw = S; s.last = [x, y]; s.started = true;
-        if (s.stage === 0) markAt(x, y);
-        if (s.stage === 1) tapeSpots().forEach(([tx, ty], i) => { if (!s.tape.includes(i) && Math.hypot(x - tx, y - ty) < 36 * u) { s.tape.push(i); sfx.thud(); if (s.tape.length >= 2) { s.stage = 2; sfx.pop(); sync(); } } });
-        if (s.stage === 2) ribbonMove(x, y);
-        sync();
-      },
-      move(x, y) {
-        const s = S.current; if (!s.held) return;
-        if (s.stage === 0) { const [lx, ly] = s.last || [x, y]; const n = Math.ceil(Math.hypot(x - lx, y - ly) / (14 * u)) || 1; for (let i = 1; i <= n; i++) markAt(lx + ((x - lx) * i) / n, ly + ((y - ly) * i) / n); s.last = [x, y]; }
-        if (s.stage === 2) ribbonMove(x, y);
-      },
-      up() { S.current.held = false; S.current.last = null; },
-      frame(t, dt) {
-        const s = S.current; s.t = t;
-        const lit = s.fin === null ? 0 : ease((t - s.fin) / 2);
-        // room
-        const wl = g.createLinearGradient(0, 0, 0, tableY); wl.addColorStop(0, '#f0d8b8'); wl.addColorStop(1, '#dcb48c'); g.fillStyle = wl; g.fillRect(0, 0, w, h);
-        g.fillStyle = 'rgba(150,70,60,.07)'; for (let x = 0; x < w; x += 46 * u) for (let y = 0; y < h * 0.6; y += 46 * u) { g.beginPath(); g.moveTo(x, y + 23 * u); g.lineTo(x + 23 * u, y); g.lineTo(x + 46 * u, y + 23 * u); g.lineTo(x + 23 * u, y + 46 * u); g.closePath(); g.fill(); }
-        const fl = g.createLinearGradient(0, h * 0.58, 0, h); fl.addColorStop(0, '#9a6240'); fl.addColorStop(1, '#5a3220'); g.fillStyle = fl; g.fillRect(0, h * 0.58, w, h * 0.42);
-        g.strokeStyle = 'rgba(30,10,2,.28)'; g.lineWidth = 2; for (let y = h * 0.62; y < h; y += 34 * u) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-        box(g, 0, h * 0.575, w, 12 * u, 0, '#f6ead6');
-        // tree
-        const th = h * 0.4, tw = Math.min(w * 0.17, 110 * u);
-        box(g, treeX - 7 * u, treeBase - 14 * u, 14 * u, 16 * u, 2, '#5a3322');
-        for (let k = 3; k >= 0; k--) { const by = treeBase - 10 * u - k * th * 0.22, ay = by - th * 0.38, hw = tw * (1 - k * 0.2); g.beginPath(); g.moveTo(treeX, ay); g.lineTo(treeX + hw, by); g.quadraticCurveTo(treeX, by + 12 * u, treeX - hw, by); g.closePath(); const tg = g.createLinearGradient(treeX - hw, 0, treeX + hw, 0); tg.addColorStop(0, '#1b5139'); tg.addColorStop(0.5, '#2f7a52'); tg.addColorStop(1, '#17432f'); g.fillStyle = tg; g.fill(); }
-        const sy = treeBase - th * 0.95; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, d = (k % 2 ? 5 : 12) * u; g.lineTo(treeX + Math.cos(a) * d, sy + Math.sin(a) * d); } g.closePath(); g.fillStyle = '#ffd95e'; g.fill();
-        for (let i = 0; i < 14; i++) { const q = i / 13, yy = treeBase - th * 0.18 - q * th * 0.62, xx = treeX + Math.sin(i * 2.1) * tw * 0.4 * (1 - q * 0.8); const col = ['255,120,140', '255,210,110', '140,200,255'][i % 3]; glow(g, xx, yy, (10 + 14 * lit) * u, col, 0.2 + 0.5 * lit * (0.6 + 0.4 * Math.sin(t * 3 + i))); oval(g, xx, yy, 2.6 * u, 2.6 * u, `rgb(${col})`); }
-        if (lit > 0) glow(g, treeX, treeBase - th * 0.5, th * 0.8, '255,200,120', 0.18 * lit);
-        // table
-        box(g, cx - 230 * u, tableY, 460 * u, 18 * u, 4, '#a9744a'); box(g, cx - 230 * u, tableY, 460 * u, 5 * u, 3, '#cf9a68'); box(g, cx - 210 * u, tableY + 18 * u, 14 * u, 140 * u, 2, '#7a4a2c'); box(g, cx + 196 * u, tableY + 18 * u, 14 * u, 140 * u, 2, '#7a4a2c');
-        // paper roll + spool on the table
-        box(g, cx - 220 * u, tableY - 26 * u, 64 * u, 26 * u, 13 * u, PAPERS[s.kind].a); oval(g, cx - 158 * u, tableY - 13 * u, 6 * u, 13 * u, '#f0e0c0');
-        oval(g, cx + 190 * u, tableY - 10 * u, 16 * u, 10 * u, '#c9354c'); oval(g, cx + 190 * u, tableY - 16 * u, 16 * u, 10 * u, '#e04a62'); oval(g, cx + 190 * u, tableY - 16 * u, 5 * u, 3 * u, '#7a1d2b');
-        // pile under the tree
-        s.pile.forEach((p, i) => { const sc = 0.4, o = geom(p.i, sc); const bx = treeX - tw * 0.2 + i * (tw * 1.05), bs = treeBase + 18 * u; drawBox(g, s, { ...o, cx: bx, base: bs, k: sc, kind: p.kind, cells: Array.from({ length: GX * GY }, (_, q) => q), rib: PAPERS[p.kind].rib, p1: 1, p2: 1, bow: 1, tag: false }, u * 1, t); });
-        // the gift in hand
-        if (s.fin === null) {
-          let o = geom(s.gi); o.cx = cx; o.base = tableY; o.k = 1; o.kind = s.stage === 0 && s.marks.size === 0 ? -1 : s.kind; o.cells = [...s.marks]; o.rib = PAPERS[s.kind].rib; o.p1 = s.p1; o.p2 = s.p2; o.bow = s.bowAt ? Math.min(1, (t - s.bowAt) / 0.5) : 0; o.tag = s.stage === 3; o.tape = s.tape.map((i) => tapeSpots()[i]);
-          if (s.slide) { const q = ease((t - s.slide.at) / 0.9), tx = treeX - tw * 0.2 + s.pile.length * (tw * 1.05), ty = treeBase + 18 * u; const sc = 1 - 0.6 * q; o = { ...o, k: sc, ...geom(s.gi, sc), cx: cx + (tx - cx) * q, base: tableY + (ty - tableY) * q - Math.sin(q * Math.PI) * 70 * u, tag: false }; if (q >= 1) { s.pile.push({ i: s.gi, kind: s.kind }); s.slide = null; s.gi += 1; s.stage = 0; s.marks = new Set(); s.tape = []; s.p1 = s.p2 = 0; s.bow = 0; s.bowAt = 0; s.kind = (s.kind + 1) % 4; if (s.gi >= 3) { s.fin = t; sfx.jingle(); } sync(); } }
-          if (s.gi < 3) {
-            drawBox(g, s, o, u, t);
-            if (s.stage === 1) tapeSpots().forEach(([tx, ty], i) => { if (s.tape.includes(i)) return; const p = 0.5 + 0.5 * Math.sin(t * 5); g.save(); g.strokeStyle = `rgba(255,255,255,${0.5 + 0.4 * p})`; g.lineWidth = 2.5; g.setLineDash([5, 5]); g.beginPath(); g.arc(tx, ty, (18 + 4 * p) * u, 0, 7); g.stroke(); g.restore(); });
-          }
-        } else {
-          // finale: the pile glows, us sitting by it
-          for (let i = 0; i < 12; i++) { const q = (t * 0.2 + i / 12) % 1; g.save(); g.globalAlpha = (1 - q) * lit; heart(g, treeX + Math.sin(i * 2.3 + t) * 90 * u, treeBase - 60 * u - q * 220 * u, (6 + (i % 3) * 3) * u, i % 2 ? '#ff7f9c' : '#e0405c'); g.restore(); }
-        }
-        s.sparks = s.sparks.filter((p) => { const age = t - p.at; if (age > 0.6) return false; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; oval(g, p.x, p.y, 3 * u * (1 - age / 0.6), 3 * u * (1 - age / 0.6), '#ffe9a8'); return true; });
-        if (lit > 0) { g.fillStyle = `rgba(20,8,40,${0.3 * lit})`; g.fillRect(0, 0, w, h); glow(g, treeX, treeBase - th * 0.5, th * 0.8, '255,200,120', 0.3 * lit); }
-      },
-    };
+  const update = (s, dt) => {
+    s.t += dt;
+    s.parts = s.parts.filter((q) => { q.t += dt; q.vy += 220 * dt; q.x += q.vx * dt; q.y += q.vy * dt; return q.t < q.life; });
+    const [px, py] = s.p, k = 1 - Math.exp(-14 * dt);
+    s.ad += (s.a - s.ad) * k; s.bd += (s.b - s.bd) * k; s.rvd += (s.rv - s.rvd) * k; s.rhd += (s.rh - s.rhd) * k;
+    if (s.ph === 'cut' && s.strip < 0) {
+      if (s.down) {
+        const near = Math.abs(px - 330) < 34;
+        if (near && py > s.cutY - 50) { if (py > s.cutY) { s.cutY = Math.min(256, py); if (Math.random() < 0.3) { sfx.pipe?.(); burst(330, py, '#fff', 1, 30); } } } else if (s.cutY > 44) s.stray += 1;
+        if (s.cutY >= 250) { s.strip = s.t; s.gg.cut = s.stray < 12 ? 3 : s.stray < 40 ? 2 : 1; sfx.whoosh?.(); cheer(); say('Snip!', 800); }
+      }
+    }
+    if (s.ph === 'cut' && s.strip >= 0 && s.t - s.strip > 0.9) go(s, 'fold');
+    if (s.ph === 'fold') {
+      if (s.down && s.side) { if (s.side < 0 && s.a < 1) s.a = clamp((px - 70) / 125, 0, 1); if (s.side > 0 && s.b < 1) s.b = clamp((330 - px) / 125, 0, 1); }
+      if (s.a >= 1 && s.b >= 1 && s.ad > 0.97 && s.bd > 0.97) { sfx.thud?.(); go(s, 'tape', 'Folded!'); }
+    }
+    if (s.ph === 'tape' && s.tape >= 0 && s.t - s.tape > 0.6) go(s, 'ribbon');
+    if (s.ph === 'ribbon') {
+      if (s.down) { if (s.rv < 1) s.rv = clamp((py - 55) / 170, 0, 1); else if (s.rh < 1) s.rh = clamp((px - 70) / 250, 0, 1); }
+      if (s.rv >= 1 && s.rh >= 1 && s.rvd > 0.97 && s.rhd > 0.97) { sfx.chime?.(); burst(200, 150, ['#fff', RIB[s.gi % 3]], 12, 70); go(s, 'bow', 'Ribbon on!'); }
+    }
+    if (s.ph === 'bow') {
+      const b = s.bow;
+      if (!b.placed) { if (s.down && b.grab) { b.x += (px - b.x) * k; b.y += (py - b.y) * k; } else { b.x += (b.hx - b.x) * k * 0.6; b.y += (b.hy - b.y) * k * 0.6; } }
+      if (b.placed && s.t - b.t0 > 0.9) go(s, 'tag');
+    }
+    if (s.ph === 'tag' && s.tag.placed && s.t - s.tag.t0 > 0.6) { go(s, 'send'); }
+    if (s.ph === 'send' && s.send >= 0 && s.t - s.send > 1) {
+      const gr = Math.round(((s.gg.cut || 2) + (s.gg.bow || 2)) / 2); s.grades.push(gr);
+      if (s.gi >= 2) { s.fin = true; sfx.jingle?.(); cheer(); } else { const n = { ...mk(), gi: s.gi + 1, grades: s.grades, parts: s.parts }; Object.assign(s, n); }
+    }
+  };
+  useEffect(() => {
+    let raf, last = performance.now();
+    const loop = (ms) => { update(G.current, Math.min(0.05, (ms - last) / 1000)); last = ms; tick((n) => (n + 1) % 1e6); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { gi, stage, kind, fin, started } = hud;
+  const pt = (e) => { const el = svg.current; const m = el.getScreenCTM(); const p = el.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(m.inverse()); return [q.x, q.y]; };
+  const onDown = (e) => {
+    const s = G.current; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ }
+    s.p = pt(e); s.down = true; const [x, y] = s.p;
+    if (s.ph === 'fold') s.side = x < 200 ? -1 : 1;
+    if (s.ph === 'tape' && s.tape < 0 && Math.hypot(x - 200, y - 150) < 80) { s.tape = s.t; sfx.whoosh?.(); sfx.thud?.(); burst(200, 150, '#fff', 10, 60); cheer(); }
+    if (s.ph === 'bow' && !s.bow.placed) s.bow.grab = Math.hypot(x - s.bow.x, y - s.bow.y) < 70;
+    if (s.ph === 'tag' && !s.tag.placed && Math.hypot(x - 330, y - 262) < 80) { s.tag = { placed: true, t0: s.t }; sfx.pop?.(); burst(256, 100, ['#ff7f9c', '#ffd34e'], 12, 60); s.ci = s.gi; }
+  };
+  const onMove = (e) => { G.current.p = pt(e); };
+  const onUp = () => {
+    const s = G.current; s.down = false;
+    if (s.ph === 'fold') { if (s.side < 0 && s.a < 1) s.a = s.a > 0.85 ? 1 : 0; if (s.side > 0 && s.b < 1) s.b = s.b > 0.85 ? 1 : 0; if ((s.side < 0 && s.a === 1) || (s.side > 0 && s.b === 1)) sfx.pop?.(); s.side = 0; }
+    if (s.ph === 'ribbon') { if (s.rv < 1) s.rv = s.rv > 0.88 ? 1 : 0; else if (s.rh < 1) s.rh = s.rh > 0.88 ? 1 : 0; }
+    if (s.ph === 'cut' && s.strip < 0 && s.cutY < 250) { s.cutY = 40; sfx.no?.(); }
+    if (s.ph === 'bow' && s.bow.grab && !s.bow.placed) {
+      const d = Math.hypot(s.bow.x - 200, s.bow.y - 150); s.bow.grab = false;
+      if (d < 60) { s.bow.placed = true; s.bow.t0 = s.t; s.bow.d = d; s.gg.bow = d < 20 ? 3 : d < 40 ? 2 : 1; sfx.pop?.(); sfx.chime?.(); burst(200, 150, ['#fff', '#ffd34e', RIB[s.gi % 3]], 14, 80); cheer(); say(MSG[s.gg.bow], 900); } else sfx.no?.();
+    }
+  };
+  const toTree = () => { const s = G.current; if (s.send < 0) { s.send = s.t; sfx.whoosh?.(); burst(200, 150, ['#ffd34e', '#fff', '#ff7f9c'], 16, 90); cheer(); } };
+  const again = () => { G.current = mk(); };
+
+  const ref = useCanvasScene(({ ctx: c, w, h }) => ({
+    frame(t) {
+      c.clearRect(0, 0, w, h); if (w < 720) return;
+      const rk = Math.max(0, 1 - (t - fig.current.at) / 1.4), bob = -Math.abs(Math.sin((t - fig.current.at) * 9)) * 22 * rk;
+      standing(c, 'her', w * 0.1, h + 6 + bob, 0.3 * (h / 700), t, { happy: rk > 0 });
+      standing(c, 'him', w * 0.9, h + 6 + bob * 0.8, 0.3 * (h / 700), t, { happy: rk > 0 });
+    },
+  }), []);
+
+  const { ph, gi } = g;
+  const [px, py] = g.p;
+  const k = gi % 3;
+  const wrapped = g.a >= 1 && g.b >= 1 && ph !== 'cut' && ph !== 'fold';
+  const sendT = g.send >= 0 ? clamp((g.t - g.send) / 1, 0, 1) : 0;
+  const avg = g.grades.length ? g.grades.reduce((a, b) => a + b, 0) / g.grades.length : 2;
+  const rating = avg > 2.5 ? 3 : avg > 1.6 ? 2 : 1;
+  const sheetL = 70 + g.ad * 62, sheetR = (g.strip >= 0 ? 330 : 380) - g.bd * 62;
+  const f = `url(#gwp${k})`;
+
   return (
     <div className="sc-wrap">
-      <div className="sc-frame rl-frame">
-        <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Wrap the gifts. Rub paper on, tape, ribbon, then a tag." />
+      <div className="sc-frame rl-frame ck3">
+        <Kitchen />
+        <canvas ref={ref} className="ck3-fig" aria-hidden="true" />
+        {!g.fin && (
+          <div className="ck2-banner">
+            <b className="ck2-n">{gi + 1}</b>
+            <div><h3>{PH[ph][0]}</h3><p>{ph === 'send' ? `Gift ${gi + 1} of 3` : PH[ph][1]}</p></div>
+          </div>
+        )}
+        <svg ref={svg} className="ck3-stage" viewBox="0 0 400 300" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <defs>
+            <pattern id="gwp0" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="18" height="18" fill="#c9354c" /><rect width="6" height="18" fill="#fff" opacity=".85" /></pattern>
+            <pattern id="gwp1" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#2f7d5b" /><circle cx="5" cy="5" r="2.6" fill="#ffd34e" /><circle cx="15" cy="15" r="2.6" fill="#ffd34e" /></pattern>
+            <pattern id="gwp2" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#3b6fb6" /><path d="M6 2 l1.6 4 4 .2 -3.2 2.6 1.1 4 -3.5 -2.3 -3.5 2.3 1.1 -4 -3.2 -2.6 4 -.2Z" fill="#fff" opacity=".9" /><circle cx="18" cy="17" r="2" fill="#fff" opacity=".8" /></pattern>
+            <linearGradient id="gwsh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".2" /><stop offset="1" stopColor="#000" stopOpacity=".22" /></linearGradient>
+            <filter id="ckshadow"><feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#1a0a05" floodOpacity=".45" /></filter>
+          </defs>
+
+          {!g.fin && (
+            <g>
+              <g filter="url(#ckshadow)"><rect x="40" y="30" width="320" height="258" rx="16" fill="#2f6b55" stroke="#e6c27c" strokeWidth="3" /></g>
+              {[...Array(7)].map((_, i) => <path key={i} d={`M${40 + (i + 1) * 40} 34 V284`} stroke="#fff" strokeOpacity=".12" />)}{[...Array(6)].map((_, i) => <path key={i} d={`M44 ${30 + (i + 1) * 36} H356`} stroke="#fff" strokeOpacity=".12" />)}
+              <g transform={`translate(200 150) scale(${1 - sendT * 0.7}) translate(${sendT * 360 - 200 + 0} ${-150 - sendT * 20}) `} opacity={1 - sendT * 0.2} style={{ transformOrigin: '0 0' }}>
+                <g transform="translate(0 0)">
+                  {(ph === 'cut' || ph === 'fold') && !wrapped && (
+                    <g>
+                      <g filter="url(#ckshadow)"><rect x={sheetL} y="50" width={sheetR - sheetL} height="200" fill={f} stroke="rgba(0,0,0,.18)" strokeWidth="1.5" /></g>
+                      <rect x={sheetL} y="50" width={sheetR - sheetL} height="200" fill="url(#gwsh)" />
+                      <rect x="130" y="80" width="140" height="140" rx="6" fill="#e9d3a3" stroke="#b9975c" strokeWidth="2" /><path d="M130 150 H270 M200 80 V220" stroke="#b9975c" strokeWidth="2" opacity=".6" /><rect x="130" y="80" width="140" height="140" rx="6" fill="url(#gwsh)" />
+                      {g.ad > 0.01 && <g><rect x="130" y="80" width={g.ad * 70} height="140" fill={f} /><rect x="130" y="80" width={g.ad * 70} height="140" fill="url(#gwsh)" /><path d={`M${130 + g.ad * 70} 80 V220`} stroke="rgba(0,0,0,.3)" strokeWidth="2" /></g>}
+                      {g.bd > 0.01 && <g><rect x={270 - g.bd * 70} y="80" width={g.bd * 70} height="140" fill={f} /><rect x={270 - g.bd * 70} y="80" width={g.bd * 70} height="140" fill="url(#gwsh)" /><path d={`M${270 - g.bd * 70} 80 V220`} stroke="rgba(0,0,0,.3)" strokeWidth="2" /></g>}
+                    </g>
+                  )}
+                  {wrapped && <Pkg k={k} a={1} b={1} tape={g.tape >= 0 ? clamp((g.t - g.tape) / 0.3, 0, 1) : 0} rv={g.rvd} rh={g.rhd} bow={g.bow.placed} tag={g.tag.placed} />}
+                  {ph === 'cut' && g.strip < 0 && (
+                    <g>
+                      <path d="M330 38 V262" stroke="#fff" strokeWidth="3" strokeDasharray="7 7" strokeLinecap="round" className="ck3-dash" opacity=".9" />
+                      {g.cutY > 44 && <path d={`M330 40 V${g.cutY}`} stroke="#00000055" strokeWidth="3" strokeLinecap="round" />}
+                      {!g.down && <path d="M352 90 q14 14 0 28 m0 0 l-7 -6 m7 6 l7 -6" stroke="#ffe08a" strokeWidth="3" fill="none" strokeLinecap="round" className="ck3-tw" />}
+                    </g>
+                  )}
+                  {g.strip >= 0 && ph === 'cut' && (() => { const q = clamp((g.t - g.strip) / 0.9, 0, 1); return <g transform={`translate(${P(q * 40)} ${P(q * q * 200)}) rotate(${P(q * 28)} 355 150)`} opacity={1 - q}><rect x="330" y="50" width="50" height="200" fill={f} /></g>; })()}
+                  {ph === 'fold' && !wrapped && (g.a < 1 || g.b < 1) && (
+                    <g className="ck3-tw" fill="none" stroke="#ffe08a" strokeWidth="4" strokeLinecap="round">
+                      {g.a < 1 && <path d="M82 150 h30 m-9 -9 l9 9 -9 9" />}{g.b < 1 && <path d="M318 150 h-30 m9 -9 l-9 9 9 9" />}
+                    </g>
+                  )}
+                  {ph === 'tape' && g.tape < 0 && <circle cx="200" cy="150" r="22" fill="none" stroke="#ffe08a" strokeWidth="4" strokeDasharray="4 6" className="ck3-tw" />}
+                  {ph === 'ribbon' && (g.rv < 1 ? <path d="M200 60 v34 m-9 -9 l9 9 9 -9" fill="none" stroke="#ffe08a" strokeWidth="4" strokeLinecap="round" className="ck3-tw" /> : <path d="M84 150 h34 m-9 -9 l9 9 -9 9" fill="none" stroke="#ffe08a" strokeWidth="4" strokeLinecap="round" className="ck3-tw" />)}
+                </g>
+              </g>
+
+              {ph === 'bow' && !g.bow.placed && (
+                <g>
+                  <g transform={`translate(${P(g.bow.x)} ${P(g.bow.y - 6)}) scale(${g.down && g.bow.grab ? 1.3 : 1.1})`} filter="url(#ckshadow)" style={{ pointerEvents: 'none' }}><Bow c={RIB[k]} /></g>
+                  <circle cx="200" cy="150" r="30" fill="none" stroke="#ffe08a" strokeWidth="3" strokeDasharray="4 6" className="ck3-tw" />
+                </g>
+              )}
+              {ph === 'tag' && !g.tag.placed && <g transform="translate(330 262) rotate(-8)" filter="url(#ckshadow)" className="ck3-pulse"><Tag big /></g>}
+
+              {ph === 'cut' && (
+                <g transform={`translate(${P(g.down ? px : 330)} ${P(g.down ? py : 64)}) rotate(${g.down ? 90 : 90})`} style={{ pointerEvents: 'none' }} filter="url(#ckshadow)">
+                  <g transform={`rotate(${P(g.down ? Math.sin(g.t * 22) * 9 + 9 : 14)})`}><path d="M0 0 L40 -5 L40 -1Z" fill="#dfe6ee" stroke="#8e97a3" strokeWidth="1.5" /><circle cx="-10" cy="-8" r="8" fill="none" stroke="#e8554a" strokeWidth="5" /></g>
+                  <g transform={`rotate(${P(g.down ? -Math.sin(g.t * 22) * 9 - 9 : -14)})`}><path d="M0 0 L40 5 L40 1Z" fill="#dfe6ee" stroke="#8e97a3" strokeWidth="1.5" /><circle cx="-10" cy="8" r="8" fill="none" stroke="#e8554a" strokeWidth="5" /></g>
+                </g>
+              )}
+              {g.grades.map((gr, i) => (
+                <g key={i} transform={`translate(${46 + i * 34} 44) scale(.14) translate(-200 -150)`}><Pkg k={i % 3} tape={1} rv={1} rh={1} bow tag /></g>
+              ))}
+            </g>
+          )}
+
+          {g.fin && (
+            <g>
+              <g filter="url(#ckshadow)"><path d="M200 22 L262 112 H230 L290 198 H250 L316 270 H84 L150 198 H110 L170 112 H138Z" fill="#1f6b46" stroke="#154d32" strokeWidth="3" strokeLinejoin="round" /></g>
+              {[[160, 120], [236, 160], [170, 214], [262, 240], [118, 252], [210, 70]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5" fill={['#ffd37a', '#ff8fa8', '#9fe3ff'][i % 3]} className="ck3-tw" style={{ animationDelay: `${i * 0.3}s` }} />)}
+              <path d="M200 6 l5 12 13 1 -10 9 3 13 -11 -7 -11 7 3 -13 -10 -9 13 -1Z" fill="#ffd34e" transform="translate(0 4)" className="ck3-tw" />
+              {[0, 1, 2].map((i) => <g key={i} transform={`translate(${100 + i * 100} 266) scale(.3) translate(-200 -150)`} filter="url(#ckshadow)"><Pkg k={i} tape={1} rv={1} rh={1} bow tag /></g>)}
+            </g>
+          )}
+          {g.parts.map((q, i) => <circle key={i} cx={P(q.x)} cy={P(q.y)} r={q.r} fill={q.c} opacity={1 - q.t / q.life} />)}
+        </svg>
+
+        {toast && <div className="ck3-toast" key={toast.k}>{toast.t}</div>}
+        {!g.fin && TIP[ph] && <p className="ck3-tip">{TIP[ph]}</p>}
+        {!g.fin && ph === 'send' && g.send < 0 && (
+          <><MilestoneNote text={text} at={g.ci} label="the tag says" /><button type="button" className="fx-btn" onClick={toTree}>put it under the tree</button></>
+        )}
+        {g.fin && (
+          <>
+            <div className="ck2-final" role="status"><div className="ck2-stars big">{[1, 2, 3].map((i) => <span key={i} className={i <= rating ? 'on' : ''} style={{ '--d': `${i * 0.2}s` }}>★</span>)}</div><strong>{rating === 3 ? 'Master wrapper!' : rating === 2 ? 'Lovely gifts!' : 'Wrapped with love!'}</strong></div>
+            <button type="button" className="fx-btn top-btn" style={{ top: 'auto', bottom: 'calc(max(18px,env(safe-area-inset-bottom)) + 12px)' }} onClick={again}>wrap again</button>
+            <LeaveNote onWish={onWish} game="wrapping gifts" /><EndNotes text={text} fallback="Three little gifts. The best one is you." sign={sign || 'me'} />
+          </>
+        )}
       </div>
-      {!fin && <div className="gw-hint">{`Gift ${Math.min(3, gi + 1)} of 3 · ${HINT[stage]}`}</div>}
-      {!fin && stage === 0 && (
-        <div className="gw-bar" role="radiogroup" aria-label="Wrapping paper">
-          {PAPERS.map((p, i) => (
-            <button key={p.name} type="button" role="radio" aria-checked={kind === i} aria-label={p.name} className={kind === i ? 'on' : ''} onClick={() => setKind(i)} style={{ background: `linear-gradient(135deg,${p.a} 55%,${p.b} 55%)` }} />
-          ))}
-        </div>
-      )}
-      {!fin && stage === 3 && <><MilestoneNote text={text} at={gi} label="the tag says" /><button type="button" className="fx-btn" onClick={toTree}>put it under the tree</button></>}
-      {fin && <><button type="button" className="fx-btn top-btn" onClick={again}>wrap again</button><LeaveNote onWish={onWish} game="wrapping gifts" /><EndNotes text={text} fallback="Three little gifts. The best one is you." sign={sign || 'me'} /></>}
-      {!fin && !started && <div className="cn-hint" style={{ display: 'none' }} />}
     </div>
   );
 }

@@ -63,7 +63,7 @@ function Icon({ id }) {
   return <g><rect x="-28" y="-12" width="56" height="26" rx="4" fill="#ffe48a" stroke="#d9b94c" strokeWidth="2" /><rect x="-28" y="-12" width="56" height="8" rx="4" fill="#fff1b3" /><rect x="-4" y="-12" width="8" height="26" fill="#c9354c" opacity=".85" /></g>;
 }
 
-function Kitchen() {
+export function Kitchen() {
   return (
     <svg className="ck3-bg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
