@@ -2315,3 +2315,36 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .ck2-row{position:fixed;left:50%;transform:translateX(-50%);bottom:max(26px,env(safe-area-inset-bottom));display:flex;gap:10px;z-index:6}
 .ck2-row button{border:0;border-radius:999px;padding:13px 24px;background:#fff1de;color:#5a2630;font:700 .95rem 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 8px 22px #0006}
 .ck2-row .go{background:linear-gradient(180deg,#e0485f,#b0233a);color:#fff}
+/* cookies v3: cozy kitchen */
+.ck3{background:#5a2230}
+.ck3-bg{position:absolute;inset:0;width:100%;height:100%}
+.ck3-fig{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ck3-stage{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:min(98vw,680px,calc(56vh*1.333));aspect-ratio:4/3;overflow:visible;user-select:none;-webkit-user-select:none}
+.ck3-ing{cursor:pointer;transition:transform .7s cubic-bezier(.5,-0.3,.6,1),opacity .7s;transform-box:fill-box}
+.ck3-ing:not(.gone):hover{filter:brightness(1.08)}
+.ck3-ing.gone{opacity:0;pointer-events:none}
+.ck3-lbl{font:600 15px 'Caveat',cursive;fill:#ffe9c9}
+.ck3-hint{font:600 22px 'Caveat',cursive;fill:#8a5c2c;pointer-events:none}
+.ck3-pop{animation:ck3-pop .35s cubic-bezier(.2,1.6,.4,1);transform-box:fill-box;transform-origin:center}
+@keyframes ck3-pop{from{transform:scale(.3);opacity:0}}
+.ck3-bit{animation:ck3-bit .8s ease-out forwards}
+@keyframes ck3-bit{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.ck3-tw{animation:ck3-tw 2.4s ease-in-out infinite}
+@keyframes ck3-tw{50%{opacity:.25}}
+.ck3-fire{animation:ck3-fire 1.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}
+@keyframes ck3-fire{to{transform:scale(1.06,1.14);opacity:.85}}
+.ck3-steam{animation:ck3-steam 2.6s ease-in infinite;transform-box:fill-box}
+@keyframes ck3-steam{0%{opacity:0;transform:translateY(10px)}40%{opacity:.7}100%{opacity:0;transform:translateY(-22px)}}
+.ck3-toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);z-index:5;pointer-events:none;white-space:nowrap;padding:10px 26px;border-radius:999px;background:#fff1de;color:#561423;font:italic 700 1.5rem 'Playfair Display',serif;box-shadow:0 10px 28px #0006;animation:ck3-toast 1.5s ease both}
+@keyframes ck3-toast{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0}}
+.ck3-tip{position:absolute;left:0;right:0;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);text-align:center;margin:0;font:600 1.5rem 'Caveat',cursive;color:#ffe9c9;text-shadow:0 2px 8px #000a;pointer-events:none}
+.ck3-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 14px);z-index:6;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:96vw;padding:10px 14px;border-radius:26px;background:#3a1620d9;box-shadow:0 10px 26px #0006,inset 0 0 0 2px #e6c27c80}
+.ck3-bar button{border:0;border-radius:18px;min-width:52px;min-height:52px;padding:0 16px;background:#fff1de;color:#5a2630;font:italic 600 16px 'Playfair Display',serif;cursor:pointer;display:grid;place-items:center}
+.ck3-bar button svg{width:34px;height:34px}
+.ck3-bar button.on{outline:3px solid #ffd34e;background:#6b2a3a}
+.ck3-bar button.go{background:linear-gradient(180deg,#ffe08a,#e8b445);animation:ck3-pulse 1.4s ease-in-out infinite}
+.ck3-bar button.big{font-size:22px;min-width:120px;min-height:60px}
+@keyframes ck3-pulse{50%{transform:scale(1.06)}}
+.ck3-bar .sw{background:var(--c);border-radius:50%;width:52px;padding:0;box-shadow:inset 0 0 0 3px #fff8}
+.ck3-bar .sp{font-size:26px;color:#ff5d7a;font-style:normal}
+@media(max-width:480px){.ck3-bar{gap:7px;padding:8px 10px}.ck3-bar button{min-width:46px;min-height:46px;padding:0 10px}.ck3-bar .sw{width:46px}}
