@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../../lib/sfx';
-import { useCanvasScene } from './useCanvasScene';
+import { Chef, useChef } from './Chef';
 import { EndNotes } from './EndNotes';
 import { MilestoneNote, LeaveNote } from './NoteBits';
-import { standing } from './figures';
 import { Kitchen } from './CookieBake';
 
 // Hands-on gift wrapping: snip, fold, tape, ribbon, bow, tag. Three gifts.
@@ -17,6 +16,7 @@ const PH = {
   tag: ['Stick the tag', 'Tap the tag.'],
   send: ['Wrapped!', ''],
 };
+const IDLE = { cut: 'Snip along the dotted line!', fold: 'Fold in the sides!', tape: 'Tape it shut!', ribbon: 'Ribbon down, then across!', bow: 'Bow on the crossing!', tag: 'Stick on the tag!', send: 'Ooh, so pretty!' };
 const TIP = { cut: 'Follow the dotted line', fold: 'Drag from the left. Then from the right', tape: 'Tap the middle', ribbon: 'Drag down, then across', bow: 'Drag the bow onto the crossing', tag: 'Tap the tag', send: '' };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -69,10 +69,10 @@ export function GiftWrap({ text, sign, onWish }) {
   const [, tick] = useState(0);
   const [toast, setToast] = useState(null);
   const svg = useRef(null);
-  const fig = useRef({ at: -9 });
+  const [chef, speak] = useChef();
   const g = G.current;
-  const cheer = () => { fig.current.at = performance.now() / 1000; };
-  const say = (t, ms = 1300) => { const k = Math.random(); setToast({ t, k }); setTimeout(() => setToast((x) => (x && x.k === k ? null : x)), ms); };
+  const cheer = () => speak('', 'cheer', 900);
+  const say = (t, ms = 1300, oops) => { const k = Math.random(); setToast({ t, k }); setTimeout(() => setToast((x) => (x && x.k === k ? null : x)), ms); speak(t.replace(/^★+\s*/, ''), oops ? 'oops' : 'cheer', ms + 400); };
   const burst = (x, y, c = '#fff', n = 10, sp = 80) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(0.3, 1) * sp; G.current.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: rnd(0.5, 0.9), t: 0, c: Array.isArray(c) ? c[i % c.length] : c, r: rnd(1.8, 3.6) }); } };
   const go = (s, ph, msg) => { s.ph = ph; s.down = false; s.side = 0; if (msg) say(msg, 900); sfx.pick?.(); };
 
@@ -88,12 +88,12 @@ export function GiftWrap({ text, sign, onWish }) {
         if (s.cutY >= 250) { s.strip = s.t; s.gg.cut = s.stray < 12 ? 3 : s.stray < 40 ? 2 : 1; sfx.whoosh?.(); cheer(); say('Snip!', 800); }
       }
     }
-    if (s.ph === 'cut' && s.strip >= 0 && s.t - s.strip > 0.9) go(s, 'fold');
+    if (s.ph === 'cut' && s.strip >= 0 && s.t - s.strip > 0.55) go(s, 'fold');
     if (s.ph === 'fold') {
       if (s.down && s.side) { if (s.side < 0 && s.a < 1) s.a = clamp((px - 70) / 125, 0, 1); if (s.side > 0 && s.b < 1) s.b = clamp((330 - px) / 125, 0, 1); }
       if (s.a >= 1 && s.b >= 1 && s.ad > 0.97 && s.bd > 0.97) { sfx.thud?.(); go(s, 'tape', 'Folded!'); }
     }
-    if (s.ph === 'tape' && s.tape >= 0 && s.t - s.tape > 0.6) go(s, 'ribbon');
+    if (s.ph === 'tape' && s.tape >= 0 && s.t - s.tape > 0.35) go(s, 'ribbon');
     if (s.ph === 'ribbon') {
       if (s.down) { if (s.rv < 1) s.rv = clamp((py - 55) / 170, 0, 1); else if (s.rh < 1) s.rh = clamp((px - 70) / 250, 0, 1); }
       if (s.rv >= 1 && s.rh >= 1 && s.rvd > 0.97 && s.rhd > 0.97) { sfx.chime?.(); burst(200, 150, ['#fff', RIB[s.gi % 3]], 12, 70); go(s, 'bow', 'Ribbon on!'); }
@@ -101,10 +101,10 @@ export function GiftWrap({ text, sign, onWish }) {
     if (s.ph === 'bow') {
       const b = s.bow;
       if (!b.placed) { if (s.down && b.grab) { b.x += (px - b.x) * k; b.y += (py - b.y) * k; } else { b.x += (b.hx - b.x) * k * 0.6; b.y += (b.hy - b.y) * k * 0.6; } }
-      if (b.placed && s.t - b.t0 > 0.9) go(s, 'tag');
+      if (b.placed && s.t - b.t0 > 0.5) go(s, 'tag');
     }
-    if (s.ph === 'tag' && s.tag.placed && s.t - s.tag.t0 > 0.6) { go(s, 'send'); }
-    if (s.ph === 'send' && s.send >= 0 && s.t - s.send > 1) {
+    if (s.ph === 'tag' && s.tag.placed && s.t - s.tag.t0 > 0.4) { go(s, 'send'); }
+    if (s.ph === 'send' && s.send >= 0 && s.t - s.send > 0.8) {
       const gr = Math.round(((s.gg.cut || 2) + (s.gg.bow || 2)) / 2); s.grades.push(gr);
       if (s.gi >= 2) { s.fin = true; sfx.jingle?.(); cheer(); } else { const n = { ...mk(), gi: s.gi + 1, grades: s.grades, parts: s.parts }; Object.assign(s, n); }
     }
@@ -134,20 +134,11 @@ export function GiftWrap({ text, sign, onWish }) {
     if (s.ph === 'cut' && s.strip < 0 && s.cutY < 250) { s.cutY = 40; sfx.no?.(); }
     if (s.ph === 'bow' && s.bow.grab && !s.bow.placed) {
       const d = Math.hypot(s.bow.x - 200, s.bow.y - 150); s.bow.grab = false;
-      if (d < 60) { s.bow.placed = true; s.bow.t0 = s.t; s.bow.d = d; s.gg.bow = d < 20 ? 3 : d < 40 ? 2 : 1; sfx.pop?.(); sfx.chime?.(); burst(200, 150, ['#fff', '#ffd34e', RIB[s.gi % 3]], 14, 80); cheer(); say(MSG[s.gg.bow], 900); } else sfx.no?.();
+      if (d < 60) { s.bow.placed = true; s.bow.t0 = s.t; s.bow.d = d; s.gg.bow = d < 20 ? 3 : d < 40 ? 2 : 1; sfx.pop?.(); sfx.chime?.(); burst(200, 150, ['#fff', '#ffd34e', RIB[s.gi % 3]], 14, 80); cheer(); say(MSG[s.gg.bow], 900); } else { sfx.no?.(); speak('Closer to the ribbon!', 'oops', 1300); }
     }
   };
   const toTree = () => { const s = G.current; if (s.send < 0) { s.send = s.t; sfx.whoosh?.(); burst(200, 150, ['#ffd34e', '#fff', '#ff7f9c'], 16, 90); cheer(); } };
   const again = () => { G.current = mk(); };
-
-  const ref = useCanvasScene(({ ctx: c, w, h }) => ({
-    frame(t) {
-      c.clearRect(0, 0, w, h); if (w < 720) return;
-      const rk = Math.max(0, 1 - (t - fig.current.at) / 1.4), bob = -Math.abs(Math.sin((t - fig.current.at) * 9)) * 22 * rk;
-      standing(c, 'her', w * 0.1, h + 6 + bob, 0.3 * (h / 700), t, { happy: rk > 0 });
-      standing(c, 'him', w * 0.9, h + 6 + bob * 0.8, 0.3 * (h / 700), t, { happy: rk > 0 });
-    },
-  }), []);
 
   const { ph, gi } = g;
   const [px, py] = g.p;
@@ -163,14 +154,14 @@ export function GiftWrap({ text, sign, onWish }) {
     <div className="sc-wrap">
       <div className="sc-frame rl-frame ck3">
         <Kitchen />
-        <canvas ref={ref} className="ck3-fig" aria-hidden="true" />
+        <Chef chef={chef} idle={g.fin ? 'You wrapped everything!' : IDLE[ph]} who="her" /><Chef chef={chef} idle="" who="him" className="him" />
         {!g.fin && (
           <div className="ck2-banner">
             <b className="ck2-n">{gi + 1}</b>
             <div><h3>{PH[ph][0]}</h3><p>{ph === 'send' ? `Gift ${gi + 1} of 3` : PH[ph][1]}</p></div>
           </div>
         )}
-        <svg ref={svg} className="ck3-stage" viewBox="0 0 400 300" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <svg ref={svg} className="ck3-stage" viewBox="14 14 372 276" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <defs>
             <pattern id="gwp0" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="18" height="18" fill="#c9354c" /><rect width="6" height="18" fill="#fff" opacity=".85" /></pattern>
             <pattern id="gwp1" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#2f7d5b" /><circle cx="5" cy="5" r="2.6" fill="#ffd34e" /><circle cx="15" cy="15" r="2.6" fill="#ffd34e" /></pattern>
@@ -245,7 +236,6 @@ export function GiftWrap({ text, sign, onWish }) {
         </svg>
 
         {toast && <div className="ck3-toast" key={toast.k}>{toast.t}</div>}
-        {!g.fin && TIP[ph] && <p className="ck3-tip">{TIP[ph]}</p>}
         {!g.fin && ph === 'send' && g.send < 0 && (
           <><MilestoneNote text={text} at={g.ci} label="the tag says" /><button type="button" className="fx-btn" onClick={toTree}>put it under the tree</button></>
         )}
