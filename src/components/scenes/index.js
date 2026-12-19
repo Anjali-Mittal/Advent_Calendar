@@ -31,6 +31,8 @@ const loaders = {
   Constellation: () => import('./Constellation'),
   Aurora: () => import('./Aurora'),
   Polaroid: () => import('./Polaroid'),
+  PhotoBooth: () => import('./PhotoBooth'),
+  TimeCapsule: () => import('./TimeCapsule'),
 };
 const scene = (f, n) => lazy(() => loaders[f]().then(m => ({ default: m[n] })));
 
@@ -56,6 +58,8 @@ export const SCENES = {
   stars: { label: 'Constellation (starry sky)', Component: scene('Constellation', 'Constellation') },
   aurora: { label: 'Northern Lights', Component: scene('Aurora', 'Aurora') },
   polaroid: { label: 'Developing Polaroid (add photos)', Component: scene('Polaroid', 'Polaroid') },
+  photostrip: { label: 'Photo Booth Strip (add up to 4 photos)', Component: scene('PhotoBooth', 'PhotoBooth') },
+  capsule: { label: '2027 Wish Capsule (sealed 1 year)', Component: scene('TimeCapsule', 'TimeCapsule') },
   heartbeat: { label: 'Heartbeat', Component: scene('Heartbeat', 'Heartbeat') },
   lanterns: { label: 'Lantern Release', Component: scene('Lanterns', 'Lanterns') },
   jar: { label: 'Fairy-light Jar', Component: scene('FairyJar', 'FairyJar') },

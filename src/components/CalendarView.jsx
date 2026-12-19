@@ -46,9 +46,10 @@ export function CalendarView({
     [allReplies]
   );
   const repliesByDay = useMemo(
-    () => Object.fromEntries(Object.entries(allReplies).map(([d, list]) => [d, list.filter(r => !isJar(r))])),
+    () => Object.fromEntries(Object.entries(allReplies).map(([d, list]) => [d, list.filter(r => !isJar(r) && !r.reaction?.startsWith('cap27'))])),
     [allReplies]
   );
+  const capNotes = useMemo(() => Object.values(allReplies).flat().filter(r => r.reaction?.startsWith('cap27')), [allReplies]);
   const jarDoneToday = jarNotes.some(n => new Date(n.created_at).toDateString() === new Date().toDateString());
   const openTab = next => {
     setTab(next);
@@ -274,6 +275,8 @@ export function CalendarView({
           voice={[...jarNotes].filter(n => n.reaction === 'jar:voice:tuck').sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).pop()?.message}
           onVoice={url => dropNote(url, 'jar:voice:tuck')}
           onWish={wishText => dropNote(wishText, 'jar')}
+          onDrop={dropNote}
+          capNotes={capNotes}
         />
       ) : activeGift && (activeDay === BDAY || activeGift.type === 'birthday' ? (
         <Day21Takeover

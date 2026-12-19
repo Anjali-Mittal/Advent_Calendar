@@ -48,6 +48,8 @@ const SCENE_HINTS = {
   skate: 'Each note hides in a letter on the ice. 3 or more notes = 3 or more letters. The last one shows at the end.',
   cookies: 'Each note is inside a cookie. Tap a cookie on the plate to read it.',
   wrap: 'Notes 1, 2, 3 are the tags on the three gifts.',
+  photostrip: 'Add up to 4 photos. He steps into a booth and a strip prints. Notes are captions, tapped per photo. He can save the strip as a picture.',
+  capsule: 'Each note is one of YOUR wishes for 2027 (hidden until 24 Dec 2027). He adds his own wishes, then seals it. His wishes appear in your inbox.',
   quiz: 'Each note is one question. Line 1: question. Line 2: the RIGHT answer (shuffled for him). More lines: wrong answers. Optional last line: "note: what you say after he answers". A note starting with "end:" is the closing message. Separate notes with ---',
 };
 
@@ -490,7 +492,7 @@ export function AdminPage({
                 </div>
               </div>
 
-              {draft.type === 'polaroid' ? (
+              {draft.type === 'polaroid' || draft.type === 'photostrip' ? (
                 <>
                   {[0, 1, 2, 3].map(i => (
                     <MediaDropzone
