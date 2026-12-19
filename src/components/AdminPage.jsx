@@ -517,7 +517,7 @@ export function AdminPage({
               ) : draft.type === 'flip' || draft.type === 'song' || draft.type === 'mixtape' ? (
                 <>
                   <MediaDropzone
-                    label={draft.type === 'mixtape' ? 'Photo 1 (shown on the mixtape)' : 'Front Image (Sketch / Cover)'}
+                    label={draft.type === 'mixtape' ? 'Image (shown on the mixtape)' : 'Front Image (Sketch / Cover)'}
                     value={draft.images?.[0] || ''}
                     accept="image/*,.heic,.heif"
                     icon={Camera}
@@ -529,6 +529,7 @@ export function AdminPage({
                     onClear={() => setDraft(d => ({ ...d, images: ['', d.images?.[1] || ''] }))}
                     onChangeUrl={url => setDraft(d => ({ ...d, images: [url, d.images?.[1] || ''] }))}
                   />
+                  {draft.type !== 'mixtape' && (
                   <MediaDropzone
                     label={draft.type === 'mixtape' ? 'Photo 2 (optional)' : 'Back Image (Letter / Reveal)'}
                     value={draft.images?.[1] || ''}
@@ -542,6 +543,7 @@ export function AdminPage({
                     onClear={() => setDraft(d => ({ ...d, images: [d.images?.[0] || '', ''] }))}
                     onChangeUrl={url => setDraft(d => ({ ...d, images: [d.images?.[0] || '', url] }))}
                   />
+                  )}
                   {draft.type === 'song' && (
                     <div className="admin-voice-col">
                       <MediaDropzone

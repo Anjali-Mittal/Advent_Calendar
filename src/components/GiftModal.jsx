@@ -174,12 +174,8 @@ export function GiftModal({
             {(gift.type === 'mixtape' || gift.type === 'song') && gift.mixtape?.length
               ? (
                 <>
-                  {gift.type === 'mixtape' && (gift.images || []).filter(Boolean).length > 0 && (
-                    <div style={{ display: 'flex', gap: 14, justifyContent: 'center', margin: '4px 0 14px', flexWrap: 'wrap' }}>
-                      {(gift.images || []).filter(Boolean).slice(0, 2).map((src, i) => (
-                        <img key={i} src={src} alt="" style={{ width: 'min(44%,170px)', aspectRatio: '1', objectFit: 'cover', background: '#fff', padding: 8, paddingBottom: 26, borderRadius: 4, boxShadow: '0 8px 20px #0004', transform: `rotate(${i ? 3 : -3}deg)` }} />
-                      ))}
-                    </div>
+                  {gift.type === 'mixtape' && (gift.images || []).find(Boolean) && (
+                    <img src={(gift.images || []).find(Boolean)} alt="" style={{ display: 'block', width: '100%', maxHeight: 260, objectFit: 'cover', borderRadius: 14, margin: '0 0 14px' }} />
                   )}
                   <Mixtape tracks={gift.mixtape} text={gift.text} sign={gift.sign} />
                 </>
