@@ -37,7 +37,7 @@ import { TREE_LINES } from './scenes/treeLines';
 const GIFT_TYPES = [
   { value: 'letter', label: 'Love Note (handwritten typing)' },
   { value: 'photo', label: 'Polaroid Photo + Caption' },
-  { value: 'song', label: 'Song for Us' },
+  { value: 'song', label: 'Song for Us / Mixtape (add tracks)' },
   { value: 'postcard', label: 'Postcard' },
   { value: 'flip', label: 'Flip Card (2 images)' },
   { value: 'tickets', label: 'Ticket Stack (multi-image)' },
@@ -555,9 +555,9 @@ export function AdminPage({
                     </div>
                   )}
                   {draft.type === 'song' && (
-                    <div className="admin-field full">
+                    <div className="admin-field full" style={{ border: '2px dashed #d9843b', borderRadius: 14, padding: 14, background: '#fff6ea' }}>
                       <div className="admin-field-head">
-                        <label>Mixtape tracks ({(draft.mixtape || []).length}) — optional</label>
+                        <label>🎞 MIXTAPE — tracks ({(draft.mixtape || []).length}). Add at least one to turn this day into the cassette mixtape.</label>
                         <button type="button" className="admin-mini-btn" disabled={(draft.mixtape || []).length >= 8} onClick={() => setDraft(d => ({ ...d, mixtape: [...(d.mixtape || []), { title: '', artist: '', note: '', voice: '', song: '' }] }))}>
                           <Plus size={14} /> Add track
                         </button>
