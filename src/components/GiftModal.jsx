@@ -3,6 +3,7 @@ import { prettyType } from '../lib/time';
 import { soundEngine } from '../lib/sound';
 import { VoicePlayer } from './VoicePlayer';
 import { SongCollage } from './SongCollage';
+import { Mixtape } from './Mixtape';
 import { SCENES } from './scenes';
 import { TypewriterText } from './TypewriterText';
 import { ReplyBox } from './ReplyBox';
@@ -170,7 +171,9 @@ export function GiftModal({
               />
             )}
 
-            {gift.type === 'song'
+            {gift.type === 'song' && gift.mixtape?.length
+              ? <Mixtape tracks={gift.mixtape} text={gift.text} sign={gift.sign} />
+              : gift.type === 'song'
               ? <SongCollage src={gift.audio} text={gift.text} sign={gift.sign} images={gift.images?.length ? gift.images : (gift.image ? [gift.image] : [])} />
               : gift.audio && <VoicePlayer src={gift.audio} />}
 

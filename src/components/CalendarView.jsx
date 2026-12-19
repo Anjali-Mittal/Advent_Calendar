@@ -13,6 +13,7 @@ import { Day21Takeover } from './Day21Takeover';
 import { JarTab, isJar } from './JarTab';
 import { FOR_ME_HASH, FOR_ME_IN_NAV } from '../lib/forMe';
 import { SceneTakeover } from './SceneTakeover';
+import { BgAudio } from './BgAudio';
 import { GamesTab } from './GamesTab';
 import { GoodnightTab } from './GoodnightTab';
 import { FULLSCREEN_TYPES, prefetchScenes } from './scenes';
@@ -264,6 +265,7 @@ export function CalendarView({
         <CozyScene />
       </div>
 
+      {activeGift?.bgAudio && <BgAudio key={activeDay} src={activeGift.bgAudio} />}
       {activeGift && FULLSCREEN_TYPES.includes(activeGift.type) ? (
         <SceneTakeover
           day={activeDay}

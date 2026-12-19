@@ -144,7 +144,7 @@ export function AdminPage({
   const [previewDay, setPreviewDay] = useState(null);
 
   // Voice recorder state
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState('');
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
 
@@ -216,10 +216,11 @@ export function AdminPage({
     }
   };
 
-  const toggleVoiceRecord = async () => {
+  const toggleVoiceRecord = async (apply, id = 'main') => {
+    const applyUrl = typeof apply === 'function' ? apply : url => setDraft(d => ({ ...d, audio: url }));
     if (recording) {
       recorderRef.current?.stop();
-      setRecording(false);
+      setRecording('');
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -238,11 +239,11 @@ export function AdminPage({
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         const ext = (recorder.mimeType || '').includes('mp4') ? 'm4a' : 'webm';
         const file = new File([blob], `day${selectedDay}-voice.${ext}`, { type: blob.type });
-        await handleUpload(file, 'voice', url => setDraft(d => ({ ...d, audio: url })));
+        await handleUpload(file, 'voice', applyUrl);
       };
       recorderRef.current = recorder;
       recorder.start();
-      setRecording(true);
+      setRecording(id);
     } catch {
       notify('Microphone permission denied.');
     }
@@ -427,6 +428,19 @@ export function AdminPage({
                 />
               </div>
 
+              <div className="admin-field full">
+                <MediaDropzone
+                  label="🎵 Background music for this day (optional)"
+                  value={draft.bgAudio || ''}
+                  accept="audio/*"
+                  icon={Mic}
+                  onUploadFile={file => handleUpload(file, 'bg', url => setDraft(d => ({ ...d, bgAudio: url })))}
+                  onClear={() => setDraft(d => ({ ...d, bgAudio: '' }))}
+                  onChangeUrl={url => setDraft(d => ({ ...d, bgAudio: url }))}
+                />
+                <small>Plays softly while this day is open. He can mute it.</small>
+              </div>
+
               <div className="admin-field full admin-opentime">
                 <label>🔔 Opens at</label>
                 <div className="admin-opentime-row">
@@ -536,6 +550,55 @@ export function AdminPage({
                       />
                     </div>
                   )}
+                  {draft.type === 'song' && (
+                    <div className="admin-field full">
+                      <div className="admin-field-head">
+                        <label>Mixtape tracks ({(draft.mixtape || []).length}) — optional</label>
+                        <button type="button" className="admin-mini-btn" disabled={(draft.mixtape || []).length >= 8} onClick={() => setDraft(d => ({ ...d, mixtape: [...(d.mixtape || []), { title: '', artist: '', note: '', voice: '', song: '' }] }))}>
+                          <Plus size={14} /> Add track
+                        </button>
+                      </div>
+                      <small className="admin-hint" style={{ display: 'block', marginBottom: 8, color: '#8a5a44' }}>
+                        With tracks, he sees a cassette per song. Tapping plays YOUR singing first, then the real song. Track 2 unlocks after track 1. The single song above is ignored.
+                      </small>
+                      {(draft.mixtape || []).map((t, i) => {
+                        const set = (patch) => setDraft(d => ({ ...d, mixtape: d.mixtape.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
+                        return (
+                          <div key={i} className="admin-field" style={{ border: '1px solid #e6c27c', borderRadius: 12, padding: 10, marginBottom: 10 }}>
+                            <div className="admin-field-head">
+                              <label>Track {i + 1}</label>
+                              <button type="button" className="admin-mini-btn danger" onClick={() => setDraft(d => ({ ...d, mixtape: d.mixtape.filter((_, j) => j !== i) }))}><Trash2 size={14} /></button>
+                            </div>
+                            <input className="admin-input" placeholder="Song name" value={t.title || ''} onChange={e => set({ title: e.target.value })} />
+                            <input className="admin-input" placeholder="Artist (optional)" value={t.artist || ''} onChange={e => set({ artist: e.target.value })} style={{ marginTop: 6 }} />
+                            <textarea className="admin-input" rows={3} placeholder="Why this song? (shows while it plays)" value={t.note || ''} onChange={e => set({ note: e.target.value })} style={{ marginTop: 6 }} />
+                            <MediaDropzone
+                              label="Your singing (plays first)"
+                              value={t.voice || ''}
+                              accept="audio/*"
+                              icon={Mic}
+                              onUploadFile={file => handleUpload(file, `mix${i + 1}-voice`, url => set({ voice: url }))}
+                              onClear={() => set({ voice: '' })}
+                              onChangeUrl={url => set({ voice: url })}
+                            />
+                            <button type="button" className={`admin-record-btn ${recording === `mx${i}` ? 'recording' : ''}`} onClick={() => toggleVoiceRecord(url => set({ voice: url }), `mx${i}`)}>
+                              {recording === `mx${i}` ? <Square size={15} /> : <Mic size={15} />}
+                              <span>{recording === `mx${i}` ? 'Stop & attach recording' : 'Record your singing here'}</span>
+                            </button>
+                            <MediaDropzone
+                              label="The real song (MP3, plays after)"
+                              value={t.song || ''}
+                              accept="audio/*"
+                              icon={Upload}
+                              onUploadFile={file => handleUpload(file, `mix${i + 1}-song`, url => set({ song: url }))}
+                              onClear={() => set({ song: '' })}
+                              onChangeUrl={url => set({ song: url })}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </>
               ) : draft.type === 'tickets' ? (
                 <div className="admin-field full">
@@ -599,11 +662,11 @@ export function AdminPage({
                     />
                     <button
                       type="button"
-                      className={`admin-record-btn ${recording ? 'recording' : ''}`}
-                      onClick={toggleVoiceRecord}
+                      className={`admin-record-btn ${recording === 'main' ? 'recording' : ''}`}
+                      onClick={() => toggleVoiceRecord()}
                     >
-                      {recording ? <Square size={15} /> : <Mic size={15} />}
-                      <span>{recording ? 'Stop & attach recording' : 'Record voice note right here'}</span>
+                      {recording === 'main' ? <Square size={15} /> : <Mic size={15} />}
+                      <span>{recording === 'main' ? 'Stop & attach recording' : 'Record voice note right here'}</span>
                     </button>
                   </div>
 

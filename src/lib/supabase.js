@@ -112,11 +112,13 @@ export async function saveGift(day, giftData) {
     tickets: clean.tickets || [],
     audio: clean.audio || '',
     video: clean.video || '',
-    link: (clean.link && clean.link.url) || clean.openAt || (clean.noteTimes || []).some(Boolean)
+    link: (clean.link && clean.link.url) || clean.openAt || (clean.noteTimes || []).some(Boolean) || (clean.mixtape || []).length || clean.bgAudio
       ? {
         ...(clean.link && clean.link.url ? clean.link : {}),
         ...(clean.openAt ? { openAt: clean.openAt } : {}),
         ...((clean.noteTimes || []).some(Boolean) ? { noteTimes: clean.noteTimes } : {}),
+        ...((clean.mixtape || []).length ? { mixtape: clean.mixtape } : {}),
+        ...(clean.bgAudio ? { bgAudio: clean.bgAudio } : {}),
       }
       : null,
     updated_at: new Date().toISOString(),
