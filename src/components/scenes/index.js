@@ -27,11 +27,9 @@ const loaders = {
   PressedFlowers: () => import('./PressedFlowers'),
   PaperBoats: () => import('./PaperBoats'),
   Lighthouse: () => import('./Lighthouse'),
-  FrostPanes: () => import('./FrostPanes'),
   Constellation: () => import('./Constellation'),
   Aurora: () => import('./Aurora'),
   Polaroid: () => import('./Polaroid'),
-  PhotoBooth: () => import('./PhotoBooth'),
   TimeCapsule: () => import('./TimeCapsule'),
 };
 const scene = (f, n) => lazy(() => loaders[f]().then(m => ({ default: m[n] })));
@@ -58,7 +56,6 @@ export const SCENES = {
   stars: { label: 'Constellation (starry sky)', Component: scene('Constellation', 'Constellation') },
   aurora: { label: 'Northern Lights', Component: scene('Aurora', 'Aurora') },
   polaroid: { label: 'Developing Polaroid (add photos)', Component: scene('Polaroid', 'Polaroid') },
-  photostrip: { label: 'Photo Booth Strip (add up to 4 photos)', Component: scene('PhotoBooth', 'PhotoBooth') },
   capsule: { label: '2027 Wish Capsule (sealed 1 year)', Component: scene('TimeCapsule', 'TimeCapsule') },
   heartbeat: { label: 'Heartbeat', Component: scene('Heartbeat', 'Heartbeat') },
   lanterns: { label: 'Lantern Release', Component: scene('Lanterns', 'Lanterns') },
@@ -69,7 +66,6 @@ export const SCENES = {
   flowers: { label: 'Pressed Flowers', Component: scene('PressedFlowers', 'PressedFlowers') },
   boats: { label: 'Paper Boats', Component: scene('PaperBoats', 'PaperBoats') },
   lighthouse: { label: 'Lighthouse', Component: scene('Lighthouse', 'Lighthouse') },
-  frost: { label: 'Frost Panes', Component: scene('FrostPanes', 'FrostPanes') },
 };
 
 // Every scene opens full screen. (Types left out of this list used to fall back to the music box.)

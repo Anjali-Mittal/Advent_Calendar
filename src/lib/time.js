@@ -1,6 +1,12 @@
 import { YEAR } from '../data/defaultGifts';
 
+// Preview only works in browsers where the admin page was opened (or in dev).
+export function previewAllowed() {
+  try { return import.meta.env.DEV || localStorage.getItem('ac_owner') === '1'; } catch { return false; }
+}
+
 export function getPreviewDay() {
+  if (!previewAllowed()) return null;
   const params = new URLSearchParams(window.location.search);
   const p = parseInt(params.get('preview'), 10);
   return p >= 1 && p <= 31 ? p : null;
