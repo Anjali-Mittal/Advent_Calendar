@@ -146,7 +146,7 @@ export function GiftModal({
 
         {!hasTickets && !hasFlip && !isCustom && (
           <>
-            {gift.image && gift.type !== 'song' && (
+            {gift.image && gift.type !== 'song' && gift.type !== 'mixtape' && (
               gift.type === 'photo' ? (
                 <div className="polaroid">
                   <img className="photo" src={gift.image} alt="Your memory" />
@@ -171,8 +171,9 @@ export function GiftModal({
               />
             )}
 
-            {gift.type === 'song' && gift.mixtape?.length
+            {(gift.type === 'mixtape' || gift.type === 'song') && gift.mixtape?.length
               ? <Mixtape tracks={gift.mixtape} text={gift.text} sign={gift.sign} />
+              : gift.type === 'mixtape' ? null
               : gift.type === 'song'
               ? <SongCollage src={gift.audio} text={gift.text} sign={gift.sign} images={gift.images?.length ? gift.images : (gift.image ? [gift.image] : [])} />
               : gift.audio && <VoicePlayer src={gift.audio} />}
@@ -182,7 +183,7 @@ export function GiftModal({
                 text={`A little memory will live here.\n\n${gift.text || ''}`}
                 reduceMotion={reduceMotion}
               />
-            ) : !(gift.type === 'photo' && gift.image) && gift.type !== 'song' && hasNote ? (
+            ) : !(gift.type === 'photo' && gift.image) && gift.type !== 'song' && gift.type !== 'mixtape' && hasNote ? (
               <TypewriterText
                 className="note-paper"
                 text={gift.text || ''}

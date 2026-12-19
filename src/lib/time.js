@@ -64,6 +64,7 @@ export function prettyType(t) {
     coupon: 'little promise',
     letter: 'love note',
     song: 'song for us',
+    mixtape: 'mixtape',
     musicbox: 'music box',
     bottle: 'message in a bottle',
     stars: 'constellation',
