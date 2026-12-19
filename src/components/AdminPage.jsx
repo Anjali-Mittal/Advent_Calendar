@@ -1,4 +1,5 @@
 import { SCENES, FULLSCREEN_TYPES } from './scenes';
+import { BgAudio } from './BgAudio';
 import { SceneTakeover } from './SceneTakeover';
 import { NoteListEditor } from './NoteListEditor';
 import { useEffect, useRef, useState } from 'react';
@@ -771,6 +772,7 @@ export function AdminPage({
         </div>
       )}
 
+      {previewDay && draft.bgAudio && <BgAudio key={`bg${previewDay}`} src={draft.bgAudio} />}
       {previewDay && (
         FULLSCREEN_TYPES.includes(draft.type) ? (
           <SceneTakeover day={previewDay} gift={draft} unlockAll onClose={() => setPreviewDay(null)} />
