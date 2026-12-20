@@ -9,6 +9,7 @@ import { BDAY_LINES } from './birthday/lines';
 import { BdayBook } from './BdayBook';
 import { BdayMorning } from './BdayGift';
 import { BdayBouquet } from './BdayBouquet';
+import { BdayPick } from './BdayPick';
 import { previewAllowed } from '../lib/time';
 import { cuddleScene, feedScene, giftScene, makePhoto, mouthAt, noseAt, photoScene, smearScene } from './birthday/extras';
 import { GAPS, arm, drawCutCake, drawHer, drawKnife, drawSlice, ease, flame, glow, makeSideCake, oval, rng } from './birthday/draw';
@@ -56,7 +57,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
   const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, acted: null, cuts: 0, cutAt: null, down: null, finger: null });
   S.current.cuts = cuts;
 
-  const giftStyle = (() => { let v = L.giftStyle; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['book', 'bouquet', 'morning'].includes(v) ? v : 'book'; })();
+  const giftStyle = (() => { let v = L.giftStyle; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['pick', 'book', 'bouquet', 'morning'].includes(v) ? v : 'pick'; })();
   const go = (p) => { Object.assign(S.current, { phase: p, t0: null, acted: null, finger: null, down: null }); setActed(false); setPhase(p); };
   const act = () => { if (S.current.acted !== null) return; S.current.acted = performance.now() / 1000; setActed(true); };
   const actRef = useRef(act);
@@ -164,8 +165,8 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
     const bookTable = (t, k) => {
       const look = DEFAULT_LOOK.her, ox = w / 2, sc = u * 0.58, herY = h * 0.47, edge = h * 0.4;
       room(t, 0.9);
-      g.fillStyle = '#5a3326'; g.beginPath(); g.roundRect(ox - 120 * u, h * 0.1, 240 * u, h * 0.3, 40 * u); g.fill();
-      g.fillStyle = '#2c1712'; g.beginPath(); g.roundRect(ox - 98 * u, h * 0.12, 196 * u, h * 0.26, 28 * u); g.fill();
+      g.fillStyle = '#5a3326'; g.beginPath(); g.roundRect(ox - 120 * u, h * 0.18, 240 * u, h * 0.22, 40 * u); g.fill();
+      g.fillStyle = '#2c1712'; g.beginPath(); g.roundRect(ox - 98 * u, h * 0.2, 196 * u, h * 0.18, 28 * u); g.fill();
       g.save(); g.translate(ox, herY); g.scale(sc, sc);
       drawHer(g, look, 0, t, Math.sin(t * 2) > 0.92, 'body', { noArms: true });
       g.restore();
@@ -404,6 +405,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         {phase === 'book' && (
           <BdayBook L={L} age={Math.min(99, Math.max(1, parseInt(L.age, 10) || 23))} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />
         )}
+        {phase === 'pick' && <BdayPick L={L} onPick={(k) => go(k)} />}
         {phase === 'bouquet' && <BdayBouquet L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
         {phase === 'morning' && <BdayMorning L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
         {phase === 'cuddle' && (
