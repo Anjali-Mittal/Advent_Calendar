@@ -33,7 +33,7 @@ function leaf(c, x, y, len, wid, ang) {
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(wid, -len * 0.25, wid * 0.9, -len * 0.72, 0, -len); c.bezierCurveTo(-wid * 0.9, -len * 0.72, -wid, -len * 0.25, 0, 0); c.fillStyle = g; c.fill(); c.restore();
 }
 
-export function BdayPick({ L, onPick }) {
+export function BdayPick({ L, onPick, done = [] }) {
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const ref = useCanvasScene(({ ctx, w, h, canvas }) => {
     const r = mulberry(9), u = Math.min(w / 390, h / 760);
@@ -42,7 +42,7 @@ export function BdayPick({ L, onPick }) {
     const stars = Array.from({ length: 40 }, () => ({ x: r() * w, y: r() * h * 0.35, s: 0.4 + r() * 1.1, p: r() * 6 }));
     const bokeh = Array.from({ length: 22 }, () => ({ x: r() * w, y: r() * h * 0.7, r: (8 + r() * 26) * u, p: r() * 6, c: r() < 0.6 ? '255,185,100' : '225,140,200' }));
     const fx = []; let chosen = null, ct = 0, hover = null;
-    const hit = (px, py) => items.find((it) => Math.abs(px - it.x) < s * 0.46 && py > baseY - s * 0.75 && py < baseY + s * 0.5);
+    const hit = (px, py) => items.find((it) => !done.includes(it.k) && Math.abs(px - it.x) < s * 0.46 && py > baseY - s * 0.75 && py < baseY + s * 0.5);
     const drawBouquet = (t, hs) => {
       ctx.save(); ctx.scale(hs, hs); ctx.translate(0, s * 0.05);
       ctx.beginPath(); ctx.moveTo(-s * 0.04, s * 0.42); ctx.lineTo(-s * 0.36, -s * 0.08); ctx.quadraticCurveTo(0, -s * 0.2, s * 0.36, -s * 0.1); ctx.lineTo(s * 0.04, s * 0.42); ctx.closePath();
@@ -101,14 +101,15 @@ export function BdayPick({ L, onPick }) {
           it.hov += (((hover === it.k && !chosen) ? 1 : 0) - it.hov) * Math.min(1, dt * 9);
           if (fade <= 0) return;
           const bob = Math.sin(t * 1.6 + it.p) * s * 0.025, hs = 1 + it.hov * 0.09 + (isC ? Math.min(ct, 0.7) * 0.5 : 0), x = it.x, y = baseY + bob - (isC ? ct * s * 0.3 : 0);
-          ctx.globalAlpha = fade;
+          const dn = done.includes(it.k); ctx.globalAlpha = fade * (dn ? 0.5 : 1);
           ctx.save(); ctx.globalAlpha = 0.45 * fade; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, edge + 6, s * 0.34 * (1 - it.hov * 0.1), s * 0.06, 0, 0, TAU); ctx.fill(); ctx.restore();
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x, y, s * (0.62 + it.hov * 0.2 + 0.05 * Math.sin(t * 2 + it.p)), it.k === 'bouquet' ? '255,150,190' : it.k === 'voice' ? '255,170,200' : '200,140,255', 0.22 + it.hov * 0.2); ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x, y, s * (0.62 + it.hov * 0.2 + 0.05 * Math.sin(t * 2 + it.p)), it.k === 'bouquet' ? '255,150,190' : it.k === 'voice' ? '140,175,255' : '200,140,255', 0.22 + it.hov * 0.2); ctx.restore();
           ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.2 + it.p) * 0.025);
           if (it.k === 'bouquet') drawBouquet(t, hs); else if (it.k === 'voice') drawBook(hs); else drawBox(hs);
           ctx.restore();
-          for (let q = 0; q < 2; q++) sparkle(ctx, x + Math.cos(t * 0.9 + it.p + q * 3) * s * 0.42, y + Math.sin(t * 1.3 + it.p * 2 + q * 2) * s * 0.4, s * 0.045, (0.5 + 0.5 * Math.sin(t * 3 + it.p + q * 4)) * fade, t + q);
+          if (!dn) for (let q = 0; q < 2; q++) sparkle(ctx, x + Math.cos(t * 0.9 + it.p + q * 3) * s * 0.42, y + Math.sin(t * 1.3 + it.p * 2 + q * 2) * s * 0.4, s * 0.045, (0.5 + 0.5 * Math.sin(t * 3 + it.p + q * 4)) * fade, t + q);
           ctx.globalAlpha = fade; ctx.fillStyle = '#ffe9c9'; ctx.font = `600 ${clamp(s * 0.13, 17, 30)}px Caveat, cursive`; ctx.textAlign = 'center'; ctx.fillText(it.label, x, edge + clamp(s * 0.2, 28, 48)); ctx.globalAlpha = 1;
+          if (dn) { ctx.fillStyle = '#ff8fa8'; ctx.font = `${clamp(s * 0.2, 24, 44)}px serif`; ctx.textAlign = 'center'; ctx.fillText('♥', x, y - s * 0.4); }
         });
         for (let j = fx.length - 1; j >= 0; j--) { const p = fx[j]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; if (p.age > p.life) { fx.splice(j, 1); continue; } sparkle(ctx, p.x, p.y, p.s, 1 - p.age / p.life, p.age * 4); }
         if (chosen && ct > 0.8 && !chosen.done) { pickRef.current(chosen); chosen = { done: true }; }
@@ -125,7 +126,7 @@ export function BdayPick({ L, onPick }) {
   return (
     <div className="bg-over">
       <canvas ref={ref} className="bg-cv" aria-label="Three gifts. Pick one." />
-      <div className="bd-top"><h2>{L.pkT}</h2><p>{L.pkH}</p></div>
+      <div className="bd-top"><h2>{done.length ? L.pkT2 : L.pkT}</h2><p>{done.length ? L.pkH2 : L.pkH}</p></div>
     </div>
   );
 }

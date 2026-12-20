@@ -62,7 +62,7 @@ export const BDAY_LINES = [
   ['bkSay4', 'Her line 5', 'Last page. Just for you.'], ['bkYay', 'Her cheer', 'Ooh, so pretty!'],
   ['bkSlot1', 'Empty page hint', 'put it here'],
   ['giftStyle', 'Birthday gift: pick (he chooses) / bouquet / voice / morning', 'pick'],
-  ['pkT', 'Gift pick: title', 'pick one'], ['pkH', 'Gift pick: hint', 'only one. choose well'], ['pkA', 'Gift pick: flowers label', 'flowers'], ['pkB', 'Gift pick: voice note label', 'a voice note'], ['pkC', 'Gift pick: box label', 'a surprise'],
+  ['pkT', 'Gift pick: title', 'pick one'], ['pkH', 'Gift pick: hint', 'three gifts. open them one by one'], ['pkT2', 'Gift pick: title after first gift', 'one more'], ['pkH2', 'Gift pick: hint after first gift', 'there are three. open them all'], ['pkA', 'Gift pick: flowers label', 'flowers'], ['pkB', 'Gift pick: voice note label', 'a voice note'], ['pkC', 'Gift pick: box label', 'a surprise'],
   ['vcT1', 'Voice note: title', 'a letter for you'], ['vcH', 'Voice note: hint', 'tap the envelope'], ['vcT2', 'Voice note: open title', 'press play'], ['vcCard', 'Voice note: card text', 'I could not write this one down. Listen.'],
   ['bqT1', 'Bouquet: title', 'for you'], ['bqH1', 'Bouquet: hint', 'touch the buds'],
   ['bqT4', 'Bouquet: done title', 'Hi, I made this bouquet for you!'],

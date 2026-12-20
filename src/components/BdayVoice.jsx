@@ -26,31 +26,26 @@ export function BdayVoice({ L, gift, audio, onNext }) {
   const openRef = useRef(setOpen); openRef.current = setOpen;
   const ref = useCanvasScene(({ ctx, w, h, canvas }) => {
     const r = mulberry(5), u = Math.min(w / 390, h / 760);
-    const ew = clamp(Math.min(w * 0.74, h * 0.46), 200, 420), eh = ew * 0.66, cx = w / 2, edgeY = h * 0.66;
+    const ew = clamp(Math.min(w * 0.74, h * 0.46), 200, 420), eh = ew * 0.66, cx = w / 2, edgeY = h * 0.66; void edgeY;
     let cy = h * 0.5, o = 0, opened = false, hover = false;
-    const stars = Array.from({ length: 40 }, () => ({ x: r() * w, y: r() * h * 0.35, s: 0.4 + r() * 1.1, p: r() * 6 }));
-    const bokeh = Array.from({ length: 22 }, () => ({ x: r() * w, y: r() * h * 0.7, r: (8 + r() * 26) * u, p: r() * 6, c: r() < 0.6 ? '255,185,100' : '225,140,200' }));
+    const stars = Array.from({ length: 90 }, () => ({ x: r() * w, y: r() * h * 0.8, s: 0.4 + r() * 1.1, p: r() * 6 }));
+    const bokeh = Array.from({ length: 22 }, () => ({ x: r() * w, y: r() * h * 0.7, r: (8 + r() * 26) * u, p: r() * 6, c: r() < 0.6 ? '140,170,255' : '190,150,255' }));
     const fx = [];
     const hit = (px, py) => Math.abs(px - cx) < ew * 0.55 && Math.abs(py - cy) < eh * 0.7;
     return {
       frame(t, dt) {
-        ctx.fillStyle = '#07050c'; ctx.fillRect(0, 0, w, h);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, cx, h * 0.5, Math.max(w, h) * 0.55, '150,70,60', 0.38);
-        bokeh.forEach((b) => glowDot(ctx, b.x, b.y, b.r, b.c, 0.12 + 0.07 * Math.sin(t + b.p)));
-        for (let i = 1; i < 14; i++) { const q = i / 14; glowDot(ctx, w * q, 14 + 130 * u * q * (1 - q), 22 * u, '255,190,100', 0.55 * (0.85 + 0.15 * Math.sin(t * 2 + i * 1.7))); }
-        ctx.restore();
-        stars.forEach((st) => { ctx.globalAlpha = 0.2 + 0.3 * Math.sin(t + st.p) ** 2; ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.arc(st.x, st.y, st.s, 0, TAU); ctx.fill(); }); ctx.globalAlpha = 1;
-        const wood = ctx.createLinearGradient(0, edgeY, 0, h); wood.addColorStop(0, '#7a4630'); wood.addColorStop(1, '#3d2018');
-        ctx.beginPath(); ctx.moveTo(w * 0.02, edgeY); ctx.lineTo(w * 0.98, edgeY); ctx.lineTo(w * 1.4, h); ctx.lineTo(-w * 0.4, h); ctx.closePath(); ctx.fillStyle = wood; ctx.fill();
-        ctx.strokeStyle = 'rgba(30,12,8,.35)'; ctx.lineWidth = 2; for (let i = 1; i < 8; i++) { const q = i / 8; ctx.beginPath(); ctx.moveTo(w * (0.02 + 0.96 * q), edgeY); ctx.lineTo(w * (-0.4 + 1.8 * q), h); ctx.stroke(); }
-        ctx.fillStyle = '#a5684a'; ctx.fillRect(w * 0.02, edgeY - 2, w * 0.96, 5);
+        const sky = ctx.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#040716'); sky.addColorStop(0.6, '#0e1838'); sky.addColorStop(1, '#1b2750'); ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, cx, h * 0.5, Math.max(w, h) * 0.5, '70,100,200', 0.3); glowDot(ctx, w * 0.8, h * 0.16, 130 * u, '190,210,255', 0.35);
+        bokeh.forEach((b) => glowDot(ctx, b.x, b.y, b.r, b.c, 0.1 + 0.06 * Math.sin(t + b.p))); ctx.restore();
+        stars.forEach((st) => { ctx.globalAlpha = 0.25 + 0.6 * Math.sin(t * 1.4 + st.p) ** 2; ctx.fillStyle = '#dfe8ff'; ctx.beginPath(); ctx.arc(st.x, st.y, st.s * 1.2, 0, TAU); ctx.fill(); }); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#eef2ff'; ctx.beginPath(); ctx.arc(w * 0.8, h * 0.16, 22 * u, 0, TAU); ctx.fill(); ctx.fillStyle = '#0a1230'; ctx.beginPath(); ctx.arc(w * 0.8 + 10 * u, h * 0.16 - 5 * u, 20 * u, 0, TAU); ctx.fill();
         if (opened) o = Math.min(1, o + dt / 1.1);
         const e = o * o * (3 - 2 * o), tgt = opened ? h * 0.4 : h * 0.5; cy += (tgt - cy) * Math.min(1, dt * 3);
-        const bob = opened ? 0 : Math.sin(t * 1.6) * 4 * u;
+        const bob = Math.sin(t * 1.3) * (opened ? 3 : 9) * u;
         const x0 = cx - ew / 2, y0 = cy - eh / 2 + bob;
         // pulsing voice rings
-        if (!opened) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const q = ((t * 0.5 + i / 3) % 1); ctx.strokeStyle = `rgba(255,170,200,${0.4 * (1 - q)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy + bob, ew * (0.6 + q * 0.5), eh * (0.7 + q * 0.5), 0, 0, TAU); ctx.stroke(); } glowDot(ctx, cx, cy, ew * (0.8 + (hover ? 0.2 : 0)), '255,150,190', 0.22 + (hover ? 0.15 : 0)); ctx.restore(); }
-        ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(cx, edgeY + 8 * u + (cy - h * 0.5) * 0.2, ew * 0.46, 11 * u, 0, 0, TAU); ctx.fill(); ctx.restore();
+        if (!opened) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const q = ((t * 0.5 + i / 3) % 1); ctx.strokeStyle = `rgba(170,200,255,${0.45 * (1 - q)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy + bob, ew * (0.6 + q * 0.5), eh * (0.7 + q * 0.5), 0, 0, TAU); ctx.stroke(); } glowDot(ctx, cx, cy, ew * (0.8 + (hover ? 0.2 : 0)), '140,170,255', 0.25 + (hover ? 0.15 : 0)); ctx.restore(); }
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, cx, cy + eh * 0.9, ew * 0.7, '120,150,255', 0.16); ctx.restore();
         // back of envelope
         ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 16; ctx.fillStyle = '#d9c3a0'; ctx.beginPath(); ctx.roundRect(x0, y0, ew, eh, 6); ctx.fill(); ctx.shadowBlur = 0;
         // letter

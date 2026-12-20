@@ -58,6 +58,8 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
   const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, acted: null, cuts: 0, cutAt: null, down: null, finger: null });
   S.current.cuts = cuts;
 
+  const [opened, setOpened] = useState([]);
+  const giftDone = (k) => { const n = [...new Set([...opened, k])]; setOpened(n); go(n.length >= 3 ? 'cuddle' : 'pick'); };
   const giftStyle = (() => { let v = L.giftStyle; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['pick', 'book', 'voice', 'bouquet', 'morning'].includes(v) ? v : 'pick'; })();
   const go = (p) => { Object.assign(S.current, { phase: p, t0: null, acted: null, finger: null, down: null }); setActed(false); setPhase(p); };
   const act = () => { if (S.current.acted !== null) return; S.current.acted = performance.now() / 1000; setActed(true); };
@@ -406,10 +408,10 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         {phase === 'book' && (
           <BdayBook L={L} age={Math.min(99, Math.max(1, parseInt(L.age, 10) || 23))} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />
         )}
-        {phase === 'voice' && <BdayVoice L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
-        {phase === 'pick' && <BdayPick L={L} onPick={(k) => go(k)} />}
-        {phase === 'bouquet' && <BdayBouquet L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
-        {phase === 'morning' && <BdayMorning L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
+        {phase === 'voice' && <BdayVoice L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => giftDone('voice')} />}
+        {phase === 'pick' && <BdayPick L={L} done={opened} onPick={(k) => go(k)} />}
+        {phase === 'bouquet' && <BdayBouquet L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => giftDone('bouquet')} />}
+        {phase === 'morning' && <BdayMorning L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => giftDone('morning')} />}
         {phase === 'cuddle' && (
           <>
             <div className="bd-top"><h2>{L.cuddle}</h2><p>{L.cuddleSub}</p></div>
