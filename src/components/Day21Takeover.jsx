@@ -60,7 +60,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
 
   const [opened, setOpened] = useState([]);
   const giftDone = (k) => { const n = [...new Set([...opened, k])]; setOpened(n); go(n.length >= 3 ? 'cuddle' : 'pick'); };
-  const giftStyle = (() => { let v = L.giftStyle; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['pick', 'book', 'voice', 'bouquet', 'morning'].includes(v) ? v : 'pick'; })();
+  const giftStyle = (() => { let v = L.giftMode; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['pick', 'book', 'voice', 'bouquet', 'morning'].includes(v) ? v : 'pick'; })();
   const go = (p) => { Object.assign(S.current, { phase: p, t0: null, acted: null, finger: null, down: null }); setActed(false); setPhase(p); };
   const act = () => { if (S.current.acted !== null) return; S.current.acted = performance.now() / 1000; setActed(true); };
   const actRef = useRef(act);
