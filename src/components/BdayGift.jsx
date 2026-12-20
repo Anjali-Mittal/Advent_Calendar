@@ -98,7 +98,7 @@ export function BdayMorning({ L, gift, audio, onNext }) {
         [-1, 1].forEach((d) => { ctx.beginPath(); ctx.moveTo(0, by); ctx.bezierCurveTo(d * 20 * u, by - 50 * u, d * 72 * u, by - 44 * u, d * 54 * u, by - 4 * u); ctx.bezierCurveTo(d * 40 * u, by + 12 * u, d * 14 * u, by + 6 * u, 0, by); ctx.fill(); ctx.strokeStyle = 'rgba(160,110,30,.45)'; ctx.lineWidth = 1.5; ctx.stroke(); });
         ctx.beginPath(); ctx.ellipse(0, by, 12 * u, 11 * u, 0, 0, TAU); ctx.fillStyle = '#e8c46a'; ctx.fill();
         // tag
-        ctx.save(); ctx.translate(bw / 2 - 10 * u, 10 * u); ctx.rotate(0.35 + Math.sin(t * 2.2) * 0.06 + B.vx * 0.001); ctx.fillStyle = '#fbeed8'; ctx.beginPath(); ctx.roundRect(0, 0, 64 * u, 40 * u, 4 * u); ctx.fill(); ctx.fillStyle = '#7a2a3a'; ctx.font = `600 ${15 * u}px Caveat, cursive`; ctx.textAlign = 'center'; ctx.fillText('for you', 32 * u, 18 * u); ctx.fillText('♥', 32 * u, 34 * u); ctx.restore();
+        ctx.save(); ctx.translate(bw / 2 - 10 * u, 10 * u); ctx.rotate(0.35 + Math.sin(t * 2.2) * 0.06 + B.vx * 0.001); ctx.fillStyle = '#fbeed8'; ctx.beginPath(); ctx.roundRect(0, 0, 64 * u, 40 * u, 4 * u); ctx.fill(); ctx.fillStyle = '#7a2a3a'; ctx.font = `600 ${15 * u}px Caveat, cursive`; ctx.textAlign = 'center'; ctx.fillText(L.mgTag, 32 * u, 18 * u); ctx.fillText('♥', 32 * u, 34 * u); ctx.restore();
         ctx.restore();
         // sparkles around once opened / hearts
         if (B.n >= 3) { sparkle(ctx, cx + Math.cos(t) * bw * 0.7, cy - 40 * u + Math.sin(t * 1.3) * 30 * u, 7 * u, 0.5 + 0.5 * Math.sin(t * 3), t); sparkle(ctx, cx - Math.cos(t * 0.8) * bw * 0.7, cy + Math.sin(t) * 30 * u, 6 * u, 0.5 + 0.5 * Math.sin(t * 2.4), -t); }
