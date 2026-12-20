@@ -6,6 +6,9 @@ import { ReplyBox } from './ReplyBox';
 import { useCanvasScene } from './scenes/useCanvasScene';
 import { DEFAULT_LOOK } from './scenes/SnowGlobe';
 import { BDAY_LINES } from './birthday/lines';
+import { BdayBook } from './BdayBook';
+import { BdayBouquet, BdayMorning } from './BdayGift';
+import { previewAllowed } from '../lib/time';
 import { cuddleScene, feedScene, giftScene, makePhoto, mouthAt, noseAt, photoScene, smearScene } from './birthday/extras';
 import { GAPS, arm, drawCutCake, drawHer, drawKnife, drawSlice, ease, flame, glow, makeSideCake, oval, rng } from './birthday/draw';
 
@@ -52,6 +55,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
   const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, acted: null, cuts: 0, cutAt: null, down: null, finger: null });
   S.current.cuts = cuts;
 
+  const giftStyle = (() => { let v = L.giftStyle; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['book', 'bouquet', 'morning'].includes(v) ? v : 'book'; })();
   const go = (p) => { Object.assign(S.current, { phase: p, t0: null, acted: null, finger: null, down: null }); setActed(false); setPhase(p); };
   const act = () => { if (S.current.acted !== null) return; S.current.acted = performance.now() / 1000; setActed(true); };
   const actRef = useRef(act);
@@ -78,6 +82,10 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
     return () => clearTimeout(id);
   }, [phase, line]);
 
+  useEffect(() => { // owner-only shortcut for previewing a phase: ?bphase=book|bouquet|morning|cuddle
+    try { const q = new URLSearchParams(window.location.search).get('bphase'); if (q && previewAllowed()) go(q); } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const begin = () => { stopSong.current(); stopSong.current = playSong(); setLine(0); setCuts(0); setServed(false); S.current.hold = 0; go('walk'); };
 
   const addCut = () => {
@@ -149,6 +157,24 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
       drawHer(g, DEFAULT_LOOK.her, lit, t, ph === 'cheer', 'arms');
       g.restore();
       if (ph === 'out') { g.fillStyle = `rgba(5,3,10,${0.55 * ease(k)})`; g.fillRect(0, 0, w, h); }
+    };
+
+    // she sits across the table and helps him make the little book
+    const bookTable = (t, k) => {
+      const look = DEFAULT_LOOK.her, ox = w / 2, sc = u * 0.58, herY = h * 0.47, edge = h * 0.4;
+      room(t, 0.9);
+      g.fillStyle = '#5a3326'; g.beginPath(); g.roundRect(ox - 120 * u, h * 0.1, 240 * u, h * 0.3, 40 * u); g.fill();
+      g.fillStyle = '#2c1712'; g.beginPath(); g.roundRect(ox - 98 * u, h * 0.12, 196 * u, h * 0.26, 28 * u); g.fill();
+      g.save(); g.translate(ox, herY); g.scale(sc, sc);
+      drawHer(g, look, 0, t, Math.sin(t * 2) > 0.92, 'body', { noArms: true });
+      g.restore();
+      const wood = g.createLinearGradient(0, edge, 0, h); wood.addColorStop(0, '#7a4630'); wood.addColorStop(1, '#3d2018');
+      g.beginPath(); g.moveTo(w * 0.02, edge); g.lineTo(w * 0.98, edge); g.lineTo(w * 1.4, h); g.lineTo(-w * 0.4, h); g.closePath(); g.fillStyle = wood; g.fill();
+      g.strokeStyle = 'rgba(30,12,8,.35)'; g.lineWidth = 2;
+      for (let i = 1; i < 6; i++) { const q = i / 6; g.beginPath(); g.moveTo(w * (0.02 + 0.96 * q), edge); g.lineTo(w * (-0.4 + 1.8 * q), h); g.stroke(); }
+      g.fillStyle = '#a5684a'; g.fillRect(w * 0.02, edge - 2, w * 0.96, 5);
+      glow(g, w / 2, h * 0.62, h * 0.45, '255,190,110', 0.22);
+      oval(g, ox - 150 * u, edge - 2 * u, 14 * u, 5 * u, 'rgba(0,0,0,.2)');
     };
 
     // She cuts; each slice comes out of the cake and is set down in front of him.
@@ -266,7 +292,8 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
           s.hold = Math.max(0, Math.min(1, s.hold + (s.holding ? dt / 1.6 : -dt)));
           if (s.hold >= 1) { s.holding = false; stopSong.current(); go('out'); }
         }
-        if (s.phase === 'cut') cutting(t, k);
+        if (s.phase === 'book') bookTable(t, k);
+        else if (s.phase === 'cut') cutting(t, k);
         else if (s.phase === 'letter') { room(t, 0.9); cuddleScene({ g, w, h, u, t }, 9); }
         else scene(t, k);
       },
@@ -367,15 +394,17 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         )}
         {phase === 'gift' && (
           <>
-            <div className="bd-top" aria-live="polite"><h2>{acted ? L.voice : L.gift}</h2></div>
-            {acted ? (
-              <div className="bd-row bd-col">
-                {gift.audio && <VoicePlayer src={gift.audio} />}
-                <button type="button" className="bd-btn" onClick={() => go('cuddle')}>{L.next}</button>
-              </div>
-            ) : <button type="button" className="bd-btn bd-bottom" onClick={() => { stopSong.current(); act(); }}>{L.unwrap}</button>}
+            <div className="bd-top" aria-live="polite"><h2>{L.gift}</h2></div>
+            {acted
+              ? <button type="button" className="bd-btn bd-bottom" onClick={() => go(giftStyle)}>{L.openBook}</button>
+              : <button type="button" className="bd-btn bd-bottom" onClick={() => { stopSong.current(); act(); }}>{L.unwrap}</button>}
           </>
         )}
+        {phase === 'book' && (
+          <BdayBook L={L} age={Math.min(99, Math.max(1, parseInt(L.age, 10) || 23))} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />
+        )}
+        {phase === 'bouquet' && <BdayBouquet L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
+        {phase === 'morning' && <BdayMorning L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
         {phase === 'cuddle' && (
           <>
             <div className="bd-top"><h2>{L.cuddle}</h2><p>{L.cuddleSub}</p></div>

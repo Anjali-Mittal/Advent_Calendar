@@ -2443,3 +2443,73 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .tc-open{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
 .tc-card{padding:14px;border-radius:12px;background:linear-gradient(#fff3d4,#ecd59a);color:#3a2418;box-shadow:0 10px 24px #0007}.tc-card h3{margin:0 0 6px;font:italic 700 1.15rem 'Playfair Display',serif;color:#a8182f}.tc-card ul{margin:0;padding-left:18px;font:italic 1rem/1.5 'Playfair Display',serif}
 @media(max-width:420px){.tc-open{grid-template-columns:1fr}}
+
+/* birthday craft book: illustrated, matches the Day 21 room */
+.sb-over,.bk{position:absolute;inset:0;z-index:20;pointer-events:none}
+.bk>*{pointer-events:auto}
+.bk .bd-top{pointer-events:none}
+.bk-say{position:absolute;left:63%;top:19%;max-width:33%;padding:9px 12px;border-radius:16px 16px 16px 4px;background:#fbeed8;color:#3a1c30;font:italic 600 15px/1.2 'Playfair Display',serif;box-shadow:0 6px 16px #0008;animation:bk-pop .5s cubic-bezier(.3,1.6,.5,1) both;z-index:3}
+@keyframes bk-pop{from{transform:scale(.4);opacity:0}}
+.bk-book{position:absolute;left:50%;top:37%;width:min(90vw,380px);height:49%;transform:translateX(-50%);perspective:1400px}
+.bk-shadow{position:absolute;left:4%;right:-2%;bottom:-3%;height:8%;background:radial-gradient(ellipse,#000a,#0000 70%)}
+.bk-pages{position:absolute;inset:0;border-radius:6px 16px 16px 6px;background:#f3e4c8;box-shadow:3px 3px 0 #e7d4b0,6px 6px 0 #f3e4c8,9px 9px 0 #dcc79d,0 18px 36px #000b}
+.bk-page{position:absolute;inset:0;border-radius:6px 16px 16px 6px;background:#fbf1dc radial-gradient(#e6b8b255 2px,#0000 2.4px) 0 0/16px 16px;overflow:hidden;transition:transform .8s cubic-bezier(.3,.8,.3,1),opacity .5s;transform-origin:left center;box-shadow:inset 12px 0 16px -10px #3a1c3099;border:2px solid #e6cfa4}
+.bk-page.past{transform:rotateY(-110deg);opacity:0;pointer-events:none}.bk-page.next{transform:translateX(104%);opacity:0;pointer-events:none}
+.bk-slot{position:absolute;inset:3% 3% 3% 5%;border:3px dashed #c58fa0;border-radius:12px;display:grid;place-items:center;font:italic 18px 'Playfair Display',serif;color:#b07a8c;background:#ffffff55}
+.bk-slot.done{border:0;background:none}
+.news-flat{position:absolute;inset:0;background:#fff8e6;border-radius:10px;box-shadow:0 6px 14px #3a1c3055,inset 0 0 0 2px #e8d4a8;padding:3.5% 4%;animation:bk-stick .6s cubic-bezier(.3,1.5,.5,1) both;transform:rotate(-1deg)}
+@keyframes bk-stick{from{transform:scale(1.3) rotate(6deg);opacity:0}}
+.nw{position:absolute;inset:3.5% 4%;display:flex;flex-direction:column;font-family:'Caveat',cursive;font-weight:600;color:#2b2118}
+.sb-the{text-align:center;font-size:clamp(14px,3.8vw,18px);line-height:1;margin-bottom:-4px}
+.sb-mast{margin:0;text-align:center;font:700 clamp(28px,8.6vw,40px)/1 'Caveat',cursive;letter-spacing:.04em;color:#2b2118;text-shadow:none}
+.sb-tag{text-align:center;font-size:clamp(13px,3.5vw,17px);font-style:italic;margin-bottom:4px}
+.sb-rule{display:flex;justify-content:space-between;border-top:2px solid #2b2118;border-bottom:2px solid #2b2118;font:700 clamp(10px,2.8vw,13px) 'Caveat',cursive;letter-spacing:.08em;padding:1px 2px}
+.sb-big{margin:4px 0 3px;font:700 clamp(18px,5.4vw,25px)/1 'Caveat',cursive;letter-spacing:.04em}
+.sb-cols{display:grid;grid-template-columns:1.1fr 1fr;gap:3%;flex:1;min-height:0}
+.sb-left{display:flex;flex-direction:column;min-height:0}.sb-quote{margin:0 0 3px;font:600 clamp(12px,3.4vw,16px)/1.1 'Caveat',cursive}.sb-art{width:100%;flex:1;min-height:0}
+.sb-right{display:flex;flex-direction:column;gap:2px;min-height:0}
+.sb-num{border:2px solid #2b2118;display:grid;place-items:center}.sb-num b{font:700 clamp(40px,13vw,66px)/1 'Abril Fatface',serif;-webkit-text-stroke:2px #2b2118;color:transparent}
+.sb-cap{text-align:center;font-size:clamp(10px,2.8vw,13px);line-height:1;border-bottom:2px solid #2b2118;padding-bottom:2px}
+.sb-break span{display:block;text-align:center;border:2px solid #2b2118;padding:1px 4px;font:700 clamp(13px,3.8vw,17px)/1.1 'Caveat',cursive;letter-spacing:.06em}
+.sb-body{margin:0;font:600 clamp(11px,2.9vw,14px)/1.05 'Caveat',cursive}
+.sb-foot{border-top:2px solid #2b2118;padding-top:1px;font:700 clamp(11px,3vw,14px)/1.05 'Caveat',cursive}
+.sb-box{display:flex;gap:6px;align-items:center;border:2px solid #2b2118;margin-top:4px;padding:3px 6px}.sb-box p{margin:0;font:600 clamp(11px,2.9vw,14px)/1.05 'Caveat',cursive}.sb-env{font-size:22px}
+.bk-tape{position:absolute;height:22px;transform:rotate(var(--r));z-index:6;background:repeating-linear-gradient(135deg,#f3a9bf 0 7px,#fbd9e4 7px 14px);opacity:.92;box-shadow:0 2px 3px #0003;pointer-events:none;animation:bk-stick .5s .15s cubic-bezier(.3,1.5,.5,1) both}
+.bk-ransom{position:absolute;display:flex;gap:3px;z-index:5;pointer-events:none;filter:drop-shadow(1px 2px 1px #3a1c3077)}
+.bk-ransom span{display:inline-grid;place-items:center;min-width:1.1em;padding:2px 5px;border-radius:4px;font-size:clamp(20px,6.6vw,28px);line-height:1.1;font-weight:700}
+.bk-ransom.top{left:6%;top:3%}.bk-ransom.bot{left:6%;bottom:3%}
+.bk-frame{position:absolute;border:3px dashed #c58fa0;border-radius:10px;background:#ffffff66;display:grid;place-items:center;font-size:44px;color:#e0a0b4}
+.bk-frame.f0{left:12%;top:15%;width:54%;height:46%;transform:rotate(-2deg)}.bk-frame.f1{left:56%;top:50%;width:36%;height:34%;transform:rotate(4deg)}
+.bk-frame.done{border:0;background:#fffaf0;padding:7px 7px 24px;box-shadow:0 6px 14px #3a1c3066;display:block;animation:bk-stick .6s cubic-bezier(.3,1.5,.5,1) both}
+.bk-frame.done img{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px}
+.bk-hat{position:absolute;left:58%;top:6%;width:22%;transform:rotate(12deg);z-index:6;pointer-events:none;filter:drop-shadow(0 3px 3px #3a1c3077)}.bk-hat svg{display:block;width:100%}
+.bk-note{position:absolute;left:14%;top:30%;font:700 30px 'Caveat',cursive;color:#a8283f;transform:rotate(-5deg)}
+.bk-st{position:absolute;transform:rotate(var(--r));cursor:grab;touch-action:none;z-index:7;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 3px #3a1c3088)}
+.bk-st svg{display:block;width:100%;pointer-events:none}.bk-st.pop{animation:bk-pop2 .45s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes bk-pop2{from{transform:rotate(var(--r)) scale(2);opacity:0}}
+.bk-card{position:absolute;left:8%;right:8%;top:10%;padding:18px 16px;background:#fff8e6 repeating-linear-gradient(#0000 0 29px,#9fb6cf88 29px 30px) 0 58px;border-radius:10px;box-shadow:0 8px 18px #3a1c3066,inset 0 0 0 2px #e8d4a8;display:grid;gap:10px;transform:rotate(-1.5deg)}
+.bk-ch{font:700 28px/1.1 'Caveat',cursive;color:#7a2a3a;border-bottom:2px solid #d44a5a;padding-bottom:6px}.bk-cn{margin:0;font:700 24px 'Caveat',cursive}
+.bk-cs{text-align:right;font:700 28px 'Caveat',cursive;color:#7a2a3a}.bk-cs small{font-size:.8em}
+.bk-big{position:absolute;right:9%;bottom:7%;width:22%;transform:rotate(10deg);filter:drop-shadow(0 4px 4px #3a1c3077)}.bk-big svg{display:block;width:100%}
+.bk-cover{position:absolute;inset:0;border:0;padding:0;border-radius:6px 16px 16px 6px;background:radial-gradient(ellipse at 30% 20%,#b23a56,#7a2036 70%);box-shadow:0 18px 36px #000b,inset 0 0 0 5px #7a2036,inset 0 0 0 7px #e8c26a99;transform-origin:left center;transition:transform 1s cubic-bezier(.5,.1,.2,1),opacity .4s .7s;display:grid;align-content:center;justify-items:center;gap:12px;cursor:pointer;z-index:10;color:#f6dc9a}
+.bk-book.open .bk-cover{transform:rotateY(-170deg);opacity:0;pointer-events:none}
+.bk-cover b{font:400 clamp(34px,10vw,46px)/1.05 'Abril Fatface',serif;text-align:center;padding:0 26px;text-shadow:0 2px 0 #4a1020,0 0 14px #ffd98a55}
+.bk-gold{font:italic 17px 'Playfair Display',serif;letter-spacing:.05em}
+.bk-clasp{position:absolute;right:-8px;top:46%;width:46px;filter:drop-shadow(0 3px 3px #0008);animation:sb-pulse 1.8s ease-in-out infinite}.bk-clasp svg{display:block;width:100%}
+.bk-rib{position:absolute;left:12%;top:0;bottom:0;width:14px;background:linear-gradient(90deg,#e8c26a,#ffe7a6,#e8c26a);opacity:.9}
+@keyframes sb-pulse{50%{transform:scale(1.15) rotate(6deg)}}
+.bk-tray{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 4px);transform:translateX(-50%);width:min(92vw,400px);min-height:76px;display:flex;gap:12px;justify-content:center;align-items:center;padding:8px 10px;border-radius:22px;background:#2a1228cc;border:1.5px solid #f8e6cc33;backdrop-filter:blur(6px);overflow-x:auto;touch-action:pan-x}
+.bk-pick{touch-action:none;cursor:grab;flex:0 0 auto;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}.bk-pick.on{transition:none;z-index:50;position:relative;filter:drop-shadow(0 12px 10px #000a)}
+.bk-tt{width:54px;height:54px}.bk-tt svg{display:block;width:100%;height:100%;pointer-events:none}
+.bk-thumb{width:64px;padding:4px 4px 12px;background:#fffaf0;border-radius:3px;box-shadow:0 3px 8px #0008}.bk-thumb img{display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none}
+.bk-clip{width:150px;padding:8px 10px;background:#fff8e6;border-radius:6px;box-shadow:0 4px 10px #0008;text-align:center;color:#2b2118;font-family:'Caveat',cursive;transform:rotate(-3deg)}.bk-clip b{display:block;font-size:22px;line-height:1}.bk-clip small{font-size:15px;opacity:.8}
+.bk-tap{font:italic 17px 'Playfair Display',serif;color:#fbeed8;animation:sb-pulse 2s ease-in-out infinite}
+
+/* birthday gift scenes */
+.bg-over{position:absolute;inset:0;z-index:20}
+.bg-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.bg-over .bd-top{pointer-events:none}
+.bg-over .bd-bottom{position:absolute}
+.bg-card{position:absolute;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 8px);transform:translateX(-50%);width:min(92vw,400px);padding:18px 18px 16px;border-radius:22px;background:linear-gradient(#2a1428ee,#170a1af2);border:1.5px solid #f8e6cc33;color:#f8e6cc;display:grid;gap:12px;justify-items:center;text-align:center;box-shadow:0 12px 40px #000c;backdrop-filter:blur(8px);animation:bk-pop .55s cubic-bezier(.3,1.4,.5,1) both}
+.bg-note{margin:0;font:italic 600 19px/1.4 'Playfair Display',serif;color:#fbeed8}
+.bg-sign{margin:0;font:700 24px 'Caveat',cursive;color:#ffd9a0}
