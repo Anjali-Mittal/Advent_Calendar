@@ -406,12 +406,12 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
           </>
         )}
         {phase === 'book' && (
-          <BdayBook L={L} age={Math.min(99, Math.max(1, parseInt(L.age, 10) || 23))} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />
+          <BdayBook L={L} age={Math.min(99, Math.max(1, parseInt(L.age, 10) || 23))} gift={gift} audio={null} onNext={() => go('cuddle')} />
         )}
         {phase === 'voice' && <BdayVoice L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => giftDone('voice')} />}
         {phase === 'pick' && <BdayPick L={L} done={opened} onPick={(k) => go(k)} />}
-        {phase === 'bouquet' && <BdayBouquet L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => giftDone('bouquet')} />}
-        {phase === 'morning' && <BdayMorning L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => giftDone('morning')} />}
+        {phase === 'bouquet' && <BdayBouquet L={L} gift={gift} audio={null} onNext={() => giftDone('bouquet')} />}
+        {phase === 'morning' && <BdayMorning L={L} gift={gift} audio={null} onNext={() => giftDone('morning')} />}
         {phase === 'cuddle' && (
           <>
             <div className="bd-top"><h2>{L.cuddle}</h2><p>{L.cuddleSub}</p></div>
@@ -424,7 +424,6 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
               <h2>{gift.title}</h2>
               {gift.image && <img src={gift.image} alt="Birthday memory" />}
               {gift.video && <video src={gift.video} controls playsInline preload="metadata" />}
-              {gift.audio && <VoicePlayer src={gift.audio} />}
               <p>{letter}</p>
               {gift.sign && <p className="bd-sign">— {gift.sign}</p>}
               {gift.link?.url && <a href={gift.link.url} target="_blank" rel="noopener noreferrer">{gift.link.label || 'Open'}</a>}
