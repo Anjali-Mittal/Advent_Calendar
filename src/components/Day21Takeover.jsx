@@ -10,6 +10,7 @@ import { BdayBook } from './BdayBook';
 import { BdayMorning } from './BdayGift';
 import { BdayBouquet } from './BdayBouquet';
 import { BdayPick } from './BdayPick';
+import { BdayVoice } from './BdayVoice';
 import { previewAllowed } from '../lib/time';
 import { cuddleScene, feedScene, giftScene, makePhoto, mouthAt, noseAt, photoScene, smearScene } from './birthday/extras';
 import { GAPS, arm, drawCutCake, drawHer, drawKnife, drawSlice, ease, flame, glow, makeSideCake, oval, rng } from './birthday/draw';
@@ -57,7 +58,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
   const S = useRef({ phase: 'start', t0: null, hold: 0, holding: false, acted: null, cuts: 0, cutAt: null, down: null, finger: null });
   S.current.cuts = cuts;
 
-  const giftStyle = (() => { let v = L.giftStyle; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['pick', 'book', 'bouquet', 'morning'].includes(v) ? v : 'pick'; })();
+  const giftStyle = (() => { let v = L.giftStyle; try { const q = new URLSearchParams(window.location.search).get('bgift'); if (q && previewAllowed()) v = q; } catch { /* ignore */ } return ['pick', 'book', 'voice', 'bouquet', 'morning'].includes(v) ? v : 'pick'; })();
   const go = (p) => { Object.assign(S.current, { phase: p, t0: null, acted: null, finger: null, down: null }); setActed(false); setPhase(p); };
   const act = () => { if (S.current.acted !== null) return; S.current.acted = performance.now() / 1000; setActed(true); };
   const actRef = useRef(act);
@@ -405,6 +406,7 @@ export function Day21Takeover({ day = 21, gift, replies, isPreviewOnly = false, 
         {phase === 'book' && (
           <BdayBook L={L} age={Math.min(99, Math.max(1, parseInt(L.age, 10) || 23))} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />
         )}
+        {phase === 'voice' && <BdayVoice L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
         {phase === 'pick' && <BdayPick L={L} onPick={(k) => go(k)} />}
         {phase === 'bouquet' && <BdayBouquet L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}
         {phase === 'morning' && <BdayMorning L={L} gift={gift} audio={gift.audio ? <VoicePlayer src={gift.audio} /> : null} onNext={() => go('cuddle')} />}

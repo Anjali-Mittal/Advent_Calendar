@@ -38,7 +38,7 @@ export function BdayPick({ L, onPick }) {
   const ref = useCanvasScene(({ ctx, w, h, canvas }) => {
     const r = mulberry(9), u = Math.min(w / 390, h / 760);
     const s = clamp(Math.min(w / 3.3, h * 0.3), 96, 250), baseY = h * 0.56, gap = Math.min(w / 3, s * 1.2);
-    const items = [{ k: 'bouquet', x: w / 2 - gap, label: L.pkA }, { k: 'book', x: w / 2, label: L.pkB }, { k: 'morning', x: w / 2 + gap, label: L.pkC }].map((it, i) => ({ ...it, p: i * 1.7, hov: 0, sel: 0 }));
+    const items = [{ k: 'bouquet', x: w / 2 - gap, label: L.pkA }, { k: 'voice', x: w / 2, label: L.pkB }, { k: 'morning', x: w / 2 + gap, label: L.pkC }].map((it, i) => ({ ...it, p: i * 1.7, hov: 0, sel: 0 }));
     const stars = Array.from({ length: 40 }, () => ({ x: r() * w, y: r() * h * 0.35, s: 0.4 + r() * 1.1, p: r() * 6 }));
     const bokeh = Array.from({ length: 22 }, () => ({ x: r() * w, y: r() * h * 0.7, r: (8 + r() * 26) * u, p: r() * 6, c: r() < 0.6 ? '255,185,100' : '225,140,200' }));
     const fx = []; let chosen = null, ct = 0, hover = null;
@@ -59,14 +59,16 @@ export function BdayPick({ L, onPick }) {
       ctx.restore();
     };
     const drawBook = (hs) => {
-      ctx.save(); ctx.scale(hs, hs); const bw = s * 0.58, bh = s * 0.76;
-      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 14; ctx.fillStyle = '#f2e6cf'; ctx.beginPath(); ctx.roundRect(-bw / 2 + 5, -bh / 2 + 6, bw, bh, 4); ctx.fill(); ctx.shadowBlur = 0;
-      const g = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0); g.addColorStop(0, '#5a1424'); g.addColorStop(0.1, '#7d1f35'); g.addColorStop(1, '#6a1829');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 5); ctx.fill();
-      ctx.strokeStyle = '#d9b05a'; ctx.lineWidth = 2; ctx.strokeRect(-bw / 2 + 9, -bh / 2 + 9, bw - 18, bh - 18);
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(-bw / 2 + 6, -bh / 2, 3, bh);
-      ctx.fillStyle = '#e8c46a'; ctx.beginPath(); const hy = -s * 0.04, hr = s * 0.09; ctx.moveTo(0, hy + hr * 0.9); ctx.bezierCurveTo(-hr * 1.6, hy - hr * 0.2, -hr * 0.9, hy - hr * 1.5, 0, hy - hr * 0.6); ctx.bezierCurveTo(hr * 0.9, hy - hr * 1.5, hr * 1.6, hy - hr * 0.2, 0, hy + hr * 0.9); ctx.fill();
-      ctx.fillStyle = '#e8c46a'; ctx.font = `600 ${s * 0.1}px Caveat, cursive`; ctx.textAlign = 'center'; ctx.fillText(L.pkBook, 0, s * 0.24);
+      ctx.save(); ctx.scale(hs, hs); const bw = s * 0.7, bh = s * 0.46;
+      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 14; ctx.fillStyle = '#d9c3a0'; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 5); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.moveTo(-bw / 2, bh / 2); ctx.lineTo(0, -bh * 0.02); ctx.lineTo(bw / 2, bh / 2); ctx.closePath(); ctx.fillStyle = '#e8d6b4'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-bw / 2, -bh / 2); ctx.lineTo(0, bh * 0.05); ctx.lineTo(-bw / 2, bh / 2); ctx.closePath(); ctx.fillStyle = '#e6d3ad'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(bw / 2, -bh / 2); ctx.lineTo(0, bh * 0.05); ctx.lineTo(bw / 2, bh / 2); ctx.closePath(); ctx.fillStyle = '#dcc79f'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-bw / 2, -bh / 2); ctx.lineTo(0, bh * 0.1); ctx.lineTo(bw / 2, -bh / 2); ctx.closePath(); ctx.fillStyle = '#f1e2c4'; ctx.fill(); ctx.strokeStyle = 'rgba(120,80,40,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+      const sy = bh * 0.1, sr = s * 0.07, sg = ctx.createRadialGradient(-sr * 0.3, sy - sr * 0.3, 1, 0, sy, sr * 1.2); sg.addColorStop(0, '#d4546a'); sg.addColorStop(1, '#8e1f36');
+      ctx.beginPath(); ctx.arc(0, sy, sr, 0, TAU); ctx.fillStyle = sg; ctx.fill();
+      ctx.fillStyle = '#ffd7df'; ctx.beginPath(); const hr = sr * 0.4; ctx.moveTo(0, sy + hr * 0.9); ctx.bezierCurveTo(-hr * 1.6, sy - hr * 0.2, -hr * 0.9, sy - hr * 1.5, 0, sy - hr * 0.6); ctx.bezierCurveTo(hr * 0.9, sy - hr * 1.5, hr * 1.6, sy - hr * 0.2, 0, sy + hr * 0.9); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,170,200,.85)'; ctx.lineWidth = 2.5; for (let i = -2; i <= 2; i++) { const hh = s * 0.05 + Math.abs(i % 2) * s * 0.03; ctx.beginPath(); ctx.moveTo(-bw * 0.28 + (i + 2) * bw * 0.14, -bh * 0.36 - hh * 0.3); ctx.lineTo(-bw * 0.28 + (i + 2) * bw * 0.14, -bh * 0.36 + hh * 0.3); ctx.stroke(); }
       ctx.restore();
     };
     const drawBox = (hs) => {
@@ -101,9 +103,9 @@ export function BdayPick({ L, onPick }) {
           const bob = Math.sin(t * 1.6 + it.p) * s * 0.025, hs = 1 + it.hov * 0.09 + (isC ? Math.min(ct, 0.7) * 0.5 : 0), x = it.x, y = baseY + bob - (isC ? ct * s * 0.3 : 0);
           ctx.globalAlpha = fade;
           ctx.save(); ctx.globalAlpha = 0.45 * fade; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, edge + 6, s * 0.34 * (1 - it.hov * 0.1), s * 0.06, 0, 0, TAU); ctx.fill(); ctx.restore();
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x, y, s * (0.62 + it.hov * 0.2 + 0.05 * Math.sin(t * 2 + it.p)), it.k === 'bouquet' ? '255,150,190' : it.k === 'book' ? '255,190,110' : '200,140,255', 0.22 + it.hov * 0.2); ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x, y, s * (0.62 + it.hov * 0.2 + 0.05 * Math.sin(t * 2 + it.p)), it.k === 'bouquet' ? '255,150,190' : it.k === 'voice' ? '255,170,200' : '200,140,255', 0.22 + it.hov * 0.2); ctx.restore();
           ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.2 + it.p) * 0.025);
-          if (it.k === 'bouquet') drawBouquet(t, hs); else if (it.k === 'book') drawBook(hs); else drawBox(hs);
+          if (it.k === 'bouquet') drawBouquet(t, hs); else if (it.k === 'voice') drawBook(hs); else drawBox(hs);
           ctx.restore();
           for (let q = 0; q < 2; q++) sparkle(ctx, x + Math.cos(t * 0.9 + it.p + q * 3) * s * 0.42, y + Math.sin(t * 1.3 + it.p * 2 + q * 2) * s * 0.4, s * 0.045, (0.5 + 0.5 * Math.sin(t * 3 + it.p + q * 4)) * fade, t + q);
           ctx.globalAlpha = fade; ctx.fillStyle = '#ffe9c9'; ctx.font = `600 ${clamp(s * 0.13, 17, 30)}px Caveat, cursive`; ctx.textAlign = 'center'; ctx.fillText(it.label, x, edge + clamp(s * 0.2, 28, 48)); ctx.globalAlpha = 1;
