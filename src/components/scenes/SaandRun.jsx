@@ -14,6 +14,12 @@ const DEFAULTS = [
   'Even when you bonk into things, I love you.',
   'Merry Christmas Eve, my saand.',
 ];
+const CHARS = [
+  { n: 'Beanie', e: '🧢', kind: 'beanie', jacket: '#4f6fb8', cape: '#d63a4a', hat: '#f2c14e', hair: '#3a2a22', skin: '#e6b88e' },
+  { n: 'Bow', e: '🎀', kind: 'bow', jacket: '#d9688f', cape: '#8e5ad6', hat: '#ff8fb3', hair: '#2a1a1a', skin: '#e9bf9a' },
+  { n: 'Cap', e: '🧑', kind: 'cap', jacket: '#3f9a6a', cape: '#ee8a2c', hat: '#3a6fd0', hair: '#5a3a22', skin: '#d9a47a' },
+  { n: 'Bunny', e: '🐰', kind: 'bunny', jacket: '#f2ecf6', cape: '#6fb6e8', hat: '#f2ecf6', hair: '#6a4a3a', skin: '#f0c8a6' },
+];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ez = (d) => d ** 1.5;
@@ -33,7 +39,7 @@ function wrapText(ctx, msg, maxW) {
   words.forEach((wd) => { const t = cur ? `${cur} ${wd}` : wd; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t; });
   if (cur) lines.push(cur); return lines;
 }
-const fresh = (state) => ({ state, got: 0, bonks: 0, scroll: 0, bulls: [], hearts: [], nb: 1.8, nh: 0.5, pl: { wx: 0, tx: 0 }, stun: 0, shake: 0, msg: null, flash: null, friend: state === 'ready' ? { wx: 0.1, d: 0.6, mood: 'angry' } : null, wonAt: 0, endShown: false, fx: [] });
+const fresh = (state, ch = 0) => ({ ch, state, got: 0, bonks: 0, scroll: 0, bulls: [], hearts: [], nb: 1.8, nh: 0.5, pl: { wx: 0, tx: 0 }, stun: 0, shake: 0, msg: null, flash: null, friend: state === 'ready' ? { wx: 0.1, d: 0.6, mood: 'angry' } : null, wonAt: 0, endShown: false, fx: [] });
 
 export function SaandRun({ text, sign }) {
   const parsed = useNotes(text, 6);
@@ -42,9 +48,11 @@ export function SaandRun({ text, sign }) {
   const G = useRef(fresh('ready'));
   const keys = useRef({ l: false, r: false });
   const [hud, setHud] = useState({ state: 'ready', got: 0, bonks: 0 });
+  const [ch, setCh] = useState(0);
+  const choose = (i) => { setCh(i); G.current.ch = i; tone([523 + i * 60], 0.25, 0.04); };
   const hudRef = useRef(setHud); hudRef.current = setHud;
   const sync = () => { const g = G.current; hudRef.current({ state: g.state, got: g.got, bonks: g.bonks }); };
-  const begin = () => { G.current = fresh('play'); sync(); tone([392, 523], 0.4, 0.04); };
+  const begin = () => { G.current = fresh('play', G.current.ch); sync(); tone([392, 523], 0.4, 0.04); };
   useEffect(() => {
     const dn = (e) => { if (/^(ArrowLeft|a|A)$/.test(e.key)) keys.current.l = true; if (/^(ArrowRight|d|D)$/.test(e.key)) keys.current.r = true; };
     const up = (e) => { if (/^(ArrowLeft|a|A)$/.test(e.key)) keys.current.l = false; if (/^(ArrowRight|d|D)$/.test(e.key)) keys.current.r = false; };
@@ -117,16 +125,20 @@ export function SaandRun({ text, sign }) {
       ctx.fillStyle = '#2d2438'; [-1, 1].forEach((s) => { ctx.beginPath(); ctx.roundRect(s * hh * 0.075 - hh * 0.05, -hh * 0.25 + s * run, hh * 0.1, hh * 0.25, hh * 0.04); ctx.fill(); });
       // red cape
       const wave = Math.sin(t * 9) * hh * 0.05;
-      ctx.fillStyle = '#d63a4a'; ctx.beginPath(); ctx.moveTo(-hh * 0.2, -hh * 0.62); ctx.lineTo(hh * 0.2, -hh * 0.62); for (let i = 0; i <= 6; i++) ctx.lineTo(hh * (0.28 - i * 0.093) + (i % 2 ? wave : -wave) * 0.4, -hh * 0.14 + Math.sin(t * 8 + i) * hh * 0.025); ctx.closePath(); ctx.fill();
+      const C = CHARS[g.ch] || CHARS[0];
+      ctx.fillStyle = C.cape; ctx.beginPath(); ctx.moveTo(-hh * 0.2, -hh * 0.62); ctx.lineTo(hh * 0.2, -hh * 0.62); for (let i = 0; i <= 6; i++) ctx.lineTo(hh * (0.28 - i * 0.093) + (i % 2 ? wave : -wave) * 0.4, -hh * 0.14 + Math.sin(t * 8 + i) * hh * 0.025); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(120,10,30,.35)'; ctx.lineWidth = 1.5; [-0.1, 0, 0.1].forEach((q) => { ctx.beginPath(); ctx.moveTo(hh * q * 0.6, -hh * 0.6); ctx.lineTo(hh * q * 1.4 + wave * 0.4, -hh * 0.2); ctx.stroke(); });
       // jacket
-      ctx.fillStyle = '#4f6fb8'; ctx.beginPath(); ctx.roundRect(-hh * 0.17, -hh * 0.64, hh * 0.34, hh * 0.4, hh * 0.08); ctx.fill();
+      ctx.fillStyle = C.jacket; ctx.beginPath(); ctx.roundRect(-hh * 0.17, -hh * 0.64, hh * 0.34, hh * 0.4, hh * 0.08); ctx.fill();
       ctx.fillStyle = '#e8dcc0'; ctx.fillRect(-hh * 0.17, -hh * 0.64, hh * 0.34, hh * 0.05);
       // head from behind, beanie with pompom
-      ctx.fillStyle = '#e6b88e'; ctx.beginPath(); ctx.arc(0, -hh * 0.76, hh * 0.14, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#3a2a22'; ctx.beginPath(); ctx.arc(0, -hh * 0.74, hh * 0.145, 0.1, Math.PI - 0.1); ctx.fill();
-      ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(0, -hh * 0.79, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillRect(-hh * 0.145, -hh * 0.8, hh * 0.29, hh * 0.04);
-      ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(0, -hh * 0.96, hh * 0.05, 0, TAU); ctx.fill();
+      if (C.kind === 'bunny') { ctx.fillStyle = C.hat; [-1, 1].forEach((q) => { ctx.save(); ctx.translate(q * hh * 0.07, -hh * 0.9); ctx.rotate(q * 0.18 + Math.sin(t * 6 + q) * 0.05); ctx.beginPath(); ctx.ellipse(0, -hh * 0.14, hh * 0.05, hh * 0.15, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#f2a8c0'; ctx.beginPath(); ctx.ellipse(0, -hh * 0.14, hh * 0.022, hh * 0.1, 0, 0, TAU); ctx.fill(); ctx.fillStyle = C.hat; ctx.restore(); }); }
+      ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(0, -hh * 0.76, hh * 0.14, 0, TAU); ctx.fill();
+      ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.74, hh * 0.145, 0.1, Math.PI - 0.1); ctx.fill();
+      if (C.kind === 'bow') { ctx.beginPath(); ctx.roundRect(-hh * 0.15, -hh * 0.78, hh * 0.3, hh * 0.3, hh * 0.1); ctx.fill(); ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.8, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillStyle = C.hat; [-1, 1].forEach((q) => { ctx.beginPath(); ctx.ellipse(q * hh * 0.07, -hh * 0.9, hh * 0.07, hh * 0.045, q * 0.4, 0, TAU); ctx.fill(); }); ctx.beginPath(); ctx.arc(0, -hh * 0.9, hh * 0.028, 0, TAU); ctx.fill(); }
+      else if (C.kind === 'beanie') { ctx.fillStyle = C.hat; ctx.beginPath(); ctx.arc(0, -hh * 0.79, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillRect(-hh * 0.145, -hh * 0.8, hh * 0.29, hh * 0.04); ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(0, -hh * 0.96, hh * 0.05, 0, TAU); ctx.fill(); }
+      else if (C.kind === 'cap') { ctx.fillStyle = C.hat; ctx.beginPath(); ctx.arc(0, -hh * 0.79, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillRect(-hh * 0.15, -hh * 0.8, hh * 0.3, hh * 0.035); }
+      else { ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.79, hh * 0.145, Math.PI, 0); ctx.fill(); }
       if (g.stun > 0) for (let i = 0; i < 4; i++) { const a = t * 6 + (i * TAU) / 4; ctx.fillStyle = '#ffe27a'; ctx.font = `${hh * 0.14}px serif`; ctx.textAlign = 'center'; ctx.fillText('★', Math.cos(a) * hh * 0.24, -hh * 1.02 + Math.sin(a) * hh * 0.06); }
       ctx.restore();
     };
@@ -212,6 +224,7 @@ export function SaandRun({ text, sign }) {
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Saand dash. Drag left and right to dodge the bull and catch the hearts." />
       </div>
       {hud.state === 'play' && <div className="fx-score" role="status"><span>♥ {hud.got}/{notes.length}</span><span>bonks {hud.bonks}</span></div>}
+      {hud.state === 'ready' && <div className="sd-pick" role="radiogroup" aria-label="Choose your character">{CHARS.map((c, i) => <button type="button" key={c.n} role="radio" aria-checked={ch === i} className={`sd-ch${ch === i ? ' on' : ''}`} onClick={() => choose(i)}><span>{c.e}</span><b>{c.n}</b></button>)}</div>}
       {hud.state === 'ready' && <button type="button" className="fx-btn" onClick={begin}>go</button>}
       {hud.state === 'ready' && <div className="cn-note"><div className="cn-note-text">A saand is coming. Drag left and right to dodge. Catch every heart.</div></div>}
       {over && <button type="button" className="fx-btn" onClick={begin}>again</button>}
