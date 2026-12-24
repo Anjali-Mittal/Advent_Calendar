@@ -52,7 +52,7 @@ export const SCENES = {
   gingerbread: { label: 'Gingerbread House', Component: scene('Gingerbread', 'Gingerbread') },
   cocoa: { label: 'Hot Cocoa Rush', Component: scene('CocoaRush', 'CocoaRush') },
   reindeer: { label: 'Reindeer Run', Component: scene('ReindeerRun', 'ReindeerRun') },
-  saand: { label: 'Saand Dash (dodge the bull, hearts reveal notes)', Component: scene('SaandRun', 'SaandRun') },
+  saand: { label: 'Saand Dash (dodge the bull, hearts reveal notes, 2 players online)', Component: scene('SaandRun', 'SaandRun') },
   tree: { label: 'Memory Tree', Component: scene('MemoryTree', 'MemoryTree') },
   wish: { label: 'Falling Star Wish', Component: scene('StarWish', 'StarWish') },
   stars: { label: 'Constellation (starry sky)', Component: scene('Constellation', 'Constellation') },

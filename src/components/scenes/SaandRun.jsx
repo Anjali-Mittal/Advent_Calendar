@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { rng, useNotes } from './common';
 import { useCanvasScene } from './useCanvasScene';
 import { EndNotes } from './EndNotes';
+import { openRoom } from '../../lib/room';
 
 // Saand Dash: a dusk field, a very dramatic bull. Drag to dodge the saand, catch the hearts.
 // Each heart reveals one note. Catch them all and the saand melts.
@@ -18,6 +19,8 @@ const CHARS = [
   { n: 'Beanie', e: '🧢', kind: 'beanie', jacket: '#4f6fb8', cape: '#d63a4a', hat: '#f2c14e', hair: '#3a2a22', skin: '#e6b88e' },
   { n: 'Bow', e: '🎀', kind: 'bow', jacket: '#d9688f', cape: '#8e5ad6', hat: '#ff8fb3', hair: '#2a1a1a', skin: '#e9bf9a' },
   { n: 'Cap', e: '🧑', kind: 'cap', jacket: '#3f9a6a', cape: '#ee8a2c', hat: '#3a6fd0', hair: '#5a3a22', skin: '#d9a47a' },
+  { n: 'Anjali', e: '🌸', kind: 'long', jacket: '#e0709a', cape: '#f2c14e', hat: '#ff9ac0', hair: '#1f1416', skin: '#e9bf9a' },
+  { n: 'Satwik', e: '🧔', kind: 'cap', jacket: '#2f3f6a', cape: '#5ab08a', hat: '#23232e', hair: '#1a1210', skin: '#d9a47a' },
   { n: 'Bunny', e: '🐰', kind: 'bunny', jacket: '#f2ecf6', cape: '#6fb6e8', hat: '#f2ecf6', hair: '#6a4a3a', skin: '#f0c8a6' },
 ];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -39,7 +42,7 @@ function wrapText(ctx, msg, maxW) {
   words.forEach((wd) => { const t = cur ? `${cur} ${wd}` : wd; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t; });
   if (cur) lines.push(cur); return lines;
 }
-const fresh = (state, ch = 0) => ({ ch, state, got: 0, bonks: 0, scroll: 0, bulls: [], hearts: [], nb: 1.8, nh: 0.5, pl: { wx: 0, tx: 0 }, stun: 0, shake: 0, msg: null, flash: null, friend: state === 'ready' ? { wx: 0.1, d: 0.6, mood: 'angry' } : null, wonAt: 0, endShown: false, fx: [] });
+const fresh = (state, ch = 0, role = 'host') => ({ ch, role, lastS: 0, sentS: 0, nid: 1, state, got: 0, bonks: 0, scroll: 0, bulls: [], hearts: [], nb: 1.8, nh: 0.5, pl: { wx: 0, tx: 0 }, stun: 0, shake: 0, msg: null, flash: null, friend: state === 'ready' ? { wx: 0.1, d: 0.6, mood: 'angry' } : null, wonAt: 0, endShown: false, fx: [] });
 
 export function SaandRun({ text, sign }) {
   const parsed = useNotes(text, 6);
@@ -49,16 +52,33 @@ export function SaandRun({ text, sign }) {
   const keys = useRef({ l: false, r: false });
   const [hud, setHud] = useState({ state: 'ready', got: 0, bonks: 0 });
   const [ch, setCh] = useState(0);
+  const [together, setTogether] = useState(false);
+  const [peerOn, setPeerOn] = useState(false);
+  const net = useRef({ id: Math.random().toString(36).slice(2, 8), room: null, together: false });
+  const peer = useRef({ id: null, ch: 1, wx: 0, x: 0, stun: false, seen: -99, stunUntil: 0 });
+  const inbox = useRef([]);
   const choose = (i) => { setCh(i); G.current.ch = i; tone([523 + i * 60], 0.25, 0.04); };
   const hudRef = useRef(setHud); hudRef.current = setHud;
   const sync = () => { const g = G.current; hudRef.current({ state: g.state, got: g.got, bonks: g.bonks }); };
-  const begin = () => { G.current = fresh('play', G.current.ch); sync(); tone([392, 523], 0.4, 0.04); };
+  const begin = () => { G.current = fresh('play', G.current.ch); sync(); tone([392, 523], 0.4, 0.04); if (net.current.together) net.current.room?.send({ k: 'go', id: net.current.id }); };
   useEffect(() => {
     const dn = (e) => { if (/^(ArrowLeft|a|A)$/.test(e.key)) keys.current.l = true; if (/^(ArrowRight|d|D)$/.test(e.key)) keys.current.r = true; };
     const up = (e) => { if (/^(ArrowLeft|a|A)$/.test(e.key)) keys.current.l = false; if (/^(ArrowRight|d|D)$/.test(e.key)) keys.current.r = false; };
     window.addEventListener('keydown', dn); window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up); };
   }, []);
+  useEffect(() => {
+    const nt = net.current; nt.together = together;
+    if (!together) return undefined;
+    nt.room = openRoom('saand-duo', (m) => {
+      if (!m || m.id === nt.id) return;
+      const now = performance.now() / 1000, P = peer.current;
+      if (m.k === 'p') { if (now - P.seen > 3.5) P.x = m.wx; P.wx = m.wx; P.ch = m.ch; P.stun = !!m.stun; P.id = m.id; P.seen = now; }
+      else inbox.current.push(m);
+    });
+    const iv = setInterval(() => setPeerOn(performance.now() / 1000 - peer.current.seen < 3.5), 500);
+    return () => { clearInterval(iv); nt.room?.close(); nt.room = null; nt.together = false; setPeerOn(false); };
+  }, [together]);
   if (import.meta.env.DEV) window.__saand = G;
 
   const ref = useCanvasScene(({ ctx, w, h, dpr }) => {
@@ -135,7 +155,8 @@ export function SaandRun({ text, sign }) {
       if (C.kind === 'bunny') { ctx.fillStyle = C.hat; [-1, 1].forEach((q) => { ctx.save(); ctx.translate(q * hh * 0.07, -hh * 0.9); ctx.rotate(q * 0.18 + Math.sin(t * 6 + q) * 0.05); ctx.beginPath(); ctx.ellipse(0, -hh * 0.14, hh * 0.05, hh * 0.15, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#f2a8c0'; ctx.beginPath(); ctx.ellipse(0, -hh * 0.14, hh * 0.022, hh * 0.1, 0, 0, TAU); ctx.fill(); ctx.fillStyle = C.hat; ctx.restore(); }); }
       ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(0, -hh * 0.76, hh * 0.14, 0, TAU); ctx.fill();
       ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.74, hh * 0.145, 0.1, Math.PI - 0.1); ctx.fill();
-      if (C.kind === 'bow') { ctx.beginPath(); ctx.roundRect(-hh * 0.15, -hh * 0.78, hh * 0.3, hh * 0.3, hh * 0.1); ctx.fill(); ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.8, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillStyle = C.hat; [-1, 1].forEach((q) => { ctx.beginPath(); ctx.ellipse(q * hh * 0.07, -hh * 0.9, hh * 0.07, hh * 0.045, q * 0.4, 0, TAU); ctx.fill(); }); ctx.beginPath(); ctx.arc(0, -hh * 0.9, hh * 0.028, 0, TAU); ctx.fill(); }
+      if (C.kind === 'long') { ctx.beginPath(); ctx.roundRect(-hh * 0.15, -hh * 0.78, hh * 0.3, hh * 0.3, hh * 0.1); ctx.fill(); ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.8, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillStyle = C.hat; for (let i = 0; i < 5; i++) { const a = (i * TAU) / 5; ctx.beginPath(); ctx.arc(hh * 0.09 + Math.cos(a) * hh * 0.035, -hh * 0.88 + Math.sin(a) * hh * 0.035, hh * 0.03, 0, TAU); ctx.fill(); } ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(hh * 0.09, -hh * 0.88, hh * 0.018, 0, TAU); ctx.fill(); }
+      else if (C.kind === 'bow') { ctx.beginPath(); ctx.roundRect(-hh * 0.15, -hh * 0.78, hh * 0.3, hh * 0.3, hh * 0.1); ctx.fill(); ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.8, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillStyle = C.hat; [-1, 1].forEach((q) => { ctx.beginPath(); ctx.ellipse(q * hh * 0.07, -hh * 0.9, hh * 0.07, hh * 0.045, q * 0.4, 0, TAU); ctx.fill(); }); ctx.beginPath(); ctx.arc(0, -hh * 0.9, hh * 0.028, 0, TAU); ctx.fill(); }
       else if (C.kind === 'beanie') { ctx.fillStyle = C.hat; ctx.beginPath(); ctx.arc(0, -hh * 0.79, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillRect(-hh * 0.145, -hh * 0.8, hh * 0.29, hh * 0.04); ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(0, -hh * 0.96, hh * 0.05, 0, TAU); ctx.fill(); }
       else if (C.kind === 'cap') { ctx.fillStyle = C.hat; ctx.beginPath(); ctx.arc(0, -hh * 0.79, hh * 0.145, Math.PI, 0); ctx.fill(); ctx.fillRect(-hh * 0.15, -hh * 0.8, hh * 0.3, hh * 0.035); }
       else { ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -hh * 0.79, hh * 0.145, Math.PI, 0); ctx.fill(); }
@@ -143,37 +164,58 @@ export function SaandRun({ text, sign }) {
       ctx.restore();
     };
     const burst = (g, x, y, n, kind) => { for (let i = 0; i < n; i++) g.fx.push({ x, y, vx: (r() - 0.5) * 340 * u, vy: (-60 - r() * 260) * u, age: 0, life: 0.9 + r() * 0.9, s: (6 + r() * 9) * u, kind, rot: r() * TAU }); };
+    const win = (g, t) => { g.state = 'won'; g.wonAt = t; g.friend = { wx: 0, d: 0.58, mood: 'love' }; g.hearts = []; g.bulls = []; tone([523, 659, 784, 1047], 1.6, 0.05); for (let i = 0; i < 40; i++) burst(g, cx + (r() - 0.5) * w * 0.8, h * 0.5, 1, 'heart'); sync(); };
     const pick = (avoid) => { for (let k = 0; k < 8; k++) { const v = (r() - 0.5) * 1.7; if (avoid == null || Math.abs(v - avoid) > 0.4) return v; } return (r() - 0.5) * 1.7; };
     let tNow = 0, dragging = false;
     return {
       frame(t, dtRaw) {
-        tNow = t; const dt = Math.min(dtRaw, 0.05), g = G.current, nts = notesRef.current;
+        tNow = t; const dt = Math.min(dtRaw, 0.05), nts = notesRef.current; let g = G.current;
+        const nt = net.current, P = peer.current, now = performance.now() / 1000; P.x += (P.wx - P.x) * Math.min(1, dt * 10); const peerOn2 = nt.together && now - P.seen < 3.5;
+        for (const m of inbox.current.splice(0)) {
+          if (m.k === 'go') { if (g.state === 'play' && g.role === 'host' && nt.id < m.id) continue; G.current = fresh('play', g.ch, 'guest'); g = G.current; g.lastS = now; sync(); tone([392, 523], 0.4, 0.04); }
+          else if (m.k === 's') {
+            if (g.state === 'ready') { G.current = fresh('play', g.ch, 'guest'); g = G.current; sync(); }
+            if (g.role === 'guest' && g.state === 'play') { g.lastS = now; const ch2 = g.got !== m.got || g.bonks !== m.bonks; g.got = m.got; g.bonks = m.bonks; g.scroll = m.sc; g.bulls = m.b.map(([id, wx, d, ph]) => ({ id, wx, d, ph, hit: true, hitP: true })); g.hearts = m.h.map(([id, wx, d, ph]) => ({ id, wx, d, ph })); if (ch2) sync(); }
+          } else if (m.k === 'catch' && g.role === 'guest' && g.state === 'play') { tone([[523, 659], [587, 740], [659, 831], [698, 880], [784, 988], [880, 1109]][Math.min(5, m.i)], 0.8, 0.05); burst(g, cx + m.wx * W0, py - PH * 0.9, 16, 'heart'); g.msg = { text: nts[m.i % nts.length], t }; }
+          else if (m.k === 'bonk' && m.to === nt.id && g.state === 'play') { g.stun = 1.1; g.shake = 0.45; thump(); burst(g, cx + g.pl.wx * W0, py - PH * 0.8, 14, 'star'); g.flash = { text: 'bonk!', t }; }
+          else if (m.k === 'won' && g.role === 'guest' && g.state === 'play') win(g, t);
+        }
         const spd = 0.4 + Math.min(g.got, 6) * 0.03, playing = g.state === 'play';
         g.scroll += (g.state === 'ready' ? 0.05 : spd) * dt;
         if (keys.current.l) g.pl.tx -= dt * 1.9; if (keys.current.r) g.pl.tx += dt * 1.9; g.pl.tx = clamp(g.pl.tx, -1, 1);
         if (g.stun > 0) g.stun -= dt; else g.pl.wx += (g.pl.tx - g.pl.wx) * Math.min(1, dt * 9);
         g.shake = Math.max(0, g.shake - dt);
         const px = cx + g.pl.wx * W0;
-        if (playing) {
-          g.nb -= dt; g.nh -= dt;
-          if (g.nb <= 0 && g.bulls.filter((b) => b.d < 1.3).length < 1) { g.bulls.push({ wx: pick(), d: 0, hit: false, ph: r() * 6 }); g.nb = Math.max(1.3, 2.6 - g.got * 0.18); snort(); }
-          if (g.nh <= 0 && g.hearts.length < 3) { const near = g.bulls.find((b) => b.d < 0.7); g.hearts.push({ wx: pick(near?.wx), d: 0, ph: r() * 6 }); g.nh = 0.9 + r() * 0.8; }
+        if (playing && g.role === 'host') {
+          const two = peerOn2; g.nb -= dt; g.nh -= dt;
+          if (g.nb <= 0 && g.bulls.filter((b) => b.d < 1.3).length < (two ? 2 : 1)) { g.bulls.push({ id: g.nid++, wx: pick(), d: 0, hit: false, hitP: false, ph: r() * 6 }); g.nb = Math.max(1.3, 2.6 - g.got * 0.18) * (two ? 0.8 : 1); snort(); }
+          if (g.nh <= 0 && g.hearts.length < (two ? 4 : 3)) { const near = g.bulls.find((b) => b.d < 0.7); g.hearts.push({ id: g.nid++, wx: pick(near?.wx), d: 0, ph: r() * 6 }); g.nh = 0.9 + r() * 0.8; }
           g.bulls.forEach((b) => {
-            b.d += spd * 1.55 * dt; if (b.d < 0.6) b.wx += (g.pl.wx - b.wx) * dt * 0.95;
+            b.d += spd * 1.55 * dt;
+            if (b.d < 0.6) { const tg = two && Math.abs(P.x - b.wx) < Math.abs(g.pl.wx - b.wx) ? P.x : g.pl.wx; b.wx += (tg - b.wx) * dt * 0.95; }
             if (!b.hit && b.d > 0.92 && b.d < 1.08 && Math.abs(b.wx - g.pl.wx) < 0.3) { b.hit = true; g.stun = 1.1; g.shake = 0.45; g.bonks += 1; thump(); burst(g, px, py - PH * 0.8, 14, 'star'); g.flash = { text: 'bonk!', t }; sync(); }
+            if (two && !b.hitP && b.d > 0.92 && b.d < 1.08 && now > P.stunUntil && Math.abs(b.wx - P.x) < 0.3) { b.hitP = true; P.stunUntil = now + 1.1; g.bonks += 1; nt.room?.send({ k: 'bonk', id: nt.id, to: P.id }); sync(); }
           });
           g.bulls = g.bulls.filter((b) => b.d < 1.5);
           g.hearts.forEach((hh) => {
             hh.d += spd * dt;
-            if (!hh.got && g.stun <= 0 && hh.d > 0.9 && hh.d < 1.1 && Math.abs(hh.wx - g.pl.wx) < 0.22) {
-              hh.got = true; g.got += 1; tone([[523, 659], [587, 740], [659, 831], [698, 880], [784, 988], [880, 1109]][Math.min(5, g.got - 1)], 0.8, 0.05);
-              burst(g, cx + hh.wx * W0, py - PH * 0.9, 16, 'heart'); g.msg = { text: nts[(g.got - 1) % nts.length], t };
-              if (g.got >= nts.length) { g.state = 'won'; g.wonAt = t; g.friend = { wx: 0, d: 0.58, mood: 'love' }; g.hearts = []; g.bulls = []; tone([523, 659, 784, 1047], 1.6, 0.05); for (let i = 0; i < 40; i++) burst(g, cx + (r() - 0.5) * w * 0.8, h * 0.5, 1, 'heart'); }
-              sync();
-            }
+            if (hh.got || hh.d < 0.9 || hh.d > 1.1) return;
+            const mine = g.stun <= 0 && Math.abs(hh.wx - g.pl.wx) < 0.22, theirs = two && !P.stun && now > P.stunUntil && Math.abs(hh.wx - P.x) < 0.22;
+            if (!mine && !theirs) return;
+            hh.got = true; g.got += 1; tone([[523, 659], [587, 740], [659, 831], [698, 880], [784, 988], [880, 1109]][Math.min(5, g.got - 1)], 0.8, 0.05);
+            burst(g, cx + hh.wx * W0, py - PH * 0.9, 16, 'heart'); g.msg = { text: nts[(g.got - 1) % nts.length], t };
+            if (nt.together) nt.room?.send({ k: 'catch', id: nt.id, i: g.got - 1, wx: hh.wx });
+            if (g.got >= nts.length) { win(g, t); if (nt.together) nt.room?.send({ k: 'won', id: nt.id }); }
+            sync();
           });
           g.hearts = g.hearts.filter((hh) => !hh.got && hh.d < 1.3);
+          if (two && t - g.sentS > 0.07) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, got: g.got, bonks: g.bonks, sc: g.scroll, b: g.bulls.map((b) => [b.id, +b.wx.toFixed(3), +b.d.toFixed(3), b.ph]), h: g.hearts.map((q) => [q.id, +q.wx.toFixed(3), +q.d.toFixed(3), q.ph]) }); }
+        } else if (playing) {
+          g.bulls.forEach((b) => { b.d += spd * 1.55 * dt; }); g.hearts.forEach((q) => { q.d += spd * dt; });
+          g.bulls = g.bulls.filter((b) => b.d < 1.5); g.hearts = g.hearts.filter((q) => q.d < 1.3);
+          if (now - g.lastS > 3) { g.role = 'host'; g.nb = 1; g.nh = 0.5; }
         }
+        if (nt.together && t - (nt.sentP || 0) > 0.07) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, wx: +g.pl.wx.toFixed(3), stun: g.stun > 0 }); }
         if (g.state === 'won' && !g.endShown && t - g.wonAt > 1.3) { g.endShown = true; sync(); }
         if (g.state === 'won' && r() < dt * 6) g.fx.push({ x: r() * w, y: -10, vx: (r() - 0.5) * 30, vy: 60 + r() * 60, age: 0, life: 6, s: (8 + r() * 8) * u, kind: 'heart', rot: r() * TAU });
 
@@ -193,7 +235,10 @@ export function SaandRun({ text, sign }) {
         g.hearts.forEach((e) => ents.push({ d: e.d, k: 'h', e })); g.bulls.forEach((e) => ents.push({ d: e.d, k: 'b', e })); if (g.friend) ents.push({ d: g.friend.d, k: 'f', e: g.friend });
         ents.sort((a, b) => a.d - b.d);
         let playerDone = false;
-        const drawP = () => { drawPlayer(px, py, t, g); playerDone = true; };
+        const drawP = () => {
+          if (peerOn2) { const qx = cx + P.x * W0; drawPlayer(qx, py, t, { ch: P.ch, stun: P.stun ? 1 : 0 }); ctx.save(); ctx.font = `600 ${Math.max(13, 15 * u)}px ${SCRIPT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4dc'; ctx.shadowColor = 'rgba(30,10,30,.9)'; ctx.shadowBlur = 6; ctx.fillText((CHARS[P.ch] || CHARS[0]).n, qx, py + 20 * u); ctx.restore(); }
+          drawPlayer(px, py, t, g); playerDone = true;
+        };
         ents.forEach((en) => {
           if (!playerDone && en.d > 1.0) drawP();
           const sc = SC(Math.min(en.d, 1.4)), x = cx + en.e.wx * W0 * sc, y = Y(en.d);
@@ -224,6 +269,7 @@ export function SaandRun({ text, sign }) {
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Saand dash. Drag left and right to dodge the bull and catch the hearts." />
       </div>
       {hud.state === 'play' && <div className="fx-score" role="status"><span>♥ {hud.got}/{notes.length}</span><span>bonks {hud.bonks}</span></div>}
+      {hud.state === 'ready' && <div className="sd-mode"><button type="button" className={!together ? 'on' : ''} onClick={() => setTogether(false)}>Solo</button><button type="button" className={together ? 'on' : ''} onClick={() => setTogether(true)}>Together</button>{together && <i>{peerOn ? 'partner is here ♥' : 'waiting for partner… open this on their phone'}</i>}</div>}
       {hud.state === 'ready' && <div className="sd-pick" role="radiogroup" aria-label="Choose your character">{CHARS.map((c, i) => <button type="button" key={c.n} role="radio" aria-checked={ch === i} className={`sd-ch${ch === i ? ' on' : ''}`} onClick={() => choose(i)}><span>{c.e}</span><b>{c.n}</b></button>)}</div>}
       {hud.state === 'ready' && <button type="button" className="fx-btn" onClick={begin}>go</button>}
       {hud.state === 'ready' && <div className="cn-note"><div className="cn-note-text">A saand is coming. Drag left and right to dodge. Catch every heart.</div></div>}
