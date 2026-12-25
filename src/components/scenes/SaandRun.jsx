@@ -284,12 +284,11 @@ export function SaandRun({ text, sign }) {
       <div className="sc-frame rl-frame" style={{ background: '#241a46' }}>
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Saand dash. Drag left and right to dodge the bull and catch the hearts." />
       </div>
-      {hud.state === 'play' && <div className="fx-score" role="status"><span>♥ {hud.got}/{hud.goal}</span><span>{Array.from({ length: hud.maxL }, (_, i) => (i < hud.lives ? '❤' : '♡')).join('')}</span></div>}
+      {hud.state === 'play' && <div className="sd-hud" role="status"><div className="sd-bar" aria-label={`${hud.got} of ${hud.goal} hearts`}><i style={{ width: `${Math.min(100, (hud.got / hud.goal) * 100)}%` }} /><b>♥ {hud.got}<small>/{hud.goal}</small></b></div><div className="sd-lives">{Array.from({ length: hud.maxL }, (_, i) => <span key={i} className={i < hud.lives ? 'on' : ''}>{i < hud.lives ? '❤' : '♡'}</span>)}</div></div>}
       {hud.state === 'ready' && <div className="sd-mode"><button type="button" className={!together ? 'on' : ''} onClick={() => setTogether(false)}>Solo</button><button type="button" className={together ? 'on' : ''} onClick={() => setTogether(true)}>Together</button>{together && <i>{peerOn ? 'partner is here ♥' : 'waiting for partner… open this on their phone'}</i>}</div>}
       {hud.state === 'ready' && <div className="sd-pick" role="radiogroup" aria-label="Choose your character">{CHARS.map((c, i) => <button type="button" key={c.n} role="radio" aria-checked={ch === i} className={`sd-ch${ch === i ? ' on' : ''}`} onClick={() => choose(i)}><span>{c.e}</span><b>{c.n}</b></button>)}</div>}
-      {hud.state === 'ready' && <button type="button" className="fx-btn" onClick={begin}>go</button>}
-      {hud.state === 'ready' && <div className="cn-note"><div className="cn-note-text">Dodge every saand. Catch every heart. Lives are limited. Watch for fast black ones, golden zig-zaggers and herds.</div></div>}
-      {over && <button type="button" className="fx-btn" onClick={begin}>again</button>}
+            {hud.state === 'ready' && <div className="sd-intro"><h3>Saand Dash</h3><div className="sd-rules"><span>👆 drag to dodge</span><span>♥ catch hearts</span><span>🐂 {together && peerOn ? '5' : '3'} lives</span></div><p>Fast black bulls, golden zig-zaggers and herds.</p><button type="button" className="fx-btn sd-go sd-in" onClick={begin}>Let's go</button></div>}
+      {over && <button type="button" className="fx-btn sd-go" onClick={begin}>Play again</button>}
       {hud.state === 'won' && G.current.endShown && <EndNotes text={text} fallback={`${hud.bonks ? `Bonked ${hud.bonks} time${hud.bonks > 1 ? 's' : ''}` : 'Not one bonk'}. Every heart caught.`} sign={sign || 'me'} />}
     </div>
   );
