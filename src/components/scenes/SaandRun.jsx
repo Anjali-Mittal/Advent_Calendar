@@ -44,7 +44,8 @@ function wrapText(ctx, msg, maxW) {
   words.forEach((wd) => { const t = cur ? `${cur} ${wd}` : wd; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t; });
   if (cur) lines.push(cur); return lines;
 }
-const fresh = (state, ch = 0, role = 'host', lives = 3) => ({ lives, maxL: lives, ch, role, lastS: 0, sentS: 0, nid: 1, state, got: 0, bonks: 0, scroll: 0, bulls: [], hearts: [], nb: 1.8, nh: 0.5, pl: { wx: 0, tx: 0 }, stun: 0, shake: 0, msg: null, flash: null, friend: state === 'ready' ? { wx: 0.1, d: 0.6, mood: 'angry' } : null, wonAt: 0, endShown: false, fx: [] });
+const noteAt = (got, goal, n) => { for (let k = 0; k < n; k++) if (Math.ceil(((k + 1) * goal) / n) === got) return k; return -1; };
+const fresh = (state, ch = 0, role = 'host', lives = 3) => ({ goal: lives > 3 ? 20 : 14, lives, maxL: lives, ch, role, lastS: 0, sentS: 0, nid: 1, state, got: 0, bonks: 0, scroll: 0, bulls: [], hearts: [], nb: 1.8, nh: 0.5, pl: { wx: 0, tx: 0 }, stun: 0, shake: 0, msg: null, flash: null, friend: state === 'ready' ? { wx: 0.1, d: 0.6, mood: 'angry' } : null, wonAt: 0, endShown: false, fx: [] });
 
 export function SaandRun({ text, sign }) {
   const parsed = useNotes(text, 6);
@@ -52,7 +53,7 @@ export function SaandRun({ text, sign }) {
   const notesRef = useRef(notes); notesRef.current = notes;
   const G = useRef(fresh('ready'));
   const keys = useRef({ l: false, r: false });
-  const [hud, setHud] = useState({ state: 'ready', got: 0, bonks: 0, lives: 3, maxL: 3 });
+  const [hud, setHud] = useState({ state: 'ready', got: 0, bonks: 0, lives: 3, maxL: 3, goal: 14 });
   const [ch, setCh] = useState(0);
   const [together, setTogether] = useState(false);
   const [peerOn, setPeerOn] = useState(false);
@@ -62,7 +63,7 @@ export function SaandRun({ text, sign }) {
   const peerOnRef = useRef(false); peerOnRef.current = peerOn;
   const choose = (i) => { setCh(i); G.current.ch = i; tone([523 + i * 60], 0.25, 0.04); };
   const hudRef = useRef(setHud); hudRef.current = setHud;
-  const sync = () => { const g = G.current; hudRef.current({ state: g.state, got: g.got, bonks: g.bonks, lives: g.lives, maxL: g.maxL }); };
+  const sync = () => { const g = G.current; hudRef.current({ state: g.state, got: g.got, bonks: g.bonks, lives: g.lives, maxL: g.maxL, goal: g.goal }); };
   const begin = () => { G.current = fresh('play', G.current.ch, 'host', net.current.together && peerOnRef.current ? 5 : 3); sync(); tone([392, 523], 0.4, 0.04); if (net.current.together) net.current.room?.send({ k: 'go', id: net.current.id }); };
   useEffect(() => {
     const dn = (e) => { if (/^(ArrowLeft|a|A)$/.test(e.key)) keys.current.l = true; if (/^(ArrowRight|d|D)$/.test(e.key)) keys.current.r = true; };
@@ -180,13 +181,13 @@ export function SaandRun({ text, sign }) {
           if (m.k === 'go') { if (g.state === 'play' && g.role === 'host' && nt.id < m.id) continue; G.current = fresh('play', g.ch, 'guest'); g = G.current; g.lastS = now; sync(); tone([392, 523], 0.4, 0.04); }
           else if (m.k === 's') {
             if (g.state === 'ready') { G.current = fresh('play', g.ch, 'guest'); g = G.current; sync(); }
-            if (g.role === 'guest' && g.state === 'play') { g.lastS = now; const ch2 = g.got !== m.got || g.bonks !== m.bonks || g.lives !== m.lv; g.got = m.got; g.bonks = m.bonks; g.scroll = m.sc; g.lives = m.lv; g.bulls = m.b.map(([id, wx, d, ph, tp]) => ({ id, wx, d, ph, tp, hit: true, hitP: true })); g.hearts = m.h.map(([id, wx, d, ph]) => ({ id, wx, d, ph })); if (ch2) sync(); }
-          } else if (m.k === 'catch' && g.role === 'guest' && g.state === 'play') { tone([[523, 659], [587, 740], [659, 831], [698, 880], [784, 988], [880, 1109]][Math.min(5, m.i)], 0.8, 0.05); burst(g, cx + m.wx * W0, py - PH * 0.9, 16, 'heart'); g.msg = { text: nts[m.i % nts.length], t }; }
+            if (g.role === 'guest' && g.state === 'play') { g.lastS = now; const ch2 = g.got !== m.got || g.bonks !== m.bonks || g.lives !== m.lv || g.maxL !== m.ml; g.got = m.got; g.bonks = m.bonks; g.scroll = m.sc; g.lives = m.lv; g.goal = m.gl; g.maxL = m.ml; g.bulls = m.b.map(([id, wx, d, ph, tp]) => ({ id, wx, d, ph, tp, hit: true, hitP: true })); g.hearts = m.h.map(([id, wx, d, ph]) => ({ id, wx, d, ph })); if (ch2) sync(); }
+          } else if (m.k === 'catch' && g.role === 'guest' && g.state === 'play') { tone([[523, 659], [587, 740], [659, 831], [698, 880], [784, 988], [880, 1109]][m.g % 6], 0.8, 0.05); burst(g, cx + m.wx * W0, py - PH * 0.9, 16, 'heart'); if (m.i >= 0) g.msg = { text: nts[m.i], t }; }
           else if (m.k === 'bonk' && m.to === nt.id && g.state === 'play') { g.stun = 1.1; hurt(g, t, cx + g.pl.wx * W0); }
           else if (m.k === 'won' && g.role === 'guest' && g.state === 'play') win(g, t);
           else if (m.k === 'lost' && g.role === 'guest' && g.state === 'play') lose(g, t);
         }
-        const spd = 0.4 + Math.min(g.got, 6) * 0.03, playing = g.state === 'play';
+        const spd = 0.4 + Math.min(g.got, 12) * 0.02, playing = g.state === 'play';
         g.scroll += (g.state === 'ready' ? 0.05 : spd) * dt;
         if (keys.current.l) g.pl.tx -= dt * 1.9; if (keys.current.r) g.pl.tx += dt * 1.9; g.pl.tx = clamp(g.pl.tx, -1, 1);
         if (g.stun > 0) g.stun -= dt; else g.pl.wx += (g.pl.tx - g.pl.wx) * Math.min(1, dt * 9);
@@ -215,14 +216,14 @@ export function SaandRun({ text, sign }) {
             if (hh.got || hh.d < 0.9 || hh.d > 1.1) return;
             const mine = g.stun <= 0 && Math.abs(hh.wx - g.pl.wx) < 0.22, theirs = two && !P.stun && now > P.stunUntil && Math.abs(hh.wx - P.x) < 0.22;
             if (!mine && !theirs) return;
-            hh.got = true; g.got += 1; tone([[523, 659], [587, 740], [659, 831], [698, 880], [784, 988], [880, 1109]][Math.min(5, g.got - 1)], 0.8, 0.05);
-            burst(g, cx + hh.wx * W0, py - PH * 0.9, 16, 'heart'); g.msg = { text: nts[(g.got - 1) % nts.length], t };
-            if (nt.together) nt.room?.send({ k: 'catch', id: nt.id, i: g.got - 1, wx: hh.wx });
-            if (g.got >= nts.length) { win(g, t); if (nt.together) nt.room?.send({ k: 'won', id: nt.id }); }
+            hh.got = true; g.got += 1; const ni = noteAt(g.got, g.goal, nts.length); tone([[523, 659], [587, 740], [659, 831], [698, 880], [784, 988], [880, 1109]][(g.got - 1) % 6], 0.8, 0.05);
+            burst(g, cx + hh.wx * W0, py - PH * 0.9, 16, 'heart'); if (ni >= 0) g.msg = { text: nts[ni], t };
+            if (nt.together) nt.room?.send({ k: 'catch', id: nt.id, i: ni, g: g.got - 1, wx: hh.wx });
+            if (g.got >= g.goal) { win(g, t); if (nt.together) nt.room?.send({ k: 'won', id: nt.id }); }
             sync();
           });
           g.hearts = g.hearts.filter((hh) => !hh.got && hh.d < 1.3);
-          if (two && t - g.sentS > 0.07) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, got: g.got, bonks: g.bonks, sc: g.scroll, lv: g.lives, b: g.bulls.map((b) => [b.id, +b.wx.toFixed(3), +b.d.toFixed(3), b.ph, b.tp || 'norm']), h: g.hearts.map((q) => [q.id, +q.wx.toFixed(3), +q.d.toFixed(3), q.ph]) }); }
+          if (two && t - g.sentS > 0.07) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, got: g.got, bonks: g.bonks, sc: g.scroll, lv: g.lives, gl: g.goal, ml: g.maxL, b: g.bulls.map((b) => [b.id, +b.wx.toFixed(3), +b.d.toFixed(3), b.ph, b.tp || 'norm']), h: g.hearts.map((q) => [q.id, +q.wx.toFixed(3), +q.d.toFixed(3), q.ph]) }); }
         } else if (playing) {
           g.bulls.forEach((b) => { b.d += spd * 1.55 * dt * (SPM[b.tp] || 1); }); g.hearts.forEach((q) => { q.d += spd * dt; });
           g.bulls = g.bulls.filter((b) => b.d < 1.5); g.hearts = g.hearts.filter((q) => q.d < 1.3);
@@ -283,7 +284,7 @@ export function SaandRun({ text, sign }) {
       <div className="sc-frame rl-frame" style={{ background: '#241a46' }}>
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Saand dash. Drag left and right to dodge the bull and catch the hearts." />
       </div>
-      {hud.state === 'play' && <div className="fx-score" role="status"><span>♥ {hud.got}/{notes.length}</span><span>{Array.from({ length: hud.maxL }, (_, i) => (i < hud.lives ? '❤' : '♡')).join('')}</span></div>}
+      {hud.state === 'play' && <div className="fx-score" role="status"><span>♥ {hud.got}/{hud.goal}</span><span>{Array.from({ length: hud.maxL }, (_, i) => (i < hud.lives ? '❤' : '♡')).join('')}</span></div>}
       {hud.state === 'ready' && <div className="sd-mode"><button type="button" className={!together ? 'on' : ''} onClick={() => setTogether(false)}>Solo</button><button type="button" className={together ? 'on' : ''} onClick={() => setTogether(true)}>Together</button>{together && <i>{peerOn ? 'partner is here ♥' : 'waiting for partner… open this on their phone'}</i>}</div>}
       {hud.state === 'ready' && <div className="sd-pick" role="radiogroup" aria-label="Choose your character">{CHARS.map((c, i) => <button type="button" key={c.n} role="radio" aria-checked={ch === i} className={`sd-ch${ch === i ? ' on' : ''}`} onClick={() => choose(i)}><span>{c.e}</span><b>{c.n}</b></button>)}</div>}
       {hud.state === 'ready' && <button type="button" className="fx-btn" onClick={begin}>go</button>}
