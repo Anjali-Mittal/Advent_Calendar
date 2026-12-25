@@ -23,14 +23,6 @@ const CAL_PATH = RAW_CAL_PATH.startsWith('/') ? RAW_CAL_PATH : `/${RAW_CAL_PATH}
 const trimPath = () => window.location.pathname.replace(/\/+$/, '') || '/';
 const isOnCalendarRoute = () => trimPath() === CAL_PATH.replace(/\/+$/, '');
 
-function ClosedPage() {
-  return (
-    <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: 'radial-gradient(ellipse at 50% 30%, #2a1a3e 0%, #120a22 70%)', color: '#f6e8d8', fontFamily: "'Playfair Display', Georgia, serif", textAlign: 'center', padding: 24 }}>
-      <h1 style={{ margin: 0, fontWeight: 500, fontStyle: 'italic', fontSize: 'clamp(28px, 7vw, 54px)', letterSpacing: '.5px', opacity: 0.92 }}>It's over now.</h1>
-    </main>
-  );
-}
-
 function isOnAdminRoute() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   return path === ADMIN_PATH.replace(/\/+$/, '');
@@ -55,10 +47,9 @@ export function App() {
     setDataSource(res.source);
   }, []);
 
-  const showData = onAdmin || onCal;
   useEffect(() => {
-    if (showData) loadAll();
-  }, [loadAll, showData]);
+    loadAll();
+  }, [loadAll]);
 
   useEffect(() => {
     const onPop = () => { setOnAdmin(isOnAdminRoute()); setOnCal(isOnCalendarRoute()); };
@@ -133,10 +124,9 @@ export function App() {
     );
   }
 
-  if (!onCal) return <ClosedPage />;
-
   return (
     <CalendarView
+      gamesOnly={!onCal}
       gifts={gifts}
       openedSet={openedSet}
       redeemedMap={redeemedMap}

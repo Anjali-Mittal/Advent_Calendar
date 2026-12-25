@@ -28,6 +28,7 @@ export function CalendarView({
   onSubmitReply,
   onRedeemCoupon,
   onRefreshReplies,
+  gamesOnly = false,
 }) {
   const previewDay = useMemo(() => getPreviewDay(), []);
   const reduceMotion = useMemo(
@@ -38,7 +39,7 @@ export function CalendarView({
   const [now, setNow] = useState(() => getNow(previewDay));
   const [activeDay, setActiveDay] = useState(null);
   const [showScrapbook, setShowScrapbook] = useState(false);
-  const [tab, setTab] = useState(() => ({ [FOR_ME_HASH]: 'jar', ...(FOR_ME_IN_NAV ? { '#for-me': 'jar' } : {}), '#games': 'games', '#goodnight': 'night' })[window.location.hash] || (window.location.pathname.replace(/\/+$/, '') === `/${FOR_ME_HASH.slice(1)}` ? 'jar' : 'calendar'));
+  const [tab, setTab] = useState(() => gamesOnly ? 'games' : ({ [FOR_ME_HASH]: 'jar', ...(FOR_ME_IN_NAV ? { '#for-me': 'jar' } : {}), '#games': 'games', '#goodnight': 'night' })[window.location.hash] || (window.location.pathname.replace(/\/+$/, '') === `/${FOR_ME_HASH.slice(1)}` ? 'jar' : 'calendar'));
   // Jar notes live with the replies; keep them out of the door replies.
   const jarNotes = useMemo(
     () => Object.values(allReplies).flat().filter(isJar)
@@ -148,15 +149,15 @@ export function CalendarView({
 
         <header>
           <Wreath />
-          <div className="eyebrow">A little December tradition · {YEAR}</div>
+          <div className="eyebrow">{gamesOnly ? 'Just for fun' : `A little December tradition · ${YEAR}`}</div>
           <div className="banner-wrap">
             <div className="banner">
-              <h1>Countdown to my cutu’s fav holiday</h1>
+              <h1>{gamesOnly ? 'Game corner' : 'Countdown to my cutu’s fav holiday'}</h1>
             </div>
           </div>
-          <p className="subtitle">Open one little surprise each day · Dec 1 – Dec 24</p>
+          {!gamesOnly && <p className="subtitle">Open one little surprise each day · Dec 1 – Dec 24</p>}
 
-          {todayDayNum && !openedSet.has(todayDayNum) && (
+          {!gamesOnly && todayDayNum && !openedSet.has(todayDayNum) && (
             <button type="button" className="today-hero" onClick={jumpToToday}>
               <span className="th-medal" aria-hidden="true">
                 <span className="th-rays" />
@@ -169,7 +170,7 @@ export function CalendarView({
             </button>
           )}
 
-          <div className="progress-wrap">
+          {!gamesOnly && <div className="progress-wrap">
             <div
               className="lights"
               role="progressbar"
@@ -186,7 +187,7 @@ export function CalendarView({
               <span>{openedCount} little moment{openedCount === 1 ? '' : 's'} opened</span>
               <span>of 24</span>
             </div>
-          </div>
+          </div>}
 
           <div className="header-controls">
             <button
@@ -198,17 +199,17 @@ export function CalendarView({
             >
               {musicOn ? 'Music on' : 'Music off'}
             </button>
-            <button
+            {!gamesOnly && <button
               type="button"
               className="scrapbook-pill"
               onClick={() => setShowScrapbook(true)}
             >
               Memories ({openedCount})
-            </button>
+            </button>}
           </div>
         </header>
 
-        <nav className="page-tabs" aria-label="Pages">
+        {!gamesOnly && <nav className="page-tabs" aria-label="Pages">
           <button type="button" aria-pressed={tab === 'calendar'} onClick={() => openTab('calendar')}>Calendar</button>
           <button type="button" aria-pressed={tab === 'games'} onClick={() => openTab('games')}>Games</button>
           <button type="button" aria-pressed={tab === 'night'} onClick={() => openTab('night')}>Goodnight</button>
@@ -217,12 +218,12 @@ export function CalendarView({
               For me{!jarDoneToday && <i aria-label="nothing added today" />}
             </button>
           )}
-        </nav>
+        </nav>}
 
         <main>
           {tab === 'games' && <GamesTab gifts={gifts} now={now} onWish={(wishText) => dropNote(wishText, "jar")} />}
           {tab === 'night' && <GoodnightTab notes={jarNotes} gifts={gifts} now={now} onVoice={url => dropNote(url, 'jar:voice:tuck')} onRefresh={onRefreshReplies} />}
-          <div className="card-wrap" hidden={tab === 'games' || tab === 'night'}>
+          <div className="card-wrap" hidden={gamesOnly || tab === 'games' || tab === 'night'}>
           <div className="grid-card">
           <div className="card-rule"><i /></div>
           <h2 className="card-title">Twenty-Four Little Surprises</h2>
