@@ -18,6 +18,19 @@ const AdminPage = lazy(() =>
 const RAW_ADMIN_PATH = (import.meta.env.VITE_ADMIN_PATH || '/vault-8x3k9m2p7q4r').trim();
 const ADMIN_PATH = RAW_ADMIN_PATH.startsWith('/') ? RAW_ADMIN_PATH : `/${RAW_ADMIN_PATH}`;
 
+const RAW_CAL_PATH = (import.meta.env.VITE_CALENDAR_PATH || '/our-24-days-w7q2m9k4x').trim();
+const CAL_PATH = RAW_CAL_PATH.startsWith('/') ? RAW_CAL_PATH : `/${RAW_CAL_PATH}`;
+const trimPath = () => window.location.pathname.replace(/\/+$/, '') || '/';
+const isOnCalendarRoute = () => trimPath() === CAL_PATH.replace(/\/+$/, '');
+
+function ClosedPage() {
+  return (
+    <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: 'radial-gradient(ellipse at 50% 30%, #2a1a3e 0%, #120a22 70%)', color: '#f6e8d8', fontFamily: "'Playfair Display', Georgia, serif", textAlign: 'center', padding: 24 }}>
+      <h1 style={{ margin: 0, fontWeight: 500, fontStyle: 'italic', fontSize: 'clamp(28px, 7vw, 54px)', letterSpacing: '.5px', opacity: 0.92 }}>It's over now.</h1>
+    </main>
+  );
+}
+
 function isOnAdminRoute() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   return path === ADMIN_PATH.replace(/\/+$/, '');
@@ -25,6 +38,7 @@ function isOnAdminRoute() {
 
 export function App() {
   const [onAdmin, setOnAdmin] = useState(isOnAdminRoute);
+  const [onCal, setOnCal] = useState(isOnCalendarRoute);
   const [gifts, setGifts] = useState(() => buildInitialGiftsMap());
   const [openedSet, setOpenedSet] = useState(() => new Set());
   const [redeemedMap, setRedeemedMap] = useState({});
@@ -41,12 +55,13 @@ export function App() {
     setDataSource(res.source);
   }, []);
 
+  const showData = onAdmin || onCal;
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    if (showData) loadAll();
+  }, [loadAll, showData]);
 
   useEffect(() => {
-    const onPop = () => setOnAdmin(isOnAdminRoute());
+    const onPop = () => { setOnAdmin(isOnAdminRoute()); setOnCal(isOnCalendarRoute()); };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -54,6 +69,7 @@ export function App() {
   const navigate = path => {
     window.history.pushState({}, '', path);
     setOnAdmin(isOnAdminRoute());
+    setOnCal(isOnCalendarRoute());
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -111,11 +127,13 @@ export function App() {
           adminPath={ADMIN_PATH}
           onGiftUpdated={handleGiftUpdated}
           onDeleteReply={handleDeleteReply}
-          onGoCalendar={() => navigate('/')}
+          onGoCalendar={() => navigate(CAL_PATH)}
         />
       </Suspense>
     );
   }
+
+  if (!onCal) return <ClosedPage />;
 
   return (
     <CalendarView
