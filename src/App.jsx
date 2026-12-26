@@ -126,7 +126,7 @@ export function App() {
 
   return (
     <CalendarView
-      gamesOnly={!onCal}
+      closed={!onCal}
       gifts={gifts}
       openedSet={openedSet}
       redeemedMap={redeemedMap}
