@@ -18,6 +18,7 @@ const AdminPage = lazy(() =>
 const RAW_ADMIN_PATH = (import.meta.env.VITE_ADMIN_PATH || '/vault-8x3k9m2p7q4r').trim();
 const ADMIN_PATH = RAW_ADMIN_PATH.startsWith('/') ? RAW_ADMIN_PATH : `/${RAW_ADMIN_PATH}`;
 
+const SITE_CLOSED = import.meta.env.VITE_SITE_CLOSED === '1';
 const RAW_CAL_PATH = (import.meta.env.VITE_CALENDAR_PATH || '/our-24-days-w7q2m9k4x').trim();
 const CAL_PATH = RAW_CAL_PATH.startsWith('/') ? RAW_CAL_PATH : `/${RAW_CAL_PATH}`;
 const trimPath = () => window.location.pathname.replace(/\/+$/, '') || '/';
@@ -126,7 +127,7 @@ export function App() {
 
   return (
     <CalendarView
-      closed={!onCal}
+      closed={SITE_CLOSED && !onCal}
       gifts={gifts}
       openedSet={openedSet}
       redeemedMap={redeemedMap}
