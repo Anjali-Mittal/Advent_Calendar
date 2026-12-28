@@ -32,6 +32,7 @@ const loaders = {
   Polaroid: () => import('./Polaroid'),
   TimeCapsule: () => import('./TimeCapsule'),
   SaandRun: () => import('./SaandRun'),
+  FootballDuo: () => import('./FootballDuo'),
 };
 const scene = (f, n) => lazy(() => loaders[f]().then(m => ({ default: m[n] })));
 
@@ -52,6 +53,7 @@ export const SCENES = {
   gingerbread: { label: 'Gingerbread House', Component: scene('Gingerbread', 'Gingerbread') },
   cocoa: { label: 'Hot Cocoa Rush', Component: scene('CocoaRush', 'CocoaRush') },
   reindeer: { label: 'Reindeer Run', Component: scene('ReindeerRun', 'ReindeerRun') },
+  football: { label: 'Football (two players, or vs bot)', Component: scene('FootballDuo', 'FootballDuo') },
   saand: { label: 'Saand Dash (dodge the bull, hearts reveal notes, 2 players online)', Component: scene('SaandRun', 'SaandRun') },
   tree: { label: 'Memory Tree', Component: scene('MemoryTree', 'MemoryTree') },
   wish: { label: 'Falling Star Wish', Component: scene('StarWish', 'StarWish') },

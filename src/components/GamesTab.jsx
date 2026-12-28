@@ -10,6 +10,7 @@ const GAMES = [
   ['gingerbread', '🏠', 'Gingerbread House', 'Build it. Decorate it.'],
   ['cocoa', '☕', 'Hot Cocoa Rush', 'Fill orders. Beat clock.'],
   ['reindeer', '🦌', 'Reindeer Run', 'Tap to jump.'],
+  ['football', '⚽', 'Football', 'Two players. First to 5.'],
   ['saand', '🐂', 'Saand Dash', 'Dodge the bull. Catch hearts.'],
   ['skate', '⛸️', 'Ice Skating', 'Skate together. Collect notes.'],
   ['cookies', '🍪', 'Bake Cookies', 'Mix, cut, bake, ice.'],
