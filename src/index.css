@@ -2541,9 +2541,24 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 @keyframes sdBeat{50%{transform:scale(1.18)}}
 .sd-go.sd-in{position:static;transform:none;margin:12px auto 0;display:block}
 
-.fb-score{position:fixed;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));z-index:6;display:flex;align-items:center;gap:12px;padding:8px 18px;border-radius:26px;background:#1a0f2aaa;border:1px solid #ffffff2a;backdrop-filter:blur(12px);color:#fff1de;font:600 14px system-ui,sans-serif;box-shadow:0 8px 22px #0006;pointer-events:none}
-.fb-score b{font:700 26px 'Playfair Display',Georgia,serif;min-width:20px;text-align:center}
-.fb-score i{opacity:.6}
-.fb-intro .sd-pick,.fb-intro .sd-mode{position:static;transform:none;max-width:none;margin:0 auto 10px;justify-content:center;box-shadow:none;background:#ffffff12}
-.fb-intro .sd-mode{background:none;border:0}
-.fb-intro .sd-ch{min-width:84px}
+/* Football arcade UI */
+.fb-score{position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));z-index:6;display:flex;align-items:stretch;gap:0;border-radius:18px;overflow:hidden;box-shadow:0 5px 0 #0a1130,0 10px 22px #0007;pointer-events:none;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;border:3px solid #fff}
+.fb-side{display:flex;align-items:center;gap:8px;padding:5px 14px;color:#fff;min-width:88px;justify-content:center}
+.fb-side b{font-size:30px;font-weight:900;line-height:1;min-width:20px;text-align:center}
+.fb-side small{font-size:11px;font-weight:800;letter-spacing:.6px;opacity:.95}
+.fb-mid{display:flex;align-items:center;padding:0 10px;background:#121c3b;color:#ffd23f;font-size:10px;font-weight:900;letter-spacing:.8px;white-space:nowrap}
+.fb-intro{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:5;width:min(92vw,420px);padding:18px 18px 14px;border-radius:26px;text-align:center;background:#fff;color:#121c3b;border:4px solid #121c3b;box-shadow:0 8px 0 #0a1130,0 16px 36px #0008;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+.fb-intro h3{margin:0 0 12px;font-size:30px;font-weight:900;font-style:italic;letter-spacing:1px;color:#121c3b}
+.fb-pick,.fb-mode{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+.fb-ch{flex:1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:16px;border:3px solid #d7dcf0;background:#f3f5ff;cursor:pointer;font:800 15px system-ui,sans-serif;color:#121c3b}
+.fb-ch i{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #121c3b}
+.fb-ch.on{border-color:var(--kit);background:#fff;box-shadow:0 4px 0 var(--kit);transform:translateY(-2px)}
+.fb-mode button{flex:1;padding:10px 6px;border-radius:14px;border:3px solid #121c3b;background:#fff;font:900 13px system-ui,sans-serif;letter-spacing:.5px;color:#121c3b;cursor:pointer}
+.fb-mode button.on{background:#121c3b;color:#ffd23f}
+.fb-status{margin:-2px 0 12px;font:700 13px system-ui,sans-serif;color:#7a84a8}
+.fb-status.ok{color:#18a957}
+.fb-btn{display:block;width:100%;padding:14px;border-radius:18px;border:3px solid #121c3b;background:#ffd23f;color:#121c3b;font:900 22px system-ui,sans-serif;letter-spacing:1.5px;cursor:pointer;box-shadow:0 6px 0 #c99a00;transition:transform .08s,box-shadow .08s}
+.fb-btn:active{transform:translateY(5px);box-shadow:0 1px 0 #c99a00}
+.fb-intro p{margin:12px 0 0;font:700 12px system-ui,sans-serif;color:#7a84a8;letter-spacing:.4px}
+.fb-again{position:fixed;left:50%;transform:translateX(-50%);bottom:max(28px,env(safe-area-inset-bottom));width:min(78vw,300px);z-index:6}
+.fb-again:active{transform:translateX(-50%) translateY(5px)}
