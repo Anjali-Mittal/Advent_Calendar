@@ -133,8 +133,9 @@ export function FootballDuo() {
       const nx = dx / d, ny = dy / d; b.x = p.x + nx * md; b.y = p.y + ny * md;
       const rv = (b.vx - p.vx) * nx + (b.vy - p.vy) * ny;
       if (rv < 0) { b.vx -= 1.85 * rv * nx; b.vy -= 1.85 * rv * ny; }
-      const sp = Math.hypot(b.vx, b.vy); if (sp < 95) { b.vx += nx * (95 - sp); b.vy += ny * (95 - sp); }
-      const s2 = Math.hypot(b.vx, b.vy); if (s2 > 300) { b.vx *= 300 / s2; b.vy *= 300 / s2; }
+      const sp = Math.hypot(b.vx, b.vy); if (sp < 120) { b.vx += nx * (120 - sp); b.vy += ny * (120 - sp); }
+      const edge = Math.min(b.x, W - b.x, b.y, H - b.y); if (edge < 12) { const cx2 = W / 2 - b.x, cy2 = H / 2 - b.y, cl = Math.hypot(cx2, cy2) || 1; b.vx += (cx2 / cl) * 70; b.vy += (cy2 / cl) * 70; }
+      const s2 = Math.hypot(b.vx, b.vy); if (s2 > 340) { b.vx *= 340 / s2; b.vy *= 340 / s2; }
       kickSfx(); g.shake = 0.08;
     };
     const stepBall = (g, dt) => {
@@ -145,7 +146,7 @@ export function FootballDuo() {
       if (b.y > H - BR) { if (inGoal) return 1; b.y = H - BR; b.vy = -Math.abs(b.vy) * 0.85; }
       return -1;
     };
-    let animT = 0, ballAng = 0;
+    let animT = 0, ballAng = 0, touch = false, dragging = false, anchor = null;
     return {
       frame(t, dtRaw) {
         const dt = Math.min(dtRaw, 0.04); animT = t; let g = G.current; const nt = net.current, P = peer.current, now = performance.now() / 1000;
@@ -162,7 +163,7 @@ export function FootballDuo() {
         flip = g.role === 'guest';
         // my player
         const me = g.me, ox0 = me.x, oy0 = me.y;
-        const dx = me.tx - me.x, dy = me.ty - me.y, dd = Math.hypot(dx, dy), step = Math.min(dd, 150 * dt); if (dd > 0.01) { me.x += (dx / dd) * step; me.y += (dy / dd) * step; }
+        const dx = me.tx - me.x, dy = me.ty - me.y, dd = Math.hypot(dx, dy), step = Math.min(dd * Math.min(1, dt * 16), 300 * dt); if (dd > 0.01) { me.x += (dx / dd) * step; me.y += (dy / dd) * step; }
         me.x = clamp(me.x, PR, W - PR); me.y = clamp(me.y, PR, H - PR); me.vx = (me.x - ox0) / dt; me.vy = (me.y - oy0) / dt;
         // opponent
         const op = g.opp; const px0 = op.x, py0 = op.y;
@@ -172,7 +173,7 @@ export function FootballDuo() {
             if (b.y < H * 0.56) { const gx = W / 2, gy = H, ux = gx - b.x, uy = gy - b.y, ul = Math.hypot(ux, uy) || 1; tx = b.x - (ux / ul) * (PR + BR) * 0.9; ty = b.y - (uy / ul) * (PR + BR) * 0.9; }
             else { tx = W / 2 + (b.x - W / 2) * 0.35; ty = H * 0.2; }
           } else { tx = W / 2; ty = H * 0.22; }
-          const ddx = tx - op.x, ddy = ty - op.y, dl = Math.hypot(ddx, ddy), st2 = Math.min(dl, 70 * dt); if (dl > 0.01) { op.x += (ddx / dl) * st2; op.y += (ddy / dl) * st2; }
+          const ddx = tx - op.x, ddy = ty - op.y, dl = Math.hypot(ddx, ddy), st2 = Math.min(dl, 78 * dt); if (dl > 0.01) { op.x += (ddx / dl) * st2; op.y += (ddy / dl) * st2; }
         } else { op.x += (P.x - op.x) * Math.min(1, dt * 14); op.y += (P.y - op.y) * Math.min(1, dt * 14); }
         op.x = clamp(op.x, PR, W - PR); op.y = clamp(op.y, PR, H - PR); op.vx = (op.x - px0) / dt; op.vy = (op.y - py0) / dt;
         if (g.kickoff && (Math.abs(me.vx) + Math.abs(me.vy) > 8 || g.role === 'solo')) { g.kickoff -= dt; if (g.kickoff <= 0) g.kickoff = 0; }
@@ -181,6 +182,8 @@ export function FootballDuo() {
           if (g.st === 'play') {
             collide(me, g.ball, g); collide(op, g.ball, g);
             const gl = stepBall(g, dt);
+            const bb = g.ball; if (!g.anc || Math.hypot(bb.x - g.anc.x, bb.y - g.anc.y) > 5) g.anc = { x: bb.x, y: bb.y, t };
+            else if (!g.kickoff && t - g.anc.t > 1.6) { if (Math.min(bb.x, W - bb.x, bb.y, H - bb.y) < 16) { bb.x = W / 2 + (r() - 0.5) * 30; bb.y = H / 2 + (r() - 0.5) * 30; bb.vx = 0; bb.vy = 0; } else { bb.vx += (r() - 0.5) * 120; bb.vy += (r() - 0.5) * 120; } burst(g, sx(bb.x), sy(bb.y), 12, '#ffe6a8'); g.anc = null; }
             if (gl >= 0) { const who = gl; g.sc[who] += 1; g.last = who; g.goalT = t; g.st = (g.sc[0] >= WIN || g.sc[1] >= WIN) ? 'over' : 'goal'; goalSfx(); burst(g, w / 2, h / 2, 40, '#ff9ab5'); g.shake = 0.3; if (g.st === 'over') g.over = t; sync(); }
           } else if (g.st === 'goal' && t - g.goalT > 1.7) {
             g.st = 'play'; g.ball = { x: W / 2, y: H / 2, vx: 0, vy: 0 }; me.x = W / 2; me.y = H * 0.78; me.tx = me.x; me.ty = me.y; if (g.role === 'solo') { op.x = W / 2; op.y = H * 0.22; } g.kickoff = 1; whistle(); sync();
@@ -210,13 +213,13 @@ export function FootballDuo() {
           const q = t - (g.st === 'goal' ? g.goalT : g.over || t), a = clamp(q * 4, 0, 1), mine = (g.last === 0) === (g.role !== 'guest');
           ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${Math.min(w * 0.2, 90)}px ${SCRIPT}`; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(20,6,30,.9)'; ctx.shadowBlur = 18; ctx.fillStyle = mine ? '#ffe6a8' : '#ffc0d0'; ctx.fillText(g.st === 'over' ? (mine ? 'You win!' : 'You lose!') : 'GOAL!', w / 2, h * 0.47 + Math.sin(q * 3) * 4); ctx.restore();
         }
-        if (g.kickoff && g.st === 'play') { ctx.save(); ctx.globalAlpha = 0.75; ctx.font = `600 ${Math.max(16, w * 0.045)}px ${SCRIPT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4dc'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8; ctx.fillText('drag to move, hit the ball', w / 2, oy + H * sc * 0.62); ctx.restore(); }
+        if (g.kickoff && g.st === 'play') { ctx.save(); ctx.globalAlpha = 0.75; ctx.font = `600 ${Math.max(16, w * 0.045)}px ${SCRIPT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4dc'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8; ctx.fillText('drag anywhere to move', w / 2, oy + H * sc * 0.62); ctx.restore(); }
         ctx.restore();
         ctx.drawImage(grainCv, 0, 0, w, h); ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
       },
-      down(x, y) { const [wx, wy] = toW(x, y); G.current.me.tx = clamp(wx, PR, W - PR); G.current.me.ty = clamp(wy, PR, H - PR); },
-      move(x, y) { const [wx, wy] = toW(x, y); G.current.me.tx = clamp(wx, PR, W - PR); G.current.me.ty = clamp(wy, PR, H - PR); },
-      up() {},
+      down(x, y) { const m = G.current.me; touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0; dragging = true; const [wx, wy] = toW(x, y); anchor = { wx, wy, mx: m.x, my: m.y }; if (!touch) { m.tx = clamp(wx, PR, W - PR); m.ty = clamp(wy, PR, H - PR); } },
+      move(x, y) { const m = G.current.me, [wx, wy] = toW(x, y); if (touch) { if (!dragging || !anchor) return; m.tx = clamp(anchor.mx + (wx - anchor.wx) * 1.6, PR, W - PR); m.ty = clamp(anchor.my + (wy - anchor.wy) * 1.6, PR, H - PR); } else { m.tx = clamp(wx, PR, W - PR); m.ty = clamp(wy, PR, H - PR); } },
+      up() { dragging = false; anchor = null; },
     };
   }, []);
 
