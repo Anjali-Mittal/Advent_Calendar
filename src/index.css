@@ -2562,3 +2562,6 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .fb-intro p{margin:12px 0 0;font:700 12px system-ui,sans-serif;color:#7a84a8;letter-spacing:.4px}
 .fb-again{position:fixed;left:50%;transform:translateX(-50%);bottom:max(28px,env(safe-area-inset-bottom));width:min(78vw,300px);z-index:6}
 .fb-again:active{transform:translateX(-50%) translateY(5px)}
+.fb-btn:disabled,.sd-go:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;animation:none;filter:grayscale(.4);transform:none}
+.fb-btn:disabled{font-size:15px}
+.sd-go:disabled{font-size:15px!important}

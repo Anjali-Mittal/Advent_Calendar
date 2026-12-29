@@ -43,6 +43,7 @@ export function FootballDuo() {
   };
   const begin = () => {
     const online = mode === 'online';
+    if (online && !peerOn) return;
     G.current = fresh('play', online ? 'host' : 'solo', chRef.current);
     if (online && peer.current.seen > -50) G.current.opp.ch = peer.current.ch === chRef.current ? 1 - chRef.current : peer.current.ch;
     G.current.kickoff = 1; whistle(); sync();
@@ -234,7 +235,7 @@ export function FootballDuo() {
           </div>
           <div className="fb-mode"><button type="button" className={mode === 'solo' ? 'on' : ''} onClick={() => setMode('solo')}>VS BOT</button><button type="button" className={mode === 'online' ? 'on' : ''} onClick={() => setMode('online')}>TWO PHONES</button></div>
           {mode === 'online' && <div className={`fb-status${peerOn ? ' ok' : ''}`}>{peerOn ? 'Partner is here' : 'Waiting for partner… open this on their phone'}</div>}
-          <button type="button" className="fb-btn" onClick={begin}>KICK OFF</button>
+          <button type="button" className="fb-btn" disabled={mode === 'online' && !peerOn} onClick={begin}>{mode === 'online' && !peerOn ? 'WAITING FOR PARTNER…' : 'KICK OFF'}</button>
           <p>First to {WIN} goals wins</p>
         </div>
       )}

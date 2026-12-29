@@ -64,7 +64,8 @@ export function SaandRun({ text, sign }) {
   const choose = (i) => { setCh(i); G.current.ch = i; tone([523 + i * 60], 0.25, 0.04); };
   const hudRef = useRef(setHud); hudRef.current = setHud;
   const sync = () => { const g = G.current; hudRef.current({ state: g.state, got: g.got, bonks: g.bonks, lives: g.lives, maxL: g.maxL, goal: g.goal }); };
-  const begin = () => { G.current = fresh('play', G.current.ch, 'host', net.current.together && peerOnRef.current ? 5 : 3); sync(); tone([392, 523], 0.4, 0.04); if (net.current.together) net.current.room?.send({ k: 'go', id: net.current.id }); };
+  const begin = () => {
+    if (net.current.together && !peerOnRef.current) return; G.current = fresh('play', G.current.ch, 'host', net.current.together && peerOnRef.current ? 5 : 3); sync(); tone([392, 523], 0.4, 0.04); if (net.current.together) net.current.room?.send({ k: 'go', id: net.current.id }); };
   useEffect(() => {
     const dn = (e) => { if (/^(ArrowLeft|a|A)$/.test(e.key)) keys.current.l = true; if (/^(ArrowRight|d|D)$/.test(e.key)) keys.current.r = true; };
     const up = (e) => { if (/^(ArrowLeft|a|A)$/.test(e.key)) keys.current.l = false; if (/^(ArrowRight|d|D)$/.test(e.key)) keys.current.r = false; };
@@ -287,7 +288,7 @@ export function SaandRun({ text, sign }) {
       {hud.state === 'play' && <div className="sd-hud" role="status"><div className="sd-bar" aria-label={`${hud.got} of ${hud.goal} hearts`}><i style={{ width: `${Math.min(100, (hud.got / hud.goal) * 100)}%` }} /><b>♥ {hud.got}<small>/{hud.goal}</small></b></div><div className="sd-lives">{Array.from({ length: hud.maxL }, (_, i) => <span key={i} className={i < hud.lives ? 'on' : ''}>{i < hud.lives ? '❤' : '♡'}</span>)}</div></div>}
       {hud.state === 'ready' && <div className="sd-mode"><button type="button" className={!together ? 'on' : ''} onClick={() => setTogether(false)}>Solo</button><button type="button" className={together ? 'on' : ''} onClick={() => setTogether(true)}>Together</button>{together && <i>{peerOn ? 'partner is here ♥' : 'waiting for partner… open this on their phone'}</i>}</div>}
       {hud.state === 'ready' && <div className="sd-pick" role="radiogroup" aria-label="Choose your character">{CHARS.map((c, i) => <button type="button" key={c.n} role="radio" aria-checked={ch === i} className={`sd-ch${ch === i ? ' on' : ''}`} onClick={() => choose(i)}><span>{c.e}</span><b>{c.n}</b></button>)}</div>}
-            {hud.state === 'ready' && <div className="sd-intro"><h3>Saand Dash</h3><div className="sd-rules"><span>👆 drag to dodge</span><span>♥ catch hearts</span><span>🐂 {together && peerOn ? '5' : '3'} lives</span></div><p>Fast black bulls, golden zig-zaggers and herds.</p><button type="button" className="fx-btn sd-go sd-in" onClick={begin}>Let's go</button></div>}
+            {hud.state === 'ready' && <div className="sd-intro"><h3>Saand Dash</h3><div className="sd-rules"><span>👆 drag to dodge</span><span>♥ catch hearts</span><span>🐂 {together && peerOn ? '5' : '3'} lives</span></div><p>Fast black bulls, golden zig-zaggers and herds.</p><button type="button" className="fx-btn sd-go sd-in" disabled={together && !peerOn} onClick={begin}>{together && !peerOn ? 'Waiting for partner…' : "Let's go"}</button></div>}
       {over && <button type="button" className="fx-btn sd-go" onClick={begin}>Play again</button>}
       {hud.state === 'won' && G.current.endShown && <EndNotes text={text} fallback={`${hud.bonks ? `Bonked ${hud.bonks} time${hud.bonks > 1 ? 's' : ''}` : 'Not one bonk'}. Every heart caught.`} sign={sign || 'me'} />}
     </div>
