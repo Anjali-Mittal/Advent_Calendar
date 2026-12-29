@@ -35,6 +35,7 @@ const loaders = {
   FootballDuo: () => import('./FootballDuo'),
   AirHockey: () => import('./AirHockey'),
   BumperCars: () => import('./BumperCars'),
+  MiniGolf: () => import('./MiniGolf'),
 };
 const scene = (f, n) => lazy(() => loaders[f]().then(m => ({ default: m[n] })));
 
@@ -55,6 +56,7 @@ export const SCENES = {
   gingerbread: { label: 'Gingerbread House', Component: scene('Gingerbread', 'Gingerbread') },
   cocoa: { label: 'Hot Cocoa Rush', Component: scene('CocoaRush', 'CocoaRush') },
   reindeer: { label: 'Reindeer Run', Component: scene('ReindeerRun', 'ReindeerRun') },
+  golf: { label: 'Mini Golf (5 holes, solo or two players)', Component: scene('MiniGolf', 'MiniGolf') },
   bumper: { label: 'Bumper Cars (two players, or vs bot)', Component: scene('BumperCars', 'BumperCars') },
   hockey: { label: 'Air Hockey (two players, or vs bot)', Component: scene('AirHockey', 'AirHockey') },
   football: { label: 'Football (two players, or vs bot)', Component: scene('FootballDuo', 'FootballDuo') },
