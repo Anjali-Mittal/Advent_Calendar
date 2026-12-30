@@ -4,7 +4,7 @@ import { openRoom } from '../../lib/room';
 
 // Bumper cars: shove the other car off the shrinking arena. Vs bot, or two phones online (host runs physics).
 const TAU = Math.PI * 2;
-const W = 100, H = 160, CX = 50, CY = 80, CARR = 7.6, R0 = 46, RMIN = 27, WIN = 3;
+const W = 100, H = 160, CX = 50, CY = 80, CARR = 6.6, R0 = 47, RMIN = 31, WIN = 3;
 const KITS = [
   { n: 'Anjali', kit: '#ff6fa3', dark: '#b8346a', hair: '#1f1416', skin: '#e9bf9a', long: true },
   { n: 'Satwik', kit: '#4f8bff', dark: '#2756b8', hair: '#1a1210', skin: '#d9a47a', long: false },
@@ -102,22 +102,22 @@ export function BumperCars() {
       g.cars.forEach((c, i) => {
         if (c.fall) return;
         const inp = g.in[i], m = Math.hypot(inp.ax, inp.ay), mm = Math.min(1, m);
-        if (m > 0.01) { c.vx += (inp.ax / m) * mm * 330 * dt; c.vy += (inp.ay / m) * mm * 330 * dt; }
-        const sp = Math.hypot(c.vx, c.vy), cap = t - c.dashT < 0.35 ? 300 : 120; if (sp > cap) { c.vx *= cap / sp; c.vy *= cap / sp; }
-        const f = 0.6 ** dt; c.vx *= f; c.vy *= f; c.x += c.vx * dt; c.y += c.vy * dt;
+        if (m > 0.01) { c.vx += (inp.ax / m) * mm * 240 * dt; c.vy += (inp.ay / m) * mm * 240 * dt; }
+        const sp = Math.hypot(c.vx, c.vy), cap = t - c.dashT < 0.4 ? 190 : 68; if (sp > cap) { c.vx *= cap / sp; c.vy *= cap / sp; }
+        const f = 0.28 ** dt; c.vx *= f; c.vy *= f; c.x += c.vx * dt; c.y += c.vy * dt;
       });
       if (!a.fall && !b.fall) {
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, md = CARR * 2;
         if (d < md) {
           const nx = dx / d, ny = dy / d, ov = (md - d) / 2; a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
           const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-          if (rv < 0) { const j = -(1 + 1.25) * rv / 2; a.vx -= j * nx; a.vy -= j * ny; b.vx += j * nx; b.vy += j * ny; bonk(-rv); g.shake = Math.min(0.25, -rv / 500); spark(g, sx((a.x + b.x) / 2), sy((a.y + b.y) / 2), 10, ['#ffd23f', '#fff', '#ff6fa3']); }
+          if (rv < 0) { const j = -(1 + 0.95) * rv / 2; a.vx -= j * nx; a.vy -= j * ny; b.vx += j * nx; b.vy += j * ny; bonk(-rv); g.shake = Math.min(0.25, -rv / 500); spark(g, sx((a.x + b.x) / 2), sy((a.y + b.y) / 2), 10, ['#ffd23f', '#fff', '#ff6fa3']); }
         }
       }
       g.cars.forEach((c, i) => { if (!c.fall && Math.hypot(c.x - CX, c.y - CY) > g.R + CARR * 0.35) { c.fall = t; g.fallen = i; } });
     };
     let animT = 0, touch = false, dragging = false, anchor = null, downT = 0, moved = 0, dashCount = 0;
-    const doDash = (g, i, t) => { const c = g.cars[i]; if (t - c.dashT < 1.4 || c.fall) return; c.dashT = t; const sp = Math.hypot(c.vx, c.vy), ux = sp > 5 ? c.vx / sp : (g.in[i].ax || 0), uy = sp > 5 ? c.vy / sp : (g.in[i].ay || -1); const ul = Math.hypot(ux, uy) || 1; c.vx += (ux / ul) * 190; c.vy += (uy / ul) * 190; whoosh(); };
+    const doDash = (g, i, t) => { const c = g.cars[i]; if (t - c.dashT < 1.4 || c.fall) return; c.dashT = t; const sp = Math.hypot(c.vx, c.vy), ux = sp > 5 ? c.vx / sp : (g.in[i].ax || 0), uy = sp > 5 ? c.vy / sp : (g.in[i].ay || -1); const ul = Math.hypot(ux, uy) || 1; c.vx += (ux / ul) * 125; c.vy += (uy / ul) * 125; whoosh(); };
     return {
       frame(t, dtRaw) {
         const dt = Math.min(dtRaw, 0.04); animT = t; let g = G.current; const nt = net.current, P = peer.current, now = performance.now() / 1000;
@@ -138,15 +138,15 @@ export function BumperCars() {
           if (g.st === 'play' && !b.fall && !a.fall) {
             const dx = a.x - CX, dy = a.y - CY, dl = Math.hypot(dx, dy) || 1, bd = Math.hypot(b.x - CX, b.y - CY);
             let tx = a.x - (dx / dl) * CARR * 1.6, ty = a.y - (dy / dl) * CARR * 1.6;
-            if (bd > g.R - 13) { tx = CX; ty = CY; }
-            ax = tx - b.x; ay = ty - b.y; const al = Math.hypot(ax, ay) || 1; const k = Math.min(1, al / 14); ax = (ax / al) * 0.78 * k; ay = (ay / al) * 0.78 * k;
-            if (t - b.dashT > 2.6 && Math.hypot(a.x - b.x, a.y - b.y) < CARR * 4.5 && bd < g.R - 14) doDash(g, 1, t);
+            if (bd > g.R - 21) { tx = CX; ty = CY; }
+            ax = tx - b.x; ay = ty - b.y; const al = Math.hypot(ax, ay) || 1; const k = Math.min(1, al / 14); ax = (ax / al) * 0.7 * k; ay = (ay / al) * 0.7 * k;
+            if (t - b.dashT > 4.5 && Math.random() < 0.02 && Math.hypot(a.x - b.x, a.y - b.y) < CARR * 4.5 && bd < g.R - 24) doDash(g, 1, t);
           }
           g.in[1] = { ax, ay };
         } else if (g.role === 'host') { g.in[1] = { ax: P.ax, ay: P.ay }; if (P.dash !== g.dashSeen) { g.dashSeen = P.dash; doDash(g, 1, t); } }
         if (g.role !== 'guest') {
           if (g.st === 'play') {
-            g.rt += dt; g.R = Math.max(RMIN, R0 - g.rt * 0.55); if (g.tip > 0) g.tip -= dt * 0.25;
+            g.rt += dt; g.R = Math.max(RMIN, R0 - Math.max(0, g.rt - 6) * 0.42); if (g.tip > 0) g.tip -= dt * 0.25;
             stepCars(g, t, dt);
             const fl = g.cars.findIndex((c) => c.fall);
             if (fl >= 0 && !g.endT) g.endT = t;
@@ -165,7 +165,7 @@ export function BumperCars() {
         const meK = KITS[g.ch] || KITS[0], opK = KITS[g.oppCh] || KITS[1], me = g.cars[mi], op = g.cars[1 - mi];
         [[me, meK, 'YOU', true], [op, opK, nt.online ? opK.n : 'BOT', false]].sort((p, q) => sy(p[0].y) - sy(q[0].y)).forEach(([c, K, nm, isMe]) => drawCar(c, K, nm, t, isMe));
         for (let j = g.fx.length - 1; j >= 0; j--) { const q = g.fx[j]; q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.rot += dt * 6; if (q.age > q.life) { g.fx.splice(j, 1); continue; } ctx.save(); ctx.globalAlpha = clamp(1 - q.age / q.life, 0, 1); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillStyle = q.col; ctx.fillRect(-q.s / 2, -q.s / 4, q.s, q.s / 2); ctx.restore(); }
-        if (g.tip > 0 && g.st === 'play') { ctx.save(); ctx.globalAlpha = clamp(g.tip, 0, 1); pill('drag to drive · tap to dash', w / 2, oy + H * sc * 0.93, 'rgba(13,10,38,.85)', Math.max(13, w * 0.038)); ctx.restore(); }
+        if (g.tip > 0 && g.st === 'play') { ctx.save(); ctx.globalAlpha = clamp(g.tip, 0, 1); pill('drag to steer · tap to dash · let go to brake', w / 2, oy + H * sc * 0.93, 'rgba(13,10,38,.85)', Math.max(13, w * 0.038)); ctx.restore(); }
         if (g.st === 'goal' || g.st === 'over') {
           const q = t - (g.st === 'goal' ? g.goalT : g.over || t), a2 = clamp(q * 5, 0, 1), mine = (g.last === 0) === (g.role !== 'guest'), sz = Math.min(w * 0.17, 76), pop = 1 + Math.max(0, 0.25 - q) * 2;
           ctx.save(); ctx.globalAlpha = a2; ctx.translate(w / 2, h * 0.46); ctx.rotate(-0.06); ctx.scale(pop, pop); ctx.font = `900 italic ${sz}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#0d0a26'; const label = g.st === 'over' ? (mine ? 'YOU WIN!' : 'YOU LOSE') : (mine ? 'KNOCKED OUT!' : 'YOU FELL!'); ctx.strokeText(label, 0, 0); ctx.fillStyle = mine ? '#ffd23f' : '#ff7b9c'; ctx.fillText(label, 0, 0); ctx.restore();
@@ -175,7 +175,7 @@ export function BumperCars() {
       down(x, y) { touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0; dragging = true; const [wx, wy] = toW(x, y); anchor = { wx, wy }; downT = performance.now(); moved = 0; if (!touch) { const g = G.current, c = g.cars[g.role === 'guest' ? 1 : 0]; g.in[g.role === 'guest' ? 1 : 0] = { ax: clamp((wx - c.x) / 18, -1, 1), ay: clamp((wy - c.y) / 18, -1, 1) }; } },
       move(x, y) {
         const g = G.current, i = g.role === 'guest' ? 1 : 0, [wx, wy] = toW(x, y);
-        if (touch) { if (!dragging || !anchor) return; const dx = wx - anchor.wx, dy = wy - anchor.wy; moved = Math.max(moved, Math.hypot(dx, dy)); g.in[i] = { ax: clamp(dx / 16, -1, 1), ay: clamp(dy / 16, -1, 1) }; }
+        if (touch) { if (!dragging || !anchor) return; const dx = wx - anchor.wx, dy = wy - anchor.wy; moved = Math.max(moved, Math.hypot(dx, dy)); g.in[i] = { ax: clamp(dx / 9, -1, 1), ay: clamp(dy / 9, -1, 1) }; }
         else { const c = g.cars[i]; g.in[i] = { ax: clamp((wx - c.x) / 18, -1, 1), ay: clamp((wy - c.y) / 18, -1, 1) }; }
       },
       up() { const g = G.current, i = g.role === 'guest' ? 1 : 0; if (dragging && performance.now() - downT < 260 && moved < 3) { if (g.role === 'guest') { dashCount += 1; } else doDash(g, 0, animT); } if (touch) g.in[i] = { ax: 0, ay: 0 }; dragging = false; anchor = null; },
