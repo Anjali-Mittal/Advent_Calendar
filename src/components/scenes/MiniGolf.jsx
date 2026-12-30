@@ -17,8 +17,23 @@ const RAW = [
   { par: 4, poly: rectPoly, walls: [[[22, 110], [40, 110]], [[60, 110], [78, 110]], [[22, 62], [40, 62]], [[60, 62], [78, 62]]], bump: [], mills: [{ x: 50, y: 110, len: 30, spd: 1.5 }, { x: 50, y: 62, len: 30, spd: -2 }], tee: [50, 134], cup: [50, 30] },
   { par: 4, poly: rectPoly, walls: [], bump: [[36, 112, 5], [64, 112, 5], [50, 92, 6], [30, 72, 5], [70, 72, 5], [50, 52, 6], [38, 32, 4.5], [62, 32, 4.5]], tee: [50, 132], cup: [50, 22] },
   { par: 5, poly: rectPoly, walls: [[[22, 112], [64, 112]], [[36, 82], [78, 82]]], bump: [[30, 34, 4.5], [70, 34, 4.5]], mills: [{ x: 50, y: 56, len: 34, spd: -2.2 }], tee: [34, 134], cup: [50, 24] },
+  { par: 3, poly: rectPoly, walls: [], bump: [[38, 38, 4], [62, 38, 4], [50, 52, 4], [50, 24, 4], [26, 62, 4], [74, 62, 4]], tee: [50, 130], cup: [50, 38] },
+  { par: 3, poly: rectPoly, walls: [], bump: [[30, 102, 5], [50, 102, 5], [70, 102, 5], [40, 72, 5], [60, 72, 5]], tee: [50, 134], cup: [50, 28] },
+  { par: 3, poly: rectPoly, walls: [], bump: [[30, 52, 5], [70, 52, 5]], mills: [{ x: 50, y: 82, len: 34, spd: 1.8 }], tee: [50, 134], cup: [50, 26] },
+  { par: 3, poly: rectPoly, walls: [[[50, 38], [50, 112]]], bump: [], tee: [66, 134], cup: [34, 26] },
+  { par: 3, poly: rectPoly, walls: [[[22, 102], [58, 68]]], bump: [], tee: [34, 134], cup: [38, 26] },
+  { par: 4, poly: [[22, 18], [78, 18], [78, 72], [48, 72], [48, 142], [22, 142]], walls: [], bump: [], mills: [{ x: 63, y: 48, len: 30, spd: 1.7 }], tee: [35, 128], cup: [64, 28] },
+  { par: 4, poly: rectPoly, walls: [], bump: [], mills: [{ x: 35, y: 110, len: 28, spd: 1.4 }, { x: 65, y: 80, len: 28, spd: -1.8 }, { x: 35, y: 50, len: 28, spd: 2 }], tee: [50, 134], cup: [50, 26] },
+  { par: 5, poly: rectPoly, walls: [[[22, 115], [66, 115]], [[34, 90], [78, 90]], [[22, 65], [66, 65]], [[34, 40], [78, 40]]], bump: [], tee: [50, 134], cup: [56, 26] },
+  { par: 3, poly: rectPoly, walls: [], bump: [[68, 80, 5], [59, 64.4, 5], [41, 64.4, 5], [32, 80, 5], [41, 95.6, 5], [59, 95.6, 5]], tee: [50, 134], cup: [50, 80] },
+  { par: 3, poly: [[38, 18], [62, 18], [62, 60], [78, 60], [78, 142], [22, 142], [22, 100], [38, 100]], walls: [], bump: [], tee: [50, 130], cup: [50, 28] },
+  { par: 4, poly: rectPoly, walls: [[[22, 110], [70, 110]], [[70, 110], [70, 50]], [[70, 50], [34, 50]]], bump: [], tee: [60, 28], cup: [48, 90] },
 ];const XS = 1.38, mx = (x) => 50 + (x - 50) * XS;
-const HOLES = RAW.map((hh) => ({ ...hh, poly: hh.poly.map(([x, y]) => [mx(x), y]), walls: hh.walls.map((sg) => sg.map(([x, y]) => [mx(x), y])), bump: hh.bump.map(([x, y, r]) => [mx(x), y, r * 1.1]), tee: [mx(hh.tee[0]), hh.tee[1]], cup: [mx(hh.cup[0]), hh.cup[1]], mills: (hh.mills || []).map((m) => ({ ...m, x: mx(m.x) })) }));
+const walls = (hole) => { const out = []; hole.poly.forEach((p, i) => { const q = hole.poly[(i + 1) % hole.poly.length]; out.push([p[0], p[1], q[0], q[1]]); }); hole.walls.forEach((s) => out.push([s[0][0], s[0][1], s[1][0], s[1][1]])); return out; };
+const build = (hh, flip) => { const fx = flip ? (x) => 100 - x : (x) => x; return { par: hh.par, poly: hh.poly.map(([x, y]) => [mx(fx(x)), y]), walls: hh.walls.map((sg) => sg.map(([x, y]) => [mx(fx(x)), y])), bump: hh.bump.map(([x, y, r]) => [mx(fx(x)), y, r * 1.1]), tee: [mx(fx(hh.tee[0])), hh.tee[1]], cup: [mx(fx(hh.cup[0])), hh.cup[1]], mills: (hh.mills || []).map((m) => ({ ...m, x: mx(fx(m.x)), spd: flip ? -m.spd : m.spd })) }; };
+const VARS = RAW.flatMap((hh) => [build(hh, false), build(hh, true)]);
+const WALLS = VARS.map((hole) => walls(hole));
+const makeSeq = (n) => { const idx = RAW.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, n).sort((a, b2) => RAW[a].par - RAW[b2].par + (Math.random() - 0.5) * 0.6); return idx.map((i) => i * 2 + (Math.random() < 0.5 ? 1 : 0)); };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let AC = null;
@@ -31,9 +46,7 @@ function tone(freqs, dur = 0.3, gain = 0.05, type = 'sine') {
 const putt = (p) => tone([220 + p * 200, 140], 0.1, 0.09, 'triangle');
 const tick = (v) => tone([380 + Math.min(300, v * 2)], 0.04, 0.03, 'square');
 const sinkSfx = () => tone([523, 659, 784, 1047], 0.5, 0.06);
-const walls = (hole) => { const out = []; hole.poly.forEach((p, i) => { const q = hole.poly[(i + 1) % hole.poly.length]; out.push([p[0], p[1], q[0], q[1]]); }); hole.walls.forEach((s) => out.push([s[0][0], s[0][1], s[1][0], s[1][1]])); return out; };
-const WALLS = HOLES.map(walls);
-const fresh = (st, ch = 0, hole = 0, n = 5) => ({ n, st, ch, hole, ball: { x: HOLES[hole].tee[0], y: HOLES[hole].tee[1], vx: 0, vy: 0 }, cur: 0, strokes: [], mode: 'aim', sinkT: 0, doneT: 0, fx: [], trail: [], aim: null, last: { x: HOLES[hole].tee[0], y: HOLES[hole].tee[1] } });
+const fresh = (st, ch = 0, hole = 0, n = 5, seq = makeSeq(n)) => ({ seq, n, st, ch, hole, ball: { x: VARS[seq[hole]].tee[0], y: VARS[seq[hole]].tee[1], vx: 0, vy: 0 }, cur: 0, strokes: [], mode: 'aim', sinkT: 0, doneT: 0, fx: [], trail: [], aim: null, last: { x: VARS[seq[hole]].tee[0], y: VARS[seq[hole]].tee[1] } });
 const label = (strokes, par) => (strokes === 1 ? 'HOLE IN ONE!' : strokes <= par - 2 ? 'EAGLE!' : strokes === par - 1 ? 'BIRDIE!' : strokes === par ? 'PAR' : strokes === par + 1 ? 'BOGEY' : 'OUCH');
 
 export function MiniGolf() {
@@ -42,7 +55,7 @@ export function MiniGolf() {
   const [nHoles, setNHoles] = useState(5);
   const nRef = useRef(5); nRef.current = nHoles;
   const [peerOn, setPeerOn] = useState(false);
-  const [hud, setHud] = useState({ n: 5, st: 'ready', hole: 0, cur: 0, total: 0, theirs: 0, theirTotal: 0, myCh: 0, final: null });
+  const [hud, setHud] = useState({ par: 2, n: 5, st: 'ready', hole: 0, cur: 0, total: 0, theirs: 0, theirTotal: 0, myCh: 0, final: null });
   const G = useRef(fresh('ready'));
   const net = useRef({ id: Math.random().toString(36).slice(2, 8), room: null, online: false });
   const peer = useRef({ id: null, ch: 1, x: 0, y: 0, hole: 0, done: false, st: [], cur: 0, seen: -99 });
@@ -52,12 +65,12 @@ export function MiniGolf() {
     const g = G.current, P = peer.current, on = net.current.online;
     const total = g.strokes.reduce((a, b) => a + b, 0) + (g.mode === 'holed' ? 0 : 0), pt = P.st.reduce((a, b) => a + b, 0);
     let fin = null; if (g.st === 'end') fin = { mine: total, theirs: pt, online: on, oppCh: P.ch };
-    setHud({ n: g.n, st: g.st, hole: g.hole, cur: g.cur, total, theirs: P.hole === g.hole ? P.cur : 0, theirTotal: pt, myCh: g.ch, final: fin });
+    setHud({ par: VARS[g.seq[g.hole]].par, n: g.n, st: g.st, hole: g.hole, cur: g.cur, total, theirs: P.hole === g.hole ? P.cur : 0, theirTotal: pt, myCh: g.ch, final: fin });
   };
   const begin = () => {
     const online = mode === 'online'; if (online && !peerOn) return;
-    G.current = fresh('play', chRef.current, 0, nRef.current); tone([660, 880], 0.15, 0.05); sync();
-    if (online) net.current.room?.send({ k: 'go', id: net.current.id, n: nRef.current });
+    const seq = makeSeq(nRef.current); G.current = fresh('play', chRef.current, 0, nRef.current, seq); tone([660, 880], 0.15, 0.05); sync();
+    if (online) net.current.room?.send({ k: 'go', id: net.current.id, n: nRef.current, seq });
   };
   const choose = (i) => { setCh(i); G.current.ch = i; sync(); tone([523 + i * 90], 0.15, 0.04); };
   useEffect(() => {
@@ -89,8 +102,7 @@ export function MiniGolf() {
       return 0;
     };
     const millSeg = (m, t) => { const a = t * m.spd; return [m.x - Math.cos(a) * m.len / 2, m.y - Math.sin(a) * m.len / 2, m.x + Math.cos(a) * m.len / 2, m.y + Math.sin(a) * m.len / 2]; };
-    const drawHole = (idx, t) => {
-      const hole = HOLES[idx];
+    const drawHole = (hole, t) => {
       ctx.save(); ctx.beginPath(); hole.poly.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); ctx.closePath();
       ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.save(); ctx.translate(0, 8); ctx.fill(); ctx.restore();
       ctx.fillStyle = '#4fd47d'; ctx.fill(); ctx.save(); ctx.clip();
@@ -111,14 +123,14 @@ export function MiniGolf() {
     return {
       frame(t, dtRaw) {
         const dt = Math.min(dtRaw, 0.04); animT = t; let g = G.current; const nt = net.current, P = peer.current, now = performance.now() / 1000;
-        for (const m of inbox.current.splice(0)) { if (m.k === 'go') { G.current = fresh('play', g.ch, 0, m.n || 5); g = G.current; tone([660, 880], 0.15, 0.05); sync(); } }
-        const hole = HOLES[g.hole], b = g.ball, peerLive = nt.online && now - P.seen < 3;
+        for (const m of inbox.current.splice(0)) { if (m.k === 'go') { G.current = fresh('play', g.ch, 0, m.n || 5, m.seq); g = G.current; tone([660, 880], 0.15, 0.05); sync(); } }
+        const hole = VARS[g.seq[g.hole]], b = g.ball, peerLive = nt.online && now - P.seen < 3;
         if (g.st === 'play') {
           if (g.mode === 'roll') {
             const subs = 4, d = dt / subs;
             for (let s = 0; s < subs && g.mode === 'roll'; s++) {
               b.x += b.vx * d; b.y += b.vy * d;
-              WALLS[g.hole].forEach((sg) => { const v = hitSeg(b, sg[0], sg[1], sg[2], sg[3], 0.82, WALLT); if (v > 12) tick(v); });
+              WALLS[g.seq[g.hole]].forEach((sg) => { const v = hitSeg(b, sg[0], sg[1], sg[2], sg[3], 0.82, WALLT); if (v > 12) tick(v); });
               hole.bump.forEach(([bx, by, br]) => { const dx = b.x - bx, dy = b.y - by, dd = Math.hypot(dx, dy), rr = br + BALLR; if (dd < rr && dd > 0.001) { const nx = dx / dd, ny = dy / dd; b.x = bx + nx * rr; b.y = by + ny * rr; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2.1 * vn * nx; b.vy -= 2.1 * vn * ny; tick(-vn); } } });
               hole.mills.forEach((mill) => { const sg = millSeg(mill, t); const v = hitSeg(b, sg[0], sg[1], sg[2], sg[3], 0.9, 1.1); if (v > 5) tick(v); });
               const cd = Math.hypot(b.x - hole.cup[0], b.y - hole.cup[1]), sp = Math.hypot(b.vx, b.vy);
@@ -134,10 +146,10 @@ export function MiniGolf() {
             const both = !peerLive || P.hole > g.hole || (P.hole === g.hole && P.done);
             if (both && t - g.doneT > 1.7) {
               if (g.hole >= g.n - 1) { if (!peerLive || P.st.length >= g.n) { g.st = 'end'; sync(); } }
-              else { const keep = g.strokes; G.current = Object.assign(fresh('play', g.ch, g.hole + 1, g.n), { strokes: keep }); sync(); }
+              else { const keep = g.strokes; G.current = Object.assign(fresh('play', g.ch, g.hole + 1, g.n, g.seq), { strokes: keep }); sync(); }
             }
           }
-        } else if (g.st === 'end' && nt.online && P.st.length < HOLES.length) { /* waiting for partner to finish */ }
+        } else if (g.st === 'end' && nt.online && P.st.length < g.n) { /* waiting for partner to finish */ }
         if (nt.online && t - (nt.sentP || 0) > 0.066) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, x: +b.x.toFixed(2), y: +b.y.toFixed(2), hole: g.hole, done: g.mode === 'holed' || g.st === 'end', st: g.strokes, cur: g.cur }); }
         if (t - notify > 0.3) { notify = t; if (nt.online) sync(); }
 
@@ -145,7 +157,7 @@ export function MiniGolf() {
         ctx.drawImage(bgCv, 0, 0, w, h);
         const meK = KITS[g.ch] || KITS[0];
         if (g.st !== 'ready') {
-          drawHole(g.hole, t); drawFlag(hole, meK.kit, t);
+          drawHole(hole, t); drawFlag(hole, meK.kit, t);
           if (peerLive && P.hole === g.hole) { const oK = KITS[P.ch] || KITS[1]; drawBall({ x: P.x, y: P.y }, oK, 0.8); pill(oK.n, X(P.x), Y(P.y) + 6 * sc, oK.kit, Math.max(10, sc * 2.7)); }
           if (g.mode === 'holed' || g.mode === 'sink') { if (g.mode === 'sink') drawBall(b, null, 1, 1 - clamp((t - g.sinkT) / 0.45, 0, 1) * 0.6); }
           else { g.trail.forEach((q, i) => { ctx.fillStyle = `rgba(255,255,255,${(i / g.trail.length) * 0.25})`; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), BALLR * sc * (0.4 + i / 14), 0, TAU); ctx.fill(); }); drawBall(b, null, 1); }
@@ -173,14 +185,14 @@ export function MiniGolf() {
   }, []);
 
   const myK = KITS[hud.myCh] || KITS[0], op = hud.final?.oppCh != null ? KITS[hud.final.oppCh] || KITS[1] : KITS[1 - hud.myCh];
-  const hole = HOLES[Math.min(hud.hole, HOLES.length - 1)];
+  
   const fin = hud.final, won = fin && fin.online ? fin.mine < fin.theirs : null;
   return (
     <div className="sc-wrap">
       <div className="sc-frame rl-frame" style={{ background: '#1b6fc2' }}>
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Mini golf. Drag back from anywhere and let go to hit the ball toward the hole." />
       </div>
-      {(hud.st === 'play') && <div className="fb-score" role="status"><div className="fb-side" style={{ background: myK.kit }}><small>YOU</small><b>{hud.cur}</b></div><div className="fb-mid">HOLE {hud.hole + 1}/{hud.n} · PAR {hole.par}</div>{mode === 'online' ? <div className="fb-side" style={{ background: op.kit }}><b>{hud.theirs}</b><small>{op.n.toUpperCase()}</small></div> : <div className="fb-side" style={{ background: '#2a3a6b' }}><b>{hud.total}</b><small>TOTAL</small></div>}</div>}
+      {(hud.st === 'play') && <div className="fb-score" role="status"><div className="fb-side" style={{ background: myK.kit }}><small>YOU</small><b>{hud.cur}</b></div><div className="fb-mid">HOLE {hud.hole + 1}/{hud.n} · PAR {hud.par}</div>{mode === 'online' ? <div className="fb-side" style={{ background: op.kit }}><b>{hud.theirs}</b><small>{op.n.toUpperCase()}</small></div> : <div className="fb-side" style={{ background: '#2a3a6b' }}><b>{hud.total}</b><small>TOTAL</small></div>}</div>}
       {hud.st === 'ready' && (
         <div className="fb-intro">
           <h3>MINI GOLF</h3>
