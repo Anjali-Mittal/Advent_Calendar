@@ -26,6 +26,11 @@ const RAW = [
   { theme: 'meadow', par: 3, poly: R, walls: [[[50, 38], [50, 112]]], bump: [], tee: [66, 134], cup: [34, 26] },
   { theme: 'meadow', par: 3, poly: R, walls: [], bump: [[68, 80, 5], [59, 64.4, 5], [41, 64.4, 5], [32, 80, 5], [41, 95.6, 5], [59, 95.6, 5]], tee: [50, 134], cup: [50, 80] },
   { theme: 'meadow', par: 4, poly: R, walls: [[[22, 110], [70, 110]], [[70, 110], [70, 50]], [[70, 50], [34, 50]]], bump: [], tee: [60, 28], cup: [48, 90] },
+  { theme: 'meadow', par: 4, poly: [[22, 18], [78, 18], [78, 142], [22, 142]], walls: [[[22, 110], [60, 110]], [[40, 76], [78, 76]], [[22, 42], [60, 42]]], bump: [], tee: [66, 132], cup: [34, 26] },
+  { theme: 'meadow', par: 3, poly: [[22, 18], [78, 18], [78, 142], [22, 142]], walls: [], bump: [[50, 112, 5], [36, 88, 5], [64, 88, 5], [50, 64, 5], [36, 40, 5], [64, 40, 5]], tee: [50, 134], cup: [50, 26] },
+  { theme: 'meadow', par: 4, poly: [[22, 18], [78, 18], [78, 142], [50, 142], [50, 96], [22, 96]], walls: [], bump: [[64, 60, 6]], water: [[36, 30, 10]], tee: [64, 130], cup: [34, 56] },
+  { theme: 'meadow', par: 3, poly: [[22, 18], [78, 18], [78, 142], [22, 142]], walls: [[[22, 80], [44, 80]], [[56, 80], [78, 80]]], bump: [], sand: [[50, 106, 28, 12]], tee: [50, 134], cup: [50, 26] },
+  { theme: 'meadow', par: 4, poly: [[22, 18], [78, 18], [78, 142], [22, 142]], walls: [], bump: [], pads: [[50, 112, 12, 10, 0, -1]], water: [[28, 70, 10], [72, 70, 10]], mills: [{ x: 50, y: 56, len: 26, spd: 2 }], tee: [50, 134], cup: [50, 26] },
   // desert
   { theme: 'desert', par: 3, poly: R, walls: [], bump: [], sand: [[50, 84, 28, 13]], tee: [50, 132], cup: [50, 28] },
   { theme: 'desert', par: 3, poly: R, walls: [], bump: [], sand: [[34, 104, 15, 15], [66, 72, 15, 15], [34, 44, 15, 12]], tee: [50, 134], cup: [50, 24] },
@@ -52,7 +57,7 @@ const walls = (hole) => { const out = []; hole.poly.forEach((p, i) => { const q 
 const build = (hh, flip) => {
   const fx = flip ? (x) => 100 - x : (x) => x;
   return {
-    theme: hh.theme, par: hh.par,
+    theme: 'meadow', par: hh.par,
     poly: hh.poly.map(([x, y]) => [mx(fx(x)), y]),
     walls: hh.walls.map((sg) => sg.map(([x, y]) => [mx(fx(x)), y])),
     bump: hh.bump.map(([x, y, r]) => [mx(fx(x)), y, r * 1.1]),
