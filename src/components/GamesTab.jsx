@@ -7,7 +7,6 @@ const GAMES = [
   ['pizza', '🍕', 'Make Our Pizza', 'Sauce, cheese, toppings, bake.'],
   ['snowman', '⛄', 'Build a Snowman', 'Roll him. Dress him up.'],
   ['decorate', '🛋️', 'Decorate Our Home', 'Tree, stockings, lights, us.'],
-  ['gingerbread', '🏠', 'Gingerbread House', 'Build it. Decorate it.'],
   ['cocoa', '☕', 'Hot Cocoa Rush', 'Fill orders. Beat clock.'],
   ['reindeer', '🦌', 'Reindeer Run', 'Tap to jump.'],
   ['golf', '⛳', 'Mini Golf', 'You choose 3 to 9 holes.'],
@@ -16,9 +15,6 @@ const GAMES = [
   ['football', '⚽', 'Football', 'Two players. First to 5.'],
   ['saand', '🐂', 'Saand Dash', 'Dodge the bull. Catch hearts.'],
   ['skate', '⛸️', 'Ice Skating', 'Skate together. Collect notes.'],
-  ['cookies', '🍪', 'Bake Cookies', 'Mix, cut, bake, ice.'],
-  ['wrap', '🎁', 'Wrap the Gifts', 'Paper, tape, bow, tag.'],
-  ['quiz', '❓', 'How Well Do You Know Us', 'Questions only we know.'],
   ['dance', '🎶', 'Slow Dance', 'Just us and music.'],
 ];
 
