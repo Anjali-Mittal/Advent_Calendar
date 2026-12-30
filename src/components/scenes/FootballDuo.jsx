@@ -182,14 +182,14 @@ export function FootballDuo() {
           } else if (g.st === 'goal' && t - g.goalT > 1.7) {
             g.st = 'play'; g.ball = { x: W / 2, y: H / 2, vx: 0, vy: 0 }; me.x = W / 2; me.y = H * 0.78; me.tx = me.x; me.ty = me.y; if (g.role === 'solo') { op.x = W / 2; op.y = H * 0.22; } g.kickoff = 1; whistle(); sync();
           }
-          if (nt.online) { const peerGone = now - P.seen > 3; if (!peerGone && t - g.sentS > 0.033) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, st: g.st, sc: g.sc, lt: g.last, b: [+g.ball.x.toFixed(2), +g.ball.y.toFixed(2), +g.ball.vx.toFixed(1), +g.ball.vy.toFixed(1)] }); } }
+          if (nt.online) { const peerGone = now - P.seen > 3; if (!peerGone && t - g.sentS > 0.05) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, st: g.st, sc: g.sc, lt: g.last, b: [+g.ball.x.toFixed(2), +g.ball.y.toFixed(2), +g.ball.vx.toFixed(1), +g.ball.vy.toFixed(1)] }); } }
         } else {
           // guest: predict ball between updates, local kick feel
           if (g.st === 'play') { g.ball.x += g.ball.vx * dt; g.ball.y += g.ball.vy * dt; const f = 0.5 ** dt; g.ball.vx *= f; g.ball.vy *= f; g.ball.x = clamp(g.ball.x, BR, W - BR); }
           if (now - g.lastS > 3) { g.role = 'host'; g.me.y = H * 0.78; g.me.ty = g.me.y; }
         }
         // goal pause position reset on guest handled by host; send my pos
-        if (nt.online && t - (nt.sentP || 0) > 0.033) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, x: +me.x.toFixed(2), y: +me.y.toFixed(2) }); }
+        if (nt.online && t - (nt.sentP || 0) > 0.05) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, x: +me.x.toFixed(2), y: +me.y.toFixed(2) }); }
         // when guest, peer positions arrive in host coords; convert for opp (host at bottom there): in guest local coords flip applies at draw, keep world coords
         ballAng += (g.ball.vx + g.ball.vy) * dt * 0.05;
 

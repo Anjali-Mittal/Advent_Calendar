@@ -2565,3 +2565,4 @@ button.fx-end:disabled{cursor:default;opacity:1;color:inherit}
 .fb-btn:disabled,.sd-go:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;animation:none;filter:grayscale(.4);transform:none}
 .fb-btn:disabled{font-size:15px}
 .sd-go:disabled{font-size:15px!important}
+.fb-holes{align-items:center;gap:8px}.fb-holes span{font:900 12px system-ui,sans-serif;letter-spacing:.6px;color:#7a84a8;flex:0 0 auto}.fb-holes button{padding:8px 0}

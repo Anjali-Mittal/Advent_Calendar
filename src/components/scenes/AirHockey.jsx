@@ -133,12 +133,12 @@ export function AirHockey() {
             const res = step(g, dt);
             if (res >= 0) { g.sc[res] += 1; g.last = res; g.goalT = t; g.st = g.sc[res] >= WIN ? 'over' : 'goal'; goalSfx(); burst(g, w / 2, h / 2, 40); g.shake = 0.3; if (g.st === 'over') g.over = t; sync(); }
           } else if (g.st === 'goal' && t - g.goalT > 1.6) { g.st = 'play'; g.puck = { x: W / 2, y: g.last === 0 ? H * 0.62 : H * 0.38, vx: 0, vy: 0 }; me.tx = W / 2; me.ty = H * 0.82; me.x = me.tx; me.y = me.ty; if (g.role === 'solo') { op.x = W / 2; op.y = H * 0.18; } sync(); }
-          if (nt.online && now - P.seen < 3 && t - g.sentS > 0.033) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, st: g.st, sc: g.sc, lt: g.last, b: [+g.puck.x.toFixed(2), +g.puck.y.toFixed(2), +g.puck.vx.toFixed(1), +g.puck.vy.toFixed(1)] }); }
+          if (nt.online && now - P.seen < 3 && t - g.sentS > 0.05) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, st: g.st, sc: g.sc, lt: g.last, b: [+g.puck.x.toFixed(2), +g.puck.y.toFixed(2), +g.puck.vx.toFixed(1), +g.puck.vy.toFixed(1)] }); }
         } else {
           if (g.st === 'play') { g.puck.x += g.puck.vx * dt; g.puck.y += g.puck.vy * dt; const f = 0.86 ** dt; g.puck.vx *= f; g.puck.vy *= f; g.puck.x = clamp(g.puck.x, PUCKR, W - PUCKR); }
           if (now - g.lastS > 3) { g.role = 'host'; g.me.y = H * 0.82; g.me.ty = g.me.y; }
         }
-        if (nt.online && t - (nt.sentP || 0) > 0.033) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, x: +me.x.toFixed(2), y: +me.y.toFixed(2) }); }
+        if (nt.online && t - (nt.sentP || 0) > 0.05) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, x: +me.x.toFixed(2), y: +me.y.toFixed(2) }); }
         g.trail.push([g.puck.x, g.puck.y]); if (g.trail.length > 7) g.trail.shift();
         // draw
         ctx.save(); if (g.shake > 0) { g.shake -= dt; ctx.translate((Math.random() - 0.5) * 7 * g.shake * 5, (Math.random() - 0.5) * 7 * g.shake * 5); }

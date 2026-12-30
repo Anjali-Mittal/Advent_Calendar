@@ -152,12 +152,12 @@ export function BumperCars() {
             if (fl >= 0 && !g.endT) g.endT = t;
             if (g.endT && t - g.endT > 0.9) { const winner = 1 - fl; g.sc[winner] += 1; g.last = winner; g.goalT = t; g.endT = 0; g.st = g.sc[winner] >= WIN ? 'over' : 'goal'; roundSfx(); spark(g, w / 2, h / 2, 30, ['#ffd23f', '#fff', '#ff6fa3', '#4f8bff']); if (g.st === 'over') g.over = t; sync(); }
           } else if (g.st === 'goal' && t - g.goalT > 1.6) { const keep = { sc: g.sc, last: g.last }; Object.assign(g, fresh('play', g.role, g.ch), { sc: keep.sc, last: keep.last, oppCh: g.oppCh, dashSeen: g.dashSeen }); sync(); }
-          if (nt.online && now - P.seen < 3 && t - g.sentS > 0.033) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, st: g.st, sc: g.sc, lt: g.last, R: +g.R.toFixed(2), c: g.cars.map((c) => [+c.x.toFixed(2), +c.y.toFixed(2), +c.vx.toFixed(1), +c.vy.toFixed(1), c.fall ? 1 : 0]) }); }
+          if (nt.online && now - P.seen < 3 && t - g.sentS > 0.05) { g.sentS = t; nt.room?.send({ k: 's', id: nt.id, st: g.st, sc: g.sc, lt: g.last, R: +g.R.toFixed(2), c: g.cars.map((c) => [+c.x.toFixed(2), +c.y.toFixed(2), +c.vx.toFixed(1), +c.vy.toFixed(1), c.fall ? 1 : 0]) }); }
         } else {
           if (g.st === 'play') g.cars.forEach((c) => { if (!c.fall) { c.x += c.vx * dt; c.y += c.vy * dt; } });
           if (now - g.lastS > 3) g.role = 'host';
         }
-        if (nt.online && t - (nt.sentP || 0) > 0.033) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, ax: +g.in[mi].ax.toFixed(2), ay: +g.in[mi].ay.toFixed(2), dash: dashCount }); }
+        if (nt.online && t - (nt.sentP || 0) > 0.05) { nt.sentP = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, ax: +g.in[mi].ax.toFixed(2), ay: +g.in[mi].ay.toFixed(2), dash: dashCount }); }
         // draw
         ctx.save(); if (g.shake > 0) { g.shake -= dt; ctx.translate((Math.random() - 0.5) * 9 * g.shake * 5, (Math.random() - 0.5) * 9 * g.shake * 5); }
         ctx.drawImage(bgCv, 0, 0, w, h);
