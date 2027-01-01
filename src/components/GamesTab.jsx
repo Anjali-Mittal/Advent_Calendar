@@ -5,6 +5,7 @@ import { SceneTakeover } from './SceneTakeover';
 const GAMES = [
   ['snowball', '❄️', 'Snowball Fight', 'Solo, or two phones.'],
   ['pizza', '🍕', 'Make Our Pizza', 'Sauce, cheese, toppings, bake.'],
+  ['bakery', '🍪', 'Bake Cookies', 'Fill orders. Race for points.'],
   ['snowman', '⛄', 'Build a Snowman', 'Roll him. Dress him up.'],
   ['decorate', '🛋️', 'Decorate Our Home', 'Tree, stockings, lights, us.'],
   ['cocoa', '☕', 'Hot Cocoa Rush', 'Fill orders. Beat clock.'],
