@@ -4,7 +4,7 @@ import { openRoom } from '../../lib/room';
 
 // Cookie Bakery: orders roll in. Cut, bake, ice, serve. Solo, or race on two phones (same orders, most points wins).
 const TAU = Math.PI * 2;
-const LW = 400, LH = 640, TIME = 90;
+const LW = 400, LH = 640, TIME = 90, ORDERS = 5;
 const KITS = [{ n: 'Anjali', kit: '#ff6fa3' }, { n: 'Satwik', kit: '#4f8bff' }];
 const SHAPES = ['star', 'heart', 'round', 'tree'];
 const ICING = [['#ff7fa8', 'pink'], ['#ffffff', 'white'], ['#5bc0ff', 'blue'], ['#7ee08a', 'green']];
@@ -53,7 +53,7 @@ export function CookieDuo() {
   const sync = () => {
     const g = G.current, P = peer.current, on = net.current.online;
     let fin = null; if (g.st === 'end' && (!on || P.done || performance.now() / 1000 - P.seen > 3)) fin = { mine: g.score, theirs: P.score, online: on, oppCh: P.ch, served: g.served };
-    setHud({ st: g.st, score: g.score || 0, theirs: P.score, left: Math.max(0, Math.ceil(g.left ?? TIME)), final: fin, myCh: g.ch || 0 });
+    setHud({ st: g.st, score: g.score || 0, theirs: P.score, oi: g.oi || 0, final: fin, myCh: g.ch || 0 });
   };
   const begin = () => {
     const online = mode === 'online'; if (online && !peerOn) return;
@@ -113,10 +113,10 @@ export function CookieDuo() {
     const goPhase = (g, p) => { g.phase = p; g.phT = 0; if (p === 'bake') { g.bakeT = 0; g.res = null; } if (p === 'deco') { layoutDeco(g); g.cookies.forEach((c) => { c.x = c.tx; c.y = c.ty; c.ice = null; }); } };
     const serve = (g) => {
       let ok = 0; g.cookies.forEach((c) => { if (c.ice === g.order.list[c.slot].icing) ok += 1; });
-      const secs = (g.t0 - g.oStart), bonus = Math.max(0, Math.round(25 - secs * 0.6)), bakePts = g.res ? g.res * 8 * g.cookies.length / 3 * 1 : 0;
+      const bonus = ok === g.cookies.length ? 10 : 0, bakePts = g.res ? g.res * 8 * g.cookies.length / 3 * 1 : 0;
       const pts = ok * 15 + Math.round(bakePts) + bonus; g.score += pts; g.served += 1; sServe(); burst(g, 200, 300, 40);
       pop(g, `+${pts}`, 200, 260, '#ffd23f'); if (ok === g.cookies.length) pop(g, 'PERFECT ORDER!', 200, 320, '#fff');
-      g.oi += 1; g.order = makeOrder(g.seed, g.oi); g.cookies = []; g.phase = 'cut'; g.phT = 0; g.oStart = g.t0; g.res = null; sync();
+      g.oi += 1; if (g.oi >= ORDERS) { g.st = 'end'; sync(); return; } g.order = makeOrder(g.seed, g.oi); g.cookies = []; g.phase = 'cut'; g.phT = 0; g.oStart = g.t0; g.res = null; sync();
     };
     return {
       frame(t, dtRaw) {
@@ -124,10 +124,9 @@ export function CookieDuo() {
         for (const m of inbox.current.splice(0)) if (m.k === 'go') { G.current = Object.assign(fresh(m.seed), { ch: g.ch }); g = G.current; P.score = 0; P.done = false; tone([660, 880], 0.15, 0.05); sync(); }
         if (g.st === 'play') {
           if (g.t0 < 0) { g.t0 = 0; g.oStart = 0; }
-          g.t0 += dt; g.left = TIME - g.t0; g.phT += dt; g.shake = Math.max(0, g.shake - dt * 4);
+          g.t0 += dt; g.phT += dt; g.shake = Math.max(0, g.shake - dt * 4);
           if (g.phase === 'bake' && !g.res) g.bakeT += dt;
           if (g.phase === 'bake' && g.res && g.phT > 1.1) goPhase(g, 'deco');
-          if (g.left <= 0) { g.st = 'end'; g.left = 0; sDing(); sync(); }
         }
         if (nt.online && t - (nt.sp || 0) > 0.1) { nt.sp = t; nt.room?.send({ k: 'p', id: nt.id, ch: g.ch, score: g.score, done: g.st === 'end' }); }
         if (t - notify > 0.25) { notify = t; if (g.st !== 'ready' && (g.st === 'play' || nt.online)) sync(); }
@@ -151,7 +150,7 @@ export function CookieDuo() {
           const glow = ctx.createRadialGradient(200, 250, 10, 200, 250, 150); glow.addColorStop(0, 'rgba(255,179,71,.95)'); glow.addColorStop(1, 'rgba(255,122,42,.15)'); ctx.fillStyle = glow; ctx.beginPath(); ctx.roundRect(74, 158, 252, 174, 12); ctx.fill();
           const lvl = g.res ? g.bakeM : 0.5; void lvl;
           g.cookies.forEach((c, i) => { const n2 = g.cookies.length; const x = 200 + (i - (n2 - 1) / 2) * 72, y = 250 + (i % 2) * 22 - 10; const side = g.res ? (g.res === 1 ? g.rawSide : 1) : -1; cookieDraw({ ...c, x, y, rot: 0 }, 27, 1, null, g.res || 2, g.res ? side : -1, true); });
-          const m = 0.5 + 0.5 * Math.sin(g.bakeT * (2.4 + g.oi * 0.18) - Math.PI / 2), zone = g.order.zone, zw = 0.09;
+          const m = 0.5 + 0.5 * Math.sin(g.bakeT * (2.2 + g.oi * 0.08) - Math.PI / 2), zone = g.order.zone, zw = 0.09;
           roundRect(40, 380 + 40, 320, 26, 13, 'rgba(0,0,0,.35)'); roundRect(40 + zone * 320 - zw * 320, 384 + 40 - 2, zw * 2 * 320, 30, 8, '#ffd34e');
           const mk = g.res ? g.bakeM : m; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c9354c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(40 + mk * 320, 433, 15, 0, TAU); ctx.fill(); ctx.stroke();
           g.mNow = m;
@@ -199,7 +198,7 @@ export function CookieDuo() {
       <div className="sc-frame rl-frame" style={{ background: '#ffc9b0' }}>
         <canvas ref={ref} className="rl-canvas" style={{ touchAction: 'none' }} aria-label="Cookie bakery game. Cut, bake and ice cookies to fill orders." />
       </div>
-      {hud.st === 'play' && <div className="fb-score" role="status"><div className="fb-side" style={{ background: myK.kit }}><small>YOU</small><b>{hud.score}</b></div><div className="fb-mid">{hud.left}s</div>{mode === 'online' ? <div className="fb-side" style={{ background: op.kit }}><b>{hud.theirs}</b><small>{op.n.toUpperCase()}</small></div> : <div className="fb-side" style={{ background: '#2a3a6b' }}><b>{Math.max(0, 250 - hud.score)}</b><small>TO 250</small></div>}</div>}
+      {hud.st === 'play' && <div className="fb-score" role="status"><div className="fb-side" style={{ background: myK.kit }}><small>YOU</small><b>{hud.score}</b></div><div className="fb-mid">ORDER {Math.min(ORDERS, hud.oi + 1)}/{ORDERS}</div>{mode === 'online' ? <div className="fb-side" style={{ background: op.kit }}><b>{hud.theirs}</b><small>{op.n.toUpperCase()}</small></div> : <div className="fb-side" style={{ background: '#2a3a6b' }}><b>360</b><small>MAX</small></div>}</div>}
       {hud.st === 'ready' && (
         <div className="fb-intro">
           <h3>COOKIE BAKERY</h3>
@@ -207,13 +206,13 @@ export function CookieDuo() {
           <div className="fb-mode"><button type="button" className={mode === 'solo' ? 'on' : ''} onClick={() => setMode('solo')}>SOLO</button><button type="button" className={mode === 'online' ? 'on' : ''} onClick={() => setMode('online')}>TWO PHONES</button></div>
           {mode === 'online' && <div className={`fb-status${peerOn ? ' ok' : ''}`}>{peerOn ? 'Partner is here' : 'Waiting for partner… open this on their phone'}</div>}
           <button type="button" className="fb-btn" disabled={mode === 'online' && !peerOn} onClick={begin}>{mode === 'online' && !peerOn ? 'WAITING FOR PARTNER…' : 'OPEN THE BAKERY'}</button>
-          <p>90 seconds. Same orders for both. Most points wins.</p>
+          <p>5 orders. No timer. Same orders for both. Most points wins.</p>
         </div>
       )}
-      {hud.st === 'end' && !fin && <div className="fb-intro"><h3>TIME!</h3><p>Waiting for partner to finish…</p></div>}
+      {hud.st === 'end' && !fin && <div className="fb-intro"><h3>ALL SERVED!</h3><p>Waiting for partner to finish…</p></div>}
       {hud.st === 'end' && fin && (
         <div className="fb-intro">
-          <h3>{fin.online ? (fin.mine === fin.theirs ? 'IT’S A TIE!' : won ? 'YOU WIN!' : `${op.n.toUpperCase()} WINS`) : fin.mine >= 250 ? 'MASTER BAKER!' : 'TIME’S UP'}</h3>
+          <h3>{fin.online ? (fin.mine === fin.theirs ? 'IT’S A TIE!' : won ? 'YOU WIN!' : `${op.n.toUpperCase()} WINS`) : fin.mine >= 300 ? 'MASTER BAKER!' : 'ALL SERVED'}</h3>
           <div className="fb-pick"><div className="fb-ch on" style={{ '--kit': myK.kit, justifyContent: 'center' }}><b>You · {fin.mine}</b></div>{fin.online && <div className="fb-ch" style={{ '--kit': op.kit, justifyContent: 'center' }}><b>{op.n} · {fin.theirs}</b></div>}</div>
           <p>{fin.served} orders served</p>
           <button type="button" className="fb-btn" onClick={begin} disabled={mode === 'online' && !peerOn}>BAKE AGAIN</button>
