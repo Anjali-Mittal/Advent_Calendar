@@ -12,14 +12,14 @@ const SHAPES = ['star', 'heart', 'round', 'tree'];
 const ICING = ['#ff7fa8', '#ffffff', '#5bc0ff', '#7ee08a'];
 const SPR = ['#ff5d7a', '#ffd34e', '#5bc0ff', '#7ee08a', '#fff'];
 const STEPS = [
-  { id: 'egg', title: 'Crack the eggs!', hint: 'Drag each egg into the bowl', dur: 16 },
-  { id: 'pour', title: 'Flour and sugar!', hint: 'Hold to pour. Let go at the gold line', dur: 16 },
-  { id: 'stir', title: 'Stir it up!', hint: 'Circle the spoon. Keep it in the green', dur: 11 },
-  { id: 'knead', title: 'Knead the dough!', hint: 'Swipe left, right, left, right', dur: 10 },
-  { id: 'roll', title: 'Roll it out!', hint: 'Roll the pin up and down', dur: 10 },
-  { id: 'cut', title: 'Cut the cookies!', hint: 'Pick a cutter. Tap the dough. Fit lots!', dur: 13 },
-  { id: 'bake', title: 'Bake them!', hint: 'Take them out when golden', dur: 12 },
-  { id: 'ice', title: 'Ice and sprinkle!', hint: 'Drag to cover. Pick colours', dur: 16 },
+  { id: 'egg', title: 'Crack the eggs!', hint: 'Drag each egg into the bowl', dur: 999 },
+  { id: 'pour', title: 'Flour and sugar!', hint: 'Hold to pour. Let go at the gold line', dur: 999 },
+  { id: 'stir', title: 'Stir it up!', hint: 'Circle the spoon. Keep it in the green', dur: 999 },
+  { id: 'knead', title: 'Knead the dough!', hint: 'Swipe left, right, left, right', dur: 999 },
+  { id: 'roll', title: 'Roll it out!', hint: 'Roll the pin up and down', dur: 999 },
+  { id: 'cut', title: 'Cut the cookies!', hint: 'Pick a cutter. Tap the dough. Fit lots!', dur: 999 },
+  { id: 'bake', title: 'Bake them!', hint: 'Take them out when golden', dur: 999 },
+  { id: 'ice', title: 'Ice and sprinkle!', hint: 'Drag to cover. Pick colours', dur: 999 },
 ];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -167,7 +167,7 @@ export function CookieDuo() {
         down(g, x, y) { const s = g.s, e = s.e; if (s.cd > 0 || s.n >= 3) return; if (Math.hypot(e.x - x, e.y - y) < 60) { e.held = true; sfx.pop(); } },
         up(g) {
           const s = g.s, e = s.e; if (!e.held) return; e.held = false;
-          if (e.y > 330 && Math.abs(e.x - BX) < BRX - 10) { s.n += 1; s.cd = 0.45; sfx.crack(); for (let i = 0; i < 2; i++) s.shells.push({ x: e.x, y: e.y, vx: (i ? 1 : -1) * rnd(50, 100), vy: rnd(-180, -90), r: 0, vr: (i ? 1 : -1) * rnd(3, 8), t: 0 }); s.yolks.push({ t: g.t }); burst(g, e.x, BY, 16, ['#ffb81c', '#fff8e6', '#fff']); pop(g, ['Crack!', 'Nice!', 'Eggcellent!'][s.n - 1], e.x, 330); e.x = e.hx; e.y = e.hy; }
+          if (e.y > 330 && Math.abs(e.x - BX) < BRX - 10) { s.n += 1; s.cd = 0.9; sfx.crack(); for (let i = 0; i < 2; i++) s.shells.push({ x: e.x, y: e.y, vx: (i ? 1 : -1) * rnd(50, 100), vy: rnd(-180, -90), r: 0, vr: (i ? 1 : -1) * rnd(3, 8), t: 0 }); s.yolks.push({ t: g.t }); burst(g, e.x, BY, 16, ['#ffb81c', '#fff8e6', '#fff']); pop(g, ['Crack!', 'Nice!', 'Eggcellent!'][s.n - 1], e.x, 330); e.x = e.hx; e.y = e.hy; }
           else { s.miss += 1; sfx.no(); pop(g, 'Into the bowl!', e.x, e.y - 30, '#ffb4b4'); g.chef.mood = 'sad'; g.chef.t = 1; }
         },
         done: (g) => g.s.n >= 3 && g.s.cd < 0.1,
@@ -177,7 +177,7 @@ export function CookieDuo() {
         init: (g) => { g.s = { r: 0, fill: 0, tgt: [0.62, 0.48], res: [], pouring: false, tilt: 0, wait: 0 }; },
         upd(g, dt) {
           const s = g.s; s.wait -= dt; s.pouring = g.ptr.down && s.wait <= 0 && s.r < 2; s.tilt += ((s.pouring ? 1 : 0) - s.tilt) * Math.min(1, dt * 8);
-          if (s.pouring) { s.fill = Math.min(1.15, s.fill + 0.34 * dt); for (let i = 0; i < 3; i++) g.fx.push({ x: 268 + rnd(-3, 3), y: 260, vx: rnd(-14, 6) - 30, vy: rnd(60, 130), age: 0, life: 0.3, s: rnd(2, 3.6), col: s.r ? '#fff' : '#fffaf0', rot: 0 }); if (Math.floor(s.fill * 30) !== s.lf) { s.lf = Math.floor(s.fill * 30); sfx.tick(); } }
+          if (s.pouring) { s.fill = Math.min(1.15, s.fill + 0.22 * dt); for (let i = 0; i < 3; i++) g.fx.push({ x: 268 + rnd(-3, 3), y: 260, vx: rnd(-14, 6) - 30, vy: rnd(60, 130), age: 0, life: 0.3, s: rnd(2, 3.6), col: s.r ? '#fff' : '#fffaf0', rot: 0 }); if (Math.floor(s.fill * 30) !== s.lf) { s.lf = Math.floor(s.fill * 30); sfx.tick(); } }
         },
         draw(g) {
           const s = g.s, rI = Math.min(1, s.r); bowlBack(BX, BY, BRX, BRY);
@@ -194,7 +194,7 @@ export function CookieDuo() {
         },
         down() {},
         up(g) {
-          const s = g.s; if (s.fill < 0.08 || s.wait > 0 || s.r >= 2) return; const tg = s.tgt[s.r], q = s.fill > 1.05 ? 0.05 : clamp(1 - Math.abs(s.fill - tg) / 0.34, 0.1, 1); s.res.push(q); sfx.ding(); burst(g, 200, 440, 10, ['#fff', '#fff6e2']); pop(g, q > 0.85 ? 'PERFECT!' : q > 0.55 ? 'Good!' : 'Hmm…', 200, 330, q > 0.55 ? '#ffd23f' : '#ffb4b4'); s.r += 1; s.fill = 0; s.wait = 0.7;
+          const s = g.s; if (s.fill < 0.08 || s.wait > 0 || s.r >= 2) return; const tg = s.tgt[s.r], q = s.fill > 1.05 ? 0.05 : clamp(1 - Math.abs(s.fill - tg) / 0.42, 0.1, 1); s.res.push(q); sfx.ding(); burst(g, 200, 440, 10, ['#fff', '#fff6e2']); pop(g, q > 0.85 ? 'PERFECT!' : q > 0.55 ? 'Good!' : 'Hmm…', 200, 330, q > 0.55 ? '#ffd23f' : '#ffb4b4'); s.r += 1; s.fill = 0; s.wait = 0.7;
         },
         done: (g) => g.s.r >= 2,
         score: (g) => (g.s.res.length ? g.s.res.reduce((a, b) => a + b, 0) / 2 : 0),
@@ -204,7 +204,7 @@ export function CookieDuo() {
         upd(g, dt) {
           const s = g.s, p = g.ptr;
           if (p.down) { const tx = clamp(p.x, BX - 90, BX + 90), ty = clamp(p.y, BY - 22, BY + 26); s.sx += (tx - s.sx) * Math.min(1, dt * 18); s.sy += (ty - s.sy) * Math.min(1, dt * 18); const a = Math.atan2((s.sy - BY) * 2.6, s.sx - BX); if (s.ang != null) { let da = a - s.ang; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; const v = Math.abs(da) / Math.max(dt, 0.001); s.sp += (v - s.sp) * 0.15; s.swirl += da; } s.ang = a; } else { s.sp *= 0.93; s.ang = null; }
-          s.band = s.sp > 2.6 && s.sp < 8; if (s.band) { s.prog = Math.min(1, s.prog + dt / 6.5); if (Math.random() < dt * 12) sfx.swish(s.sp); if (Math.random() < dt * 8) g.fx.push({ x: s.sx + rnd(-10, 10), y: s.sy, vx: rnd(-40, 40), vy: rnd(-90, -30), age: 0, life: 0.5, s: rnd(3, 5), col: '#fff3cf', rot: 0 }); }
+          s.band = s.sp > 2.2 && s.sp < 9; if (s.band) { s.prog = Math.min(1, s.prog + dt / 8); if (Math.random() < dt * 12) sfx.swish(s.sp); if (Math.random() < dt * 8) g.fx.push({ x: s.sx + rnd(-10, 10), y: s.sy, vx: rnd(-40, 40), vy: rnd(-90, -30), age: 0, life: 0.5, s: rnd(3, 5), col: '#fff3cf', rot: 0 }); }
         },
         draw(g) {
           const s = g.s; bowlBack(BX, BY, BRX, BRY);
@@ -227,11 +227,11 @@ export function CookieDuo() {
           const dg = ctx.createRadialGradient(-30, -30, 10, 0, 0, 110); dg.addColorStop(0, '#fbeac1'); dg.addColorStop(1, '#dcb678'); ctx.fillStyle = dg; ctx.strokeStyle = '#c49a5c'; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU, k2 = 1 + 0.04 * Math.sin(a * 3 + t * 2); ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 98 * k2, Math.sin(a) * 62 * k2); } ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.strokeStyle = 'rgba(160,110,50,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-50, -5); ctx.quadraticCurveTo(0, 15, 50, -8); ctx.stroke(); ctx.restore();
           if (g.ptr.down) { ctx.fillStyle = '#ffd9b8'; ctx.strokeStyle = '#d9a982'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(g.ptr.x - 34, g.ptr.y - 20, 68, 40, 20); ctx.fill(); ctx.stroke(); }
-          rr(60, 440, 280, 20, 10, 'rgba(0,0,0,.25)'); rr(62, 442, Math.max(8, 276 * clamp(s.n / 16, 0, 1)), 16, 8, '#ffd34e'); txt(`${s.n} / 16`, 200, 484, 20, '#fff', '#7a3b1e'); if (s.n === 0) txt('← swipe →', 200, 200, 26, '#fff', '#7a3b1e');
+          rr(60, 440, 280, 20, 10, 'rgba(0,0,0,.25)'); rr(62, 442, Math.max(8, 276 * clamp(s.n / 12, 0, 1)), 16, 8, '#ffd34e'); txt(`${s.n} / 12`, 200, 484, 20, '#fff', '#7a3b1e'); if (s.n === 0) txt('← swipe →', 200, 200, 26, '#fff', '#7a3b1e');
         },
         down(g, x) { g.s.x0 = x; },
         move(g, x) { const s = g.s; if (s.x0 == null) return; const dx = x - s.x0; if (Math.abs(dx) > 70) { const d = Math.sign(dx); if (d !== s.dir) { s.dir = d; s.n += 1; s.sq = 1; sfx.thump(); burst(g, 200 + d * 80, 330, 6, ['#fff', '#fff6e2'], 90); if (s.n % 4 === 0) pop(g, ['Nice!', 'Yes!', 'Go go!', 'Wow!'][(s.n / 4 - 1) % 4], 200, 250); } s.x0 = x; } },
-        up(g) { g.s.x0 = null; }, done: (g) => g.s.n >= 16, score: (g) => clamp(g.s.n / 16, 0, 1),
+        up(g) { g.s.x0 = null; }, done: (g) => g.s.n >= 12, score: (g) => clamp(g.s.n / 12, 0, 1),
       },
       roll: {
         init: (g) => { g.s = { prog: 0, py: 330 }; },
@@ -271,8 +271,8 @@ export function CookieDuo() {
         up() {}, done: (g) => g.s.finish, score: (g) => clamp(g.cookies.length / 10, 0, 1),
       },
       bake: {
-        init: (g) => { g.cookies.forEach((c) => { c.bake = 0; }); g.s = { t: -0.9, res: null, zone: [5, 6.6], bt: 0 }; },
-        upd(g, dt) { const s = g.s; if (!s.res) { s.t += dt; if (s.t > 0) g.cookies.forEach((c) => { c.bake = clamp(s.t / 10, 0, 1); }); if (s.t > 0 && Math.floor(s.t) !== s.lt) { s.lt = Math.floor(s.t); sfx.tick(); } if (s.t >= 10) { s.res = 0.1; s.over = true; sfx.no(); } } else s.bt += dt; },
+        init: (g) => { g.cookies.forEach((c) => { c.bake = 0; }); g.s = { t: -0.9, res: null, zone: [4.6, 6.8], bt: 0 }; },
+        upd(g, dt) { const s = g.s; if (!s.res) { s.t += dt * (s.t < 0 ? 1 : 0.6); if (s.t > 0) g.cookies.forEach((c) => { c.bake = clamp(s.t / 10, 0, 1); }); if (s.t > 0 && Math.floor(s.t) !== s.lt) { s.lt = Math.floor(s.t); sfx.tick(); } if (s.t >= 10.5) { s.res = 0.1; s.over = true; sfx.no(); } } else s.bt += dt; },
         draw(g, t) {
           const s = g.s, open = clamp((s.t + 0.9) / 0.6, 0, 1);
           rr(34, 124, 332, 330, 26, '#cfd4db', '#6b7480'); [0, 1, 2].forEach((i) => { ctx.fillStyle = '#4b525c'; ctx.beginPath(); ctx.arc(100 + i * 100, 146, 11, 0, TAU); ctx.fill(); });
@@ -335,9 +335,9 @@ export function CookieDuo() {
         if (g.st === 'play' && !g.inited) { g.inited = true; E[STEPS[g.si].id].init(g); }
         if (g.st === 'play') {
           const st = STEPS[g.si], step = E[st.id]; g.pt += dt; g.chef.t = Math.max(0, g.chef.t - dt); if (g.chef.t <= 0 && g.ph === 'play') g.chef.mood = 'happy';
-          if (g.ph === 'intro' && g.pt > 1.5) { g.ph = 'play'; g.pt = 0; sfx.go(); }
+          if (g.ph === 'intro') { /* waits for a tap */ }
           else if (g.ph === 'play') { step.upd(g, dt, t); if (g.pt >= st.dur || step.done(g)) { const q = clamp(step.score(g), 0, 1); g.last = q; g.scores.push(Math.round(q * 100)); g.total += Math.round(q * 100); g.ph = 'result'; g.pt = 0; g.rk = 0; g.chef.mood = q >= 0.55 ? 'wow' : 'sad'; g.chef.t = 2; g.ptr.down = false; sync(); } }
-          else if (g.ph === 'result') { if (g.pt > 2.3) { if (g.si >= STEPS.length - 1) { g.st = 'end'; g.ph = 'final'; g.pt = 0; sfx.fan(); burst(g, 200, 300, 60); sync(); } else { g.si += 1; startStep(g); sync(); } } else { const k = Math.floor((g.pt - 0.3) / 0.4) + 1; if (k > g.rk && k <= stars(g.last)) { g.rk = k; sfx.star(k - 1); } } }
+          else if (g.ph === 'result') { if (g.next && g.pt > 1.2) { g.next = false; if (g.si >= STEPS.length - 1) { g.st = 'end'; g.ph = 'final'; g.pt = 0; sfx.fan(); burst(g, 200, 300, 60); sync(); } else { g.si += 1; startStep(g); sync(); } } else { const k = Math.floor((g.pt - 0.3) / 0.4) + 1; if (k > g.rk && k <= stars(g.last)) { g.rk = k; sfx.star(k - 1); } } }
         } else if (g.st === 'end') g.finT += dt;
         if (g.st === 'end' || g.st === 'play') { g.ckT = (g.ckT || 0) + dt; if (g.ckT > 0.3) { g.ckT = 0; sync(); } }
 
@@ -348,9 +348,9 @@ export function CookieDuo() {
           const st = STEPS[g.si];
           E[st.id].draw(g, t);
           chefs(g, t, false); rr(84, 16, 292, 76, 18, 'rgba(255,250,240,.95)', '#c9985a'); txt(st.title, 230, 42, 22, '#c9354c', null, 900); txt(st.hint, 230, 70, 12.5, '#7a3b1e', null, 700);
-          timerBar(g.ph === 'play' ? 1 - g.pt / st.dur : g.ph === 'intro' ? 1 : 0);
-          if (g.ph === 'intro') { ctx.fillStyle = 'rgba(40,16,8,.45)'; ctx.fillRect(-ox, 116, w / sc, 540); const k = clamp(g.pt / 0.3, 0, 1); ctx.save(); ctx.translate(200, 330); ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); txt(`STEP ${g.si + 1} OF ${STEPS.length}`, 0, -50, 20, '#ffe08a', '#5a2a10'); txt(st.title, 0, 0, 34, '#fff', '#c9354c'); txt(g.pt > 1 ? 'GO!' : 'get ready…', 0, 56, 26, '#ffd23f', '#5a2a10'); ctx.restore(); }
-          if (g.ph === 'result') { ctx.fillStyle = 'rgba(40,16,8,.5)'; ctx.fillRect(-ox, 116, w / sc, 540); const k = stars(g.last); txt(g.last >= 0.85 ? 'PERFECT!' : g.last >= 0.55 ? 'NICE!' : 'OKAY…', 200, 250, 44, '#ffd23f', '#5a2a10'); for (let i = 0; i < 3; i++) { const on = i < k && g.pt > 0.3 + i * 0.4, a = clamp((g.pt - 0.3 - i * 0.4) / 0.25, 0, 1); ctx.save(); ctx.translate(120 + i * 80, 340); const sz = on ? 1 + (1 - a) * 0.8 : 1; ctx.scale(sz, sz); shapePath(ctx, 'star', 32); ctx.fillStyle = on ? '#ffd23f' : 'rgba(255,255,255,.25)'; ctx.fill(); ctx.strokeStyle = on ? '#b8860b' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); } txt(`+${g.scores[g.scores.length - 1]}`, 200, 440, 40, '#fff', '#5a2a10'); }
+          
+          if (g.ph === 'intro') { ctx.fillStyle = 'rgba(40,16,8,.45)'; ctx.fillRect(-ox, 116, w / sc, 540); const k = clamp(g.pt / 0.3, 0, 1); ctx.save(); ctx.translate(200, 330); ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); txt(`STEP ${g.si + 1} OF ${STEPS.length}`, 0, -50, 20, '#ffe08a', '#5a2a10'); txt(st.title, 0, 0, 34, '#fff', '#c9354c'); txt('TAP TO START', 0, 60, 24, '#ffd23f', '#5a2a10'); ctx.restore(); }
+          if (g.ph === 'result') { ctx.fillStyle = 'rgba(40,16,8,.5)'; ctx.fillRect(-ox, 116, w / sc, 540); const k = stars(g.last); txt(g.last >= 0.85 ? 'PERFECT!' : g.last >= 0.55 ? 'NICE!' : 'OKAY…', 200, 250, 44, '#ffd23f', '#5a2a10'); for (let i = 0; i < 3; i++) { const on = i < k && g.pt > 0.3 + i * 0.4, a = clamp((g.pt - 0.3 - i * 0.4) / 0.25, 0, 1); ctx.save(); ctx.translate(120 + i * 80, 340); const sz = on ? 1 + (1 - a) * 0.8 : 1; ctx.scale(sz, sz); shapePath(ctx, 'star', 32); ctx.fillStyle = on ? '#ffd23f' : 'rgba(255,255,255,.25)'; ctx.fill(); ctx.strokeStyle = on ? '#b8860b' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); } txt(`+${g.scores[g.scores.length - 1]}`, 200, 440, 40, '#fff', '#5a2a10'); if (g.pt > 1.2) txt(g.si >= STEPS.length - 1 ? 'TAP TO FINISH' : 'TAP FOR NEXT STEP', 200, 520, 22, '#ffe08a', '#5a2a10'); }
         } else if (g.st === 'end') {
           chefs(g, t, true); const cs = g.cookies, n = cs.length; ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(200, 290, 186, 190, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#f7f1e6'; ctx.beginPath(); ctx.ellipse(200, 280, 182, 186, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#d9c9a8'; ctx.lineWidth = 5; ctx.stroke();
           cs.forEach((c, i) => { const a = (i / n) * TAU - Math.PI / 2, rx = 84, k = clamp(g.finT * 2 - i * 0.2, 0, 1); drawCookie({ ...c, x: 200 + Math.cos(a) * rx, y: 280 + Math.sin(a) * rx, rot: Math.sin(g.finT * 1.5 + i) * 0.1 }, 48 * k, {}); });
@@ -359,7 +359,7 @@ export function CookieDuo() {
         for (let j = g.fx.length - 1; j >= 0; j--) { const q = g.fx[j]; q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 380 * dt; q.rot += dt * 6; if (q.age > q.life) { g.fx.splice(j, 1); continue; } ctx.save(); ctx.globalAlpha = clamp(1 - q.age / q.life, 0, 1); ctx.translate(ox + q.x * sc, oy + q.y * sc); ctx.rotate(q.rot); ctx.fillStyle = q.col; ctx.fillRect(-q.s * sc / 2, -q.s * sc / 4, q.s * sc, q.s * sc / 2); ctx.restore(); }
         for (let j = g.pops.length - 1; j >= 0; j--) { const q = g.pops[j]; q.age += dt; if (q.age > 1) { g.pops.splice(j, 1); continue; } ctx.save(); ctx.globalAlpha = clamp(1.1 - q.age, 0, 1); txt(q.txt, ox + q.x * sc, oy + (q.y - q.age * 44) * sc, 26 * sc, q.col, '#7a3b1e', 900); ctx.restore(); }
       },
-      down(x, y) { const g = G.current; if (g.st !== 'play' || g.ph !== 'play') return; const [lx, ly] = toL(x, y); g.ptr = { x: lx, y: ly, down: true }; E[STEPS[g.si].id].down?.(g, lx, ly); },
+      down(x, y) { const g = G.current; if (g.st === 'play' && g.ph === 'intro' && g.pt > 0.35) { g.ph = 'play'; g.pt = 0; sfx.go(); return; } if (g.st === 'play' && g.ph === 'result' && g.pt > 1.2) { g.next = true; return; } if (g.st !== 'play' || g.ph !== 'play') return; const [lx, ly] = toL(x, y); g.ptr = { x: lx, y: ly, down: true }; E[STEPS[g.si].id].down?.(g, lx, ly); },
       move(x, y) { const g = G.current; if (g.st !== 'play') return; const [lx, ly] = toL(x, y); g.ptr.x = lx; g.ptr.y = ly; if (g.ph === 'play' && g.ptr.down) E[STEPS[g.si].id].move?.(g, lx, ly); },
       up() { const g = G.current; if (g.st !== 'play') return; const was = g.ptr.down; g.ptr.down = false; if (g.ph === 'play' && was) E[STEPS[g.si].id].up?.(g); },
     };
