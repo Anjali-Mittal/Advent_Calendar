@@ -59,6 +59,7 @@ export function standing(g, who, x, feet, s, t, { happy = false, reach = null, a
   (her ? herHead : hisHead)(g, happy, t);
   const hc = O.hatColor || '#c8354c';
   if (hat === 'santa') { g.beginPath(); g.moveTo(-60, -36); g.bezierCurveTo(-40, -112, 40, -112, 84, -52); g.lineTo(58, -40); g.closePath(); g.fillStyle = '#c8354c'; g.fill(); box(g, -64, -46, 128, 20, 10, '#fff3e4'); oval(g, 86, -50, 14, 14, '#fff3e4'); }
+  if (hat === 'chef') { g.fillStyle = '#fff'; g.strokeStyle = '#e3d8c6'; g.lineWidth = 4; [[-46, -84, 40], [0, -108, 46], [46, -84, 40]].forEach(([cx, cy, r]) => { g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.fill(); g.stroke(); }); box(g, -62, -84, 124, 50, 6, '#fff'); box(g, -64, -50, 128, 22, 10, O.trim || '#e3d8c6'); }
   if (hat === 'beanie' || hat === 'bobble') { g.beginPath(); g.moveTo(-64, -32); g.bezierCurveTo(-66, -128, 66, -128, 64, -32); g.closePath(); g.fillStyle = hc; g.fill(); box(g, -68, -48, 136, 24, 11, hat === 'bobble' ? '#ffffff' : shade); if (hat === 'bobble') { g.strokeStyle = hc; g.lineWidth = 6; [-36, -12, 12, 36].forEach((xx) => { g.beginPath(); g.moveTo(xx, -44); g.lineTo(xx, -28); g.stroke(); }); } oval(g, 0, -116, 17, 17, hat === 'bobble' ? '#ffffff' : O.trim || '#fff3e4'); }
   if (hat === 'earmuffs') { g.beginPath(); g.arc(0, -6, 66, Math.PI * 1.02, Math.PI * 1.98); g.strokeStyle = '#8a8a96'; g.lineWidth = 8; g.stroke(); [-1, 1].forEach((d) => { oval(g, d * 66, 8, 22, 26, hc); oval(g, d * 66, 8, 14, 18, 'rgba(255,255,255,.35)'); }); }
   g.restore();
