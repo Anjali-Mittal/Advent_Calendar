@@ -100,15 +100,33 @@ export function CookieDuo() {
       ctx.strokeStyle = '#2f7d5b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 6); ctx.quadraticCurveTo(w / 2, 40, w, 6); ctx.stroke();
       for (let i = 0; i < 10; i++) { const x = (i + 0.5) * (w / 10), y = 6 + Math.sin((i + 0.5) / 10 * Math.PI) * 17 + 6; const a = 0.6 + 0.4 * Math.sin(t * 2 + i); ctx.fillStyle = `rgba(255,240,170,${0.25 * a})`; ctx.beginPath(); ctx.arc(x, y, 12, 0, TAU); ctx.fill(); ctx.fillStyle = ['#ffd34e', '#ff6f8f', '#6fd0ff', '#ffb347'][i % 4]; ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.fill(); }
     };
-    const chef = (x, y, mood, t) => {
-      ctx.save(); ctx.translate(x, y + Math.sin(t * 3) * 1.5);
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-13, -26, 12, 0, TAU); ctx.arc(0, -32, 14, 0, TAU); ctx.arc(13, -26, 12, 0, TAU); ctx.fill(); ctx.fillRect(-16, -26, 32, 12); ctx.strokeStyle = '#e3d8c6'; ctx.lineWidth = 2; ctx.strokeRect(-16, -16, 32, 3);
+    const chef = (x, y, mood, t, who = 0, k = 1) => {
+      const kit = KITS[who].kit;
+      ctx.save(); ctx.translate(x, y + Math.sin(t * 3 + who) * 1.5 * k); ctx.scale(k, k);
+      if (who === 0) { ctx.fillStyle = '#2b1810'; ctx.beginPath(); ctx.ellipse(-20, 8, 7, 18, 0.12, 0, TAU); ctx.ellipse(20, 8, 7, 18, -0.12, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-13, -26, 12, 0, TAU); ctx.arc(0, -32, 14, 0, TAU); ctx.arc(13, -26, 12, 0, TAU); ctx.fill(); ctx.fillRect(-16, -26, 32, 12); ctx.fillStyle = kit; ctx.fillRect(-16, -16, 32, 5);
       ctx.fillStyle = '#ffd9b8'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); ctx.fill(); ctx.strokeStyle = '#d9a982'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#ff9db8'; ctx.beginPath(); ctx.arc(-13, 5, 4.5, 0, TAU); ctx.arc(13, 5, 4.5, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#3a2416'; if (mood === 'wow') { ctx.beginPath(); ctx.arc(-8, -3, 3.4, 0, TAU); ctx.arc(8, -3, 3.4, 0, TAU); ctx.fill(); } else if (mood === 'sad') { ctx.fillRect(-11, -4, 6, 2.5); ctx.fillRect(5, -4, 6, 2.5); } else { ctx.beginPath(); ctx.arc(-8, -3, 3, 0, TAU); ctx.arc(8, -3, 3, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#2b1810'; if (who === 0) { ctx.beginPath(); ctx.ellipse(0, -12, 20, 7, 0, Math.PI, TAU); ctx.fill(); } else { ctx.beginPath(); ctx.ellipse(0, -13, 21, 6, 0, Math.PI, TAU); ctx.fill(); ctx.fillRect(-22, -6, 4, 9); ctx.fillRect(18, -6, 4, 9); }
+      ctx.fillStyle = who === 0 ? '#ff9db8' : '#ffb59a'; ctx.beginPath(); ctx.arc(-13, 5, 4.5, 0, TAU); ctx.arc(13, 5, 4.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#3a2416'; ctx.strokeStyle = '#3a2416'; ctx.lineWidth = 2.5;
+      if (mood === 'wow') { ctx.beginPath(); ctx.arc(-8, -3, 3.4, 0, TAU); ctx.arc(8, -3, 3.4, 0, TAU); ctx.fill(); } else if (mood === 'sad') { ctx.fillRect(-11, -4, 6, 2.5); ctx.fillRect(5, -4, 6, 2.5); } else { ctx.beginPath(); ctx.arc(-8, -3, 3, 0, TAU); ctx.arc(8, -3, 3, 0, TAU); ctx.fill(); }
+      if (mood === 'angry') { ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-13, -10); ctx.lineTo(-4, -6); ctx.moveTo(13, -10); ctx.lineTo(4, -6); ctx.stroke(); }
       ctx.strokeStyle = '#a23a3a'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath();
-      if (mood === 'sad') ctx.arc(0, 15, 6, Math.PI * 1.15, Math.PI * 1.85); else if (mood === 'wow') { ctx.fillStyle = '#a23a3a'; ctx.arc(0, 10, 4, 0, TAU); ctx.fill(); } else ctx.arc(0, 6, 8, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke(); ctx.restore();
+      if (mood === 'sad' || mood === 'angry') ctx.arc(0, 15, 6, Math.PI * 1.15, Math.PI * 1.85); else if (mood === 'wow') { ctx.fillStyle = '#a23a3a'; ctx.arc(0, 10, 4, 0, TAU); ctx.fill(); } else ctx.arc(0, 6, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      if (mood === 'angry') { ctx.fillStyle = '#ff5d5d'; const pu = 1 + 0.2 * Math.sin(t * 14); ctx.save(); ctx.translate(20, -20); ctx.scale(pu, pu); ctx.fillRect(-1.5, -6, 3, 12); ctx.fillRect(-6, -1.5, 12, 3); ctx.restore(); }
+      ctx.restore();
+    };
+    const LINES = [['Too slow!', 'Not like that!', 'My cookies!', 'Hmph!', 'Watch the flour!', 'Mine is prettier'], ['I’m winning!', 'Stop copying!', 'That was mine!', 'Hey!', 'Careful, eggs!', 'Nope, mine']];
+    const bubble = (x, y, text, flip) => { ctx.font = '800 11px system-ui'; const tw = ctx.measureText(text).width + 14; ctx.save(); ctx.translate(x, y); rr(0, 0, tw, 20, 10, 'rgba(255,255,255,.95)', '#c9985a', 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); const tx = flip ? tw - 18 : 10; ctx.moveTo(tx, 19); ctx.lineTo(tx + (flip ? 6 : -4), 28); ctx.lineTo(tx + 8, 19); ctx.fill(); txt(text, tw / 2, 10.5, 11, '#7a3b1e', null, 800); ctx.restore(); return tw; };
+    // the partner is the chef solo. Together, both squabble in the corner.
+    const chefs = (g, t, big) => {
+      const together = net.current.online, mine = g.ch || 0;
+      if (!together) { chef(big ? 200 : 44, big ? 90 : 56, g.chef.mood, t, 1 - mine, big ? 1.15 : 1); return; }
+      const turn = Math.floor(t / 2.4) % 2, ph2 = (t % 2.4) / 2.4; const who = [0, 1];
+      if (big) { who.forEach((wk, i) => chef(140 + i * 120, 92, g.chef.mood === 'wow' ? 'wow' : turn === wk ? 'angry' : g.chef.mood, t, wk, 1)); return; }
+      who.forEach((wk, i) => chef(24 + i * 42, 66, turn === wk ? 'angry' : g.chef.mood === 'sad' ? 'sad' : 'happy', t, wk, 0.62));
+      const li = Math.floor(t / 4.8) % 6, line = LINES[turn][li]; ctx.save(); ctx.globalAlpha = ph2 > 0.9 ? 1 - (ph2 - 0.9) * 10 : 1; bubble(turn === 0 ? 6 : 40, 118, line, turn === 1); ctx.restore();
     };
     const bowlBack = (cx, cy, rx, ry) => { ctx.fillStyle = '#245a6e'; ctx.beginPath(); ctx.ellipse(cx, cy, rx + 6, ry + 5, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#1b4656'; ctx.beginPath(); ctx.ellipse(cx, cy + 3, rx - 4, ry - 2, 0, 0, TAU); ctx.fill(); };
     const bowlFront = (cx, cy, rx, ry, depth) => {
@@ -337,14 +355,14 @@ export function CookieDuo() {
         if (g.st === 'play') {
           const st = STEPS[g.si];
           E[st.id].draw(g, t);
-          chef(44, 56, g.chef.mood, t); rr(84, 16, 292, 76, 18, 'rgba(255,250,240,.95)', '#c9985a'); txt(st.title, 230, 42, 22, '#c9354c', null, 900); txt(st.hint, 230, 70, 12.5, '#7a3b1e', null, 700);
+          chefs(g, t, false); rr(84, 16, 292, 76, 18, 'rgba(255,250,240,.95)', '#c9985a'); txt(st.title, 230, 42, 22, '#c9354c', null, 900); txt(st.hint, 230, 70, 12.5, '#7a3b1e', null, 700);
           timerBar(g.ph === 'play' ? 1 - g.pt / st.dur : g.ph === 'intro' ? 1 : 0);
           if (g.ph === 'intro') { ctx.fillStyle = 'rgba(40,16,8,.45)'; ctx.fillRect(-ox, 116, w / sc, 540); const k = clamp(g.pt / 0.3, 0, 1); ctx.save(); ctx.translate(200, 330); ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); txt(`STEP ${g.si + 1} OF ${STEPS.length}`, 0, -50, 20, '#ffe08a', '#5a2a10'); txt(st.title, 0, 0, 34, '#fff', '#c9354c'); txt(g.pt > 1 ? 'GO!' : 'get ready…', 0, 56, 26, '#ffd23f', '#5a2a10'); ctx.restore(); }
           if (g.ph === 'result') { ctx.fillStyle = 'rgba(40,16,8,.5)'; ctx.fillRect(-ox, 116, w / sc, 540); const k = stars(g.last); txt(g.last >= 0.85 ? 'PERFECT!' : g.last >= 0.55 ? 'NICE!' : 'OKAY…', 200, 250, 44, '#ffd23f', '#5a2a10'); for (let i = 0; i < 3; i++) { const on = i < k && g.pt > 0.3 + i * 0.4, a = clamp((g.pt - 0.3 - i * 0.4) / 0.25, 0, 1); ctx.save(); ctx.translate(120 + i * 80, 340); const sz = on ? 1 + (1 - a) * 0.8 : 1; ctx.scale(sz, sz); shapePath(ctx, 'star', 32); ctx.fillStyle = on ? '#ffd23f' : 'rgba(255,255,255,.25)'; ctx.fill(); ctx.strokeStyle = on ? '#b8860b' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); } txt(`+${g.scores[g.scores.length - 1]}`, 200, 440, 40, '#fff', '#5a2a10'); }
         } else if (g.st === 'end') {
           const cs = g.cookies, n = cs.length; ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(200, 290, 186, 190, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#f7f1e6'; ctx.beginPath(); ctx.ellipse(200, 280, 182, 186, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#d9c9a8'; ctx.lineWidth = 5; ctx.stroke();
           cs.forEach((c, i) => { const a = (i / n) * TAU - Math.PI / 2, rx = 84, k = clamp(g.finT * 2 - i * 0.2, 0, 1); drawCookie({ ...c, x: 200 + Math.cos(a) * rx, y: 280 + Math.sin(a) * rx, rot: Math.sin(g.finT * 1.5 + i) * 0.1 }, 48 * k, {}); });
-          chef(200, 90, 'wow', t);
+          chefs(g, t, true);
         }
         ctx.restore();
         for (let j = g.fx.length - 1; j >= 0; j--) { const q = g.fx[j]; q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 380 * dt; q.rot += dt * 6; if (q.age > q.life) { g.fx.splice(j, 1); continue; } ctx.save(); ctx.globalAlpha = clamp(1 - q.age / q.life, 0, 1); ctx.translate(ox + q.x * sc, oy + q.y * sc); ctx.rotate(q.rot); ctx.fillStyle = q.col; ctx.fillRect(-q.s * sc / 2, -q.s * sc / 4, q.s * sc, q.s * sc / 2); ctx.restore(); }
