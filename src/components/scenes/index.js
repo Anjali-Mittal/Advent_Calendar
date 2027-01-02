@@ -57,7 +57,7 @@ export const SCENES = {
   gingerbread: { label: 'Gingerbread House', Component: scene('Gingerbread', 'Gingerbread') },
   cocoa: { label: 'Hot Cocoa Rush', Component: scene('CocoaRush', 'CocoaRush') },
   reindeer: { label: 'Reindeer Run', Component: scene('ReindeerRun', 'ReindeerRun') },
-  bakery: { label: 'Cookie Bakery (race for points, solo or two players)', Component: scene('CookieDuo', 'CookieDuo') },
+  bakery: { label: 'Cookie Party (8 mini-games, solo or two players)', Component: scene('CookieDuo', 'CookieDuo') },
   golf: { label: 'Mini Golf (3-9 holes, solo or two players)', Component: scene('MiniGolf', 'MiniGolf') },
   bumper: { label: 'Bumper Cars (two players, or vs bot)', Component: scene('BumperCars', 'BumperCars') },
   hockey: { label: 'Air Hockey (two players, or vs bot)', Component: scene('AirHockey', 'AirHockey') },
